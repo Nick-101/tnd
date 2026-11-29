@@ -3,6 +3,12 @@
  "date": "2026-11-29",
  "constants": {
   "handKeep": 5,
+  "firstPurchase": {
+   "ratio": 0.5,
+   "round": "ceil",
+   "maxPrice": 4,
+   "note": "판의 첫 팩은 값이 ratio배(올림)이고 maxPrice장을 넘지 않는다. 하나를 사면 나머지는 제값이다"
+  },
   "waves": 9,
   "wavesPerQuarter": 3,
   "tilesStart": 9,

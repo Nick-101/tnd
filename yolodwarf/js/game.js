@@ -126,7 +126,10 @@ export function createGame(data0, { seed, switches = {}, exchangeBase = null, ti
     noteLog().packs = s.shop.map(p => ({ pack: packName(p.pack), grade: p.grade, head: cardName(p.head), inner: p.inner.map(cardName), carried: !!p.carried }));
   }
   const packName = id => data.packs.find(p => p.id === id).name;
-  const priceOf = idx => engine.packPrice(s.shop[idx].grade, s.bought);
+  // 첫 구매 할인: 판의 첫 팩은 값을 깎아 준다(가장 비싼 팩도 maxPrice장을 넘지 않는다). 하나를 사면 나머지는 제값이다
+  const FP = c.firstPurchase || null;
+  const discountOn = () => !!FP && s.wave === 0 && s.bought === 0;
+  const priceOf = idx => { const g = s.shop[idx].grade; return discountOn() ? Math.min(FP.maxPrice, Math[FP.round || 'ceil'](c.shop.prices[g] * FP.ratio)) : engine.packPrice(g, s.bought); };
   const canMove = () => s.phase === 'prep' || s.phase === 'pick';
   const sendsNow = () => engine.sends(s.st);
 
@@ -177,7 +180,7 @@ export function createGame(data0, { seed, switches = {}, exchangeBase = null, ti
 
   const api = {
     state: s, data, engine, c, sw,
-    minOf, canMove, sendsNow, simulate, cardOp, opFor, canTransfer, needsDrop, guestOfWave, nextGuest, priceOf, cardName, packName, isLand,
+    minOf, canMove, sendsNow, discountOn, simulate, cardOp, opFor, canTransfer, needsDrop, guestOfWave, nextGuest, priceOf, cardName, packName, isLand,
     info: () => engine.read(s.st),
     isGuestWave: () => !!guestOfWave(),
     quarter: (w = s.wave) => ({ q: Math.floor(w / c.wavesPerQuarter) + 1, n: (w % c.wavesPerQuarter) + 1 }),

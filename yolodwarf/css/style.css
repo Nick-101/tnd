@@ -411,3 +411,5 @@ h3.pg { color: var(--pg); }
 .smallb { font-size: 13px !important; max-width: 260px; } .resultwrap { max-height: 290px; }
 .targets th { text-align: left; white-space: nowrap; }
 #toasts { top: 96px; }
+
+.pfoot .buy s { opacity: .6; font-weight: 400; }

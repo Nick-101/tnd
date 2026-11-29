@@ -329,7 +329,7 @@ function packHTML(p, i) {
     <div class="card ${cardClass(p.head)}">${cardInner(p.head, builtTag(p.head))}</div>
     <div class="pfoot"><span class="inner" title="속의 카드는 살 때까지 보이지 않아요">+ 속 카드 ${p.inner.length}장 <i>?</i></span>
       ${game.canPin(i) ? `<button class="mini-btn" data-act="pin" data-i="${i}" title="수의 계약: 사지 않고 다음 정비까지 남겨 둬요">${s.pin === i ? '📌 남김' : '📌 남기기'}</button>` : ''}
-      ${p.sold ? '' : `<button class="primary buy ${s.st.coupons < price ? 'poor' : ''}" data-act="buy" data-i="${i}">🎟 ${price}장${extra ? ` <small>${order} 팩 +${price - c.shop.prices[p.grade]}</small>` : ''}</button>`}</div>
+      ${p.sold ? '' : `<button class="primary buy ${s.st.coupons < price ? 'poor' : ''}" data-act="buy" data-i="${i}">${game.discountOn() ? `<s>${c.shop.prices[p.grade]}</s> ` : ''}🎟 ${price}장${game.discountOn() ? ' <small>첫 구매 할인</small>' : extra ? ` <small>${order} 팩 +${price - c.shop.prices[p.grade]}</small>` : ''}</button>`}</div>
     ${p.sold ? '<div class="soldout">품절</div>' : ''}</div>`;
 }
 
@@ -342,8 +342,8 @@ function renderTray() {
       <div class="actions"><div class="speed">${[1, 2, 4].map(x => `<button data-act="speed" data-x="${x}" class="${ui.speed === x ? 'on' : ''}">${x}배</button>`).join('')}</div>
       <button data-act="skip">결과만 보기 ⏭</button>${auto}</div>`;
   } else if (s.phase === 'prep') {
-    const block = game.blockStart(), say = ui.say || (s.wave === 0 ? '이 거리에서 장사하고 싶다고? 좋네. 다만 여기서는 내 상품권만 통하네.' : game.minOf(s.wave) > game.minOf(s.wave - 1) ? `물가가 올랐네. 이번 달에는 ${won(game.minOf(s.wave))}은 가져오게.` : '천천히 둘러보게.');
-    t.innerHTML = `<div class="rows"><div class="row shoprow"><div class="rlabel">시장의 상점<small>${s.level}단계 · 팩마다 ${Object.entries(c.shop.prices).map(([g, v]) => `${GRADE[g]} ${v}`).join(', ')}장${game.sw.surcharge ? ` · 둘째 팩 +${game.sw.surcharge}, 셋째 팩 +${game.sw.surcharge * 2}` : ''}</small></div>
+    const block = game.blockStart(), say = ui.say || (game.discountOn() ? '첫 거래니 싸게 주겠네. 딱 하나만일세.' : s.wave === 0 ? '이 거리에서 장사하고 싶다고? 좋네. 다만 여기서는 내 상품권만 통하네.' : game.minOf(s.wave) > game.minOf(s.wave - 1) ? `물가가 올랐네. 이번 달에는 ${won(game.minOf(s.wave))}은 가져오게.` : '천천히 둘러보게.');
+    t.innerHTML = `<div class="rows"><div class="row shoprow"><div class="rlabel">시장의 상점<small>${game.discountOn() ? '<b class="good">첫 구매 할인: 이 판의 첫 팩 하나는 반값이에요. </b>' : ''}${s.level}단계 · 팩마다 ${Object.entries(c.shop.prices).map(([g, v]) => `${GRADE[g]} ${v}`).join(', ')}장${game.sw.surcharge ? ` · 둘째 팩 +${game.sw.surcharge}, 셋째 팩 +${game.sw.surcharge * 2}` : ''}</small></div>
         <div class="packs">${s.shop.map(packHTML).join('')}</div></div>
       ${handRow()}</div>
       <div class="actions">${mayor(say, 'small')}

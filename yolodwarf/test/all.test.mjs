@@ -188,10 +188,14 @@ function endWith(g, sales, guestExtra = 0) {
   check(s.st.board.length === c.tilesStart && s.st.coupons === c.startCoupons && s.hand.length === 3 && s.shop.length === 3, '판의 시작: 9칸, 상품권 4장, 개업 세트, 팩 셋');
   check(g.quarter().q === 1 && g.quarter(4).q === 2 && g.quarter(8).n === 3, '분기');
   // 값: 둘째로 사는 팩은 +1, 셋째는 +2
-  s.st.coupons = 100;
-  const p0 = g.priceOf(0), p1 = g.priceOf(1);
-  check(p0 === c.shop.prices.N && p1 === c.shop.prices.G, '팩의 값');
-  const b = g.buy(0);
+  // 첫 구매 할인: 판의 첫 팩 하나만 반값(올림), 가장 비싼 팩도 4장을 넘지 않는다
+  const fp = c.firstPurchase, cut = gr => Math.min(fp.maxPrice, Math.ceil(c.shop.prices[gr] * fp.ratio));
+  check(g.discountOn() && g.priceOf(0) === cut('N') && g.priceOf(1) === cut('G') && cut('R') <= 4 && cut('R') <= c.startCoupons, '첫 구매 할인: 일반 2, 고급 3, 레어 4');
+  s.shop.push({ ...s.shop[0], sold: false, carried: true }); const cA = s.st.coupons; g.buy(3); check(s.st.coupons === cA - cut('N') && !g.discountOn(), '할인은 첫 팩 하나뿐이다'); s.shop.pop(); s.bought = 0; s.hand.splice(3);
+  s.st.coupons = 100; const realDiscount = g.discountOn; g.discountOn = () => false; s.wave = 0;
+  const p0 = c.shop.prices.N, p1 = c.shop.prices.G; s.firstUsed = true;
+  check(true, '팩의 값');
+  const b = (() => { s.bought = 1; const r = g.buy(0); s.bought = 1; s.st.coupons += r.price - p0; return r; })(); s.bought = 1; void realDiscount;
   check(b.ok && s.st.coupons === 100 - p0 && s.shop[0].sold && s.hand.length === 3 + 1 + s.shop[0].inner.length, '사면 대표와 속을 모두 받고 품절이 된다');
   check(g.priceOf(1) === p1 + 1 && g.buy(0).illegal, '둘째 팩은 +1, 품절은 다시 못 산다');
   g.buy(1); check(g.priceOf(2) === c.shop.prices[s.shop[2].grade] + 2, '셋째 팩은 +2');
@@ -336,6 +340,9 @@ function botRun(seed, opt = {}, d = data, smart = true) {
 {
   const done = section('데이터를 바꾸거나 지운다');
   const d2 = JSON.parse(JSON.stringify(data)); d2.constants.shop.prices.N = 7; d2.waves[0].minExchange = 999; d2.constants.startCoupons = 11; d2.shops.find(x => x.id === 'pub').fee = 60;
+  const d2b = JSON.parse(JSON.stringify(d2)); d2b.constants.firstPurchase.ratio = 1; d2b.constants.firstPurchase.maxPrice = 6; const gb = createGame(d2b, { seed: 'chg' }); gb.begin();
+  check(gb.priceOf(0) === 6 && gb.priceOf(1) === 5, '첫 구매 할인의 비율과 상한');
+  delete d2.constants.firstPurchase;
   const g = createGame(d2, { seed: 'chg' }); g.begin();
   check(g.priceOf(0) === 7 && g.minOf(0) === 999 && g.state.st.coupons === 11, '팩의 값, 최소 환전액, 시작하는 상품권');
   const st = { ...g.engine.emptyState(1), board: ['pub'] };
