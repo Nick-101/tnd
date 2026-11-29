@@ -281,7 +281,7 @@ function renderHud() {
     const l = s.log[s.wave];
     el.innerHTML = `<h3>정비 <small>${wavePlain()} · ${s.st.board.length}칸 · 보낼 횟수 ${game.sendsNow()} · 최소 환전액 ${won(min)}</small></h3>
       ${guestNote}${l.bank ? `<p class="good">은행: 상품권 ${l.bank}장을 받았어요.</p>` : ''}
-      <p class="dim">팩을 사면 겉의 대표와 속의 카드를 모두 받아요. 받은 카드를 끌거나 누른 뒤, 빈 칸(짓기), 같은 매장(★ +1), 다른 건물(바꿔 짓기), 칸 사이의 틈(끼워 넣기)에 놓으세요. 설비는 건물 위에 놓아요. 보드의 건물도 끌어서 옮길 수 있고, 건물을 누르면 철거할 수 있어요. 건설과 철거에는 값이 없어요.</p>`;
+      <p class="dim">팩을 사면 겉의 대표와 속의 카드를 모두 받아요. 쓰지 않은 카드는 ${game.handKeep}장까지 다음 정비로 쥐고 가요. 받은 카드를 끌거나 누른 뒤, 빈 칸(짓기), 같은 매장(★ +1), 다른 건물(바꿔 짓기), 칸 사이의 틈(끼워 넣기)에 놓으세요. 설비는 건물 위에 놓아요. 보드의 건물도 끌어서 옮길 수 있고, 건물을 누르면 철거할 수 있어요. 건설과 철거에는 값이 없어요.</p>`;
   } else if (s.phase === 'pick' || s.phase === 'guest') {
     el.innerHTML = `<h3>웨이브 <small>${wavePlain()} · 보내기 ${Math.min(s.sendIndex + 1, game.sendsNow())} / ${game.sendsNow()}</small></h3>
       <ul class="sends">${sends}</ul>
@@ -316,10 +316,10 @@ function dwarfCard(d, i, extra = '') {
     <div class="drow"><span class="mark like">♥</span>${d.likes.map(k => chip(k)).join('')}${d.dislike ? `<span class="mark hate">✕</span>${chip(d.dislike)}` : ''}</div>
     ${d.trait ? `<div class="dtrait">${rich(traitOf(d.trait).text)}</div>` : d.guest ? `<div class="dtrait">${d.text} 매출 ×${c.guests.payMult}.</div>` : ''}`;
 }
-const handRow = () => {
-  const s = game.state;
-  return `<div class="row"><div class="rlabel">받은 카드<small>${s.hand.length}장 · 정비를 마치면 남은 카드는 사라져요</small></div><div class="cards">${s.hand.map((cd, h) =>
-    `<div class="card ${cardClass(cd)} live ${ui.sel?.type === 'card' && ui.sel.h === h ? 'sel' : ''}" data-hand="${h}" draggable="true">${cardInner(cd, builtTag(cd))}</div>`).join('') || '<div class="cardnone">받은 카드가 없어요. 팩을 사면 여기에 놓여요.</div>'}</div></div>`;
+const handRow = (live = true) => {
+  const s = game.state, over = s.hand.length - game.handKeep;
+  return `<div class="row"><div class="rlabel">받은 카드<small>${s.hand.length} / ${game.handKeep}장 · 다음 정비까지 ${game.handKeep}장을 쥐고 갈 수 있어요${live && over > 0 ? `<b class="bad"> ${over}장을 쓰거나 버려야 해요</b>` : ''}</small></div><div class="cards">${s.hand.map((cd, h) =>
+    `<div class="card ${cardClass(cd)} ${live ? 'live' : 'idle'} ${ui.sel?.type === 'card' && ui.sel.h === h ? 'sel' : ''}" data-hand="${h}" draggable="${live}">${cardInner(cd, builtTag(cd))}</div>`).join('') || '<div class="cardnone">받은 카드가 없어요.</div>'}</div></div>`;
 };
 function packHTML(p, i) {
   const s = game.state, def = packDef(p.pack), price = p.sold ? p.paid : game.priceOf(i), extra = c.shop.prices[p.grade] !== price && !p.sold;
@@ -353,7 +353,7 @@ function renderTray() {
     t.innerHTML = `<div class="rows"><div class="row"><div class="rlabel">드워프<small>보내기 ${s.sendIndex + 1} / ${game.sendsNow()}</small></div><div class="dwarves">${s.hand3.map((d, i) => {
       const pv = settings.preview ? game.previewSend(i) : null;
       return dwarfCard(d, i, 'pickable') + `<div class="dfoot">${pv ? `<span class="pv">예상 매출 ${won(pv.sales)} · ${pv.laps}바퀴</span>` : ''}<button class="primary" data-act="send" data-i="${i}">보내기</button></div></div>`;
-    }).join('')}</div></div></div><div class="actions">${auto}</div>`;
+    }).join('')}</div></div>${handRow(false)}</div><div class="actions">${auto}</div>`;
   } else if (s.phase === 'reward') {
     const rw = s.end.reward;
     t.innerHTML = `<div class="rows"><div class="row"><div class="rlabel">귀빈의 보상<small>특수 칸 후보 ${rw.offer.length}장 가운데 하나</small></div><div class="cards">${rw.offer.map(id =>
@@ -977,8 +977,8 @@ function act(name, el) {
       if (game.demolish(a.tile, tr)) addLog(`철거: ${a.tile}번 ${nm}${tr ? ` · 이전 등록소: ${a.to}번 ${bldName(s.st.board[a.to])}에 옮김` : ''}${s.st.coupons > cp ? ` · 철거 업체 🎟 +${s.st.coupons - cp}장` : ''}`, 'prepl');
       ui.ask = null; ui.modal = null; ui.sel = null; break; }
     case 'startWave': { const block = game.blockStart(); if (block) { toast(block); return; }
-      const left = s.hand.length, can = s.shop.some((p, i) => !p.sold && s.st.coupons >= game.priceOf(i));
-      if ((left || can) && !twice('wave' + s.wave, `${left ? `받은 카드 ${left}장이 사라져요. ` : ''}${can ? '살 수 있는 팩이 남아 있어요. ' : ''}한 번 더 누르면 시작해요`)) return;
+      const can = s.shop.some((p, i) => !p.sold && s.st.coupons >= game.priceOf(i));
+      if (can && !twice('wave' + s.wave, '살 수 있는 팩이 남아 있어요. 한 번 더 누르면 시작해요')) return;
       ui.sel = null; game.startWave(); addLog(`— ${wavePlain()} 시작 · 최소 환전액 ${won(game.minOf(s.wave))} · 보낼 횟수 ${game.sendsNow()}${s.carry ? ` · 남겨 둔 팩: ${packDef(s.carry.pack).name}` : ''}`, 'mark'); break; }
     case 'send': { const out = game.send(+el.dataset.i); if (out) playRun(out); return; }
     case 'speed': ui.speed = +el.dataset.x; store.set('speed', ui.speed); renderTray(); return;

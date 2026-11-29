@@ -204,13 +204,19 @@ function endWith(g, sales, guestExtra = 0) {
   check(g.playCard(0, { tile: s.st.board.indexOf('vault') }).ok, '확성기는 금고에');
   check(g.blockStart() && !g.startWave() && !g.discard(0), '칸 카드가 남으면 정비를 마칠 수 없고 버릴 수도 없다');
   check(g.playCard(0, { pos: 9 }).ok && s.st.board.length === 10 && g.playCard(0, { pos: 0 }).illegal && g.playCard(0, { pos: 1 }).ok && s.st.tiles[1] === 'rotary' && s.st.board[0] === 'pub', '칸을 끼워 넣는다(0번 칸의 앞에는 못 넣는다)');
-  check(!g.blockStart() && g.startWave() && s.hand.length === 0 && s.log[0].discarded.some(x => x.includes('공원')), '정비를 마치면 남은 카드는 사라진다');
+  s.hand.push(...['pub', 'pub', 'pub', 'pub'].map(id => ({ t: 'shop', id })), { t: 'support', id: 'bank' });
+  check(s.hand.length === 6 && g.blockStart() && !g.startWave(), '받은 카드는 5장까지 쥐고 간다: 6장이면 정비를 마칠 수 없다');
+  check(g.discard(1) && !g.blockStart() && g.startWave() && s.hand.length === 5 && s.hand[0].id === 'park' && !s.log[0].discarded.some(x => x.includes('공원')), '버릴 카드는 플레이어가 고른다. 남은 카드는 사라지지 않는다');
   // 웨이브: 셋에서 하나, 3번
   check(s.hand3.length === c.offerSize && g.sendsNow() === c.sendsPerWave, '드워프 셋, 3번');
   const seenD = new Set(); let total = 0;
   for (let k = 0; k < 3; k++) { s.hand3.forEach(d => { check(!seenD.has(d.id), '고르지 않은 드워프는 다시 나오지 않는다'); seenD.add(d.id); }); total += g.send(1).sales; }
   check(s.phase === 'judge' && s.waveSales === total && s.total === total, '세 번 보내면 판정');
   check(!s.end.passed || total >= g.minOf(0), '판정은 그 웨이브의 매출로');
+  { const gk = fresh('keep'), sk = gk.state; sk.hand = [{ t: 'shop', id: 'park' }, { t: 'support', id: 'bank' }, { t: 'fitting', id: 'jumbo' }];
+    endWith(gk, gk.minOf(0)); gk.proceed(); gk.proceed();
+    check(sk.phase === 'prep' && sk.hand.length === 3 && sk.hand[1].id === 'bank' && !sk.shop.some(p => [p.head, ...p.inner].some(cd => cd.id === 'bank')) && same(sk.log[0].keptCards, ['공원', '은행', '대용량']), '쥐고 온 카드는 다음 정비에 그대로 있고, 쥔 지원 건물은 팩에 나오지 않는다');
+    const d2 = JSON.parse(JSON.stringify(data)); d2.constants.handKeep = 2; const g2k = createGame(d2, { seed: 'keep2' }); g2k.begin(); check(g2k.state.hand.length === 3 && !!g2k.blockStart() && g2k.discard(0) && !g2k.blockStart(), '쥐고 가는 장수는 데이터에서 읽는다'); }
   if (!s.end.passed) { g.proceed(); check(s.phase === 'over' && s.outcome === 'fail', '모자라면 쫓겨난다'); }
 
   // 환전과 기부

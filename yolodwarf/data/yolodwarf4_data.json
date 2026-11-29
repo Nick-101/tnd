@@ -2,6 +2,7 @@
  "version": "demo4",
  "date": "2026-11-29",
  "constants": {
+  "handKeep": 5,
   "waves": 9,
   "wavesPerQuarter": 3,
   "tilesStart": 9,
