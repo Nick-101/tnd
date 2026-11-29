@@ -1,12 +1,11 @@
 {
- "version": "demo3",
- "date": "2026-11-28",
+ "version": "demo4",
+ "date": "2026-11-29",
  "constants": {
-  "startMoney": 10,
-  "waves": 10,
-  "tilesStart": 8,
-  "tilesPerPrep": 1,
-  "newTilesAt": "end",
+  "waves": 9,
+  "wavesPerQuarter": 3,
+  "tilesStart": 9,
+  "startCoupons": 4,
   "sendsPerWave": 3,
   "offerSize": 3,
   "baseLaps": 2,
@@ -29,44 +28,114 @@
   },
   "growth": {
    "unit": 0.1,
-   "note": "배율이 자란 값(grow)은 0.1 단위의 정수로 갖는다. 매출 = floor((요금 + 더하기) × (10 + grow) × 곱들 ÷ 10)"
+   "cap": 30,
+   "note": "키운 배율(grow)은 0.1 단위의 정수다. 한도는 30(+3.0). 매출 = floor((요금 + 더하기들) × (10 + grow) × 2^★ × 곱들의 분자 ÷ (10 × 곱들의 분모))"
   },
   "stars": {
    "max": 3,
-   "multPerStar": 2
+   "multPerStar": 2,
+   "giveBonusPerStar": 1
   },
-  "hand": {
-   "startShops": 3,
-   "startSupports": 1,
-   "candidates": 5,
-   "picksPerPrep": 2,
-   "keep": 2,
-   "builtShopCandidateFromPrep": 2
+  "fittings": {
+   "perBuilding": 1
   },
-  "candidateRates": {
-   "shop": 0.55,
-   "support": 0.45
+  "exchange": {
+   "base": 4,
+   "bonusPerDoubling": 1
   },
-  "refresh": {
-   "multiplierPerPress": 2,
-   "resetsEachPrep": true
+  "shop": {
+   "slots": [
+    "N",
+    "G",
+    "level"
+   ],
+   "prices": {
+    "N": 3,
+    "G": 5,
+    "R": 8
+   },
+   "surchargePerExtraPack": 1,
+   "thirdSlot": {
+    "1": {
+     "N": 55,
+     "G": 40,
+     "R": 5
+    },
+    "2": {
+     "N": 35,
+     "G": 45,
+     "R": 20
+    },
+    "3": {
+     "N": 20,
+     "G": 45,
+     "R": 35
+    }
+   }
+  },
+  "openingSet": {
+   "giverKinds": [
+    "운동",
+    "술집",
+    "공연"
+   ],
+   "readerOf": {
+    "운동": "식당",
+    "술집": "오락",
+    "공연": "쇼핑"
+   },
+   "cards": 3
+  },
+  "donation": {
+   "waves": [
+    2,
+    5,
+    8
+   ],
+   "tiers": [
+    {
+     "id": "token",
+     "name": "성의",
+     "mult": 0.5,
+     "grade": 1
+    },
+    {
+     "id": "sponsor",
+     "name": "후원",
+     "mult": 2,
+     "grade": 2
+    },
+    {
+     "id": "patron",
+     "name": "큰 후원",
+     "mult": 6,
+     "grade": 3
+    }
+   ]
   },
   "guests": {
    "waves": [
     3,
     6,
-    10
+    9
    ],
    "rewardWaves": [
     3,
     6
    ],
    "payMult": 3,
-   "rewardMax": 3
+   "rewardMax": 3,
+   "shopLevelUpWaves": [
+    3,
+    6
+   ]
   },
-  "specialTiles": {
-   "atStart": 1,
-   "oncePerRun": true
+  "recycle": {
+   "cap": 10
+  },
+  "bank": {
+   "per": 3,
+   "cap": 3
   },
   "deck": {
    "size": 30,
@@ -89,78 +158,80 @@
    "공연",
    "쇼핑",
    "휴식"
-  ]
+  ],
+  "switches": {
+   "exchange": "log",
+   "packOpen": "all",
+   "premiumPackCards": 3,
+   "growCap": true,
+   "donation": true,
+   "perkPick": 1,
+   "difficulty": 1.0
+  }
  },
  "waves": [
   {
    "wave": 1,
-   "tiles": 8,
-   "refreshBase": 5,
-   "target": 140,
-   "guest": false
+   "minExchange": 230,
+   "guest": false,
+   "donation": false,
+   "shopLevel": 1
   },
   {
    "wave": 2,
-   "tiles": 9,
-   "refreshBase": 10,
-   "target": 460,
-   "guest": false
+   "minExchange": 420,
+   "guest": false,
+   "donation": true,
+   "shopLevel": 1
   },
   {
    "wave": 3,
-   "tiles": 10,
-   "refreshBase": 45,
-   "target": 2200,
-   "guest": true
+   "minExchange": 1200,
+   "guest": true,
+   "donation": false,
+   "shopLevel": 1
   },
   {
    "wave": 4,
-   "tiles": 11,
-   "refreshBase": 95,
-   "target": 4700,
-   "guest": false
+   "minExchange": 1800,
+   "guest": false,
+   "donation": false,
+   "shopLevel": 2
   },
   {
    "wave": 5,
-   "tiles": 12,
-   "refreshBase": 200,
-   "target": 10000,
-   "guest": false
+   "minExchange": 2900,
+   "guest": false,
+   "donation": true,
+   "shopLevel": 2
   },
   {
    "wave": 6,
-   "tiles": 13,
-   "refreshBase": 600,
-   "target": 31000,
-   "guest": true
+   "minExchange": 7700,
+   "guest": true,
+   "donation": false,
+   "shopLevel": 2
   },
   {
    "wave": 7,
-   "tiles": 14,
-   "refreshBase": 1100,
-   "target": 54000,
-   "guest": false
+   "minExchange": 9100,
+   "guest": false,
+   "donation": false,
+   "shopLevel": 3
   },
   {
    "wave": 8,
-   "tiles": 15,
-   "refreshBase": 1900,
-   "target": 97000,
-   "guest": false
+   "minExchange": 13000,
+   "guest": false,
+   "donation": true,
+   "shopLevel": 3
   },
   {
    "wave": 9,
-   "tiles": 16,
-   "refreshBase": 3200,
-   "target": 160000,
-   "guest": false
-  },
-  {
-   "wave": 10,
-   "tiles": 17,
-   "refreshBase": 7400,
-   "target": 370000,
-   "guest": true
+   "minExchange": 32000,
+   "guest": true,
+   "donation": false,
+   "shopLevel": 3
   }
  ],
  "shops": [
@@ -559,199 +630,9 @@
  ],
  "supports": [
   {
-   "id": "regular_ledger",
-   "name": "단골 명부",
-   "nameEn": "Regulars' Ledger",
-   "group": "grower",
-   "effect": {
-    "type": "grower",
-    "cond": "likesPrev",
-    "target": "prev",
-    "amount": 5
-   },
-   "text": "이전 칸의 매장을 좋아하는 드워프가 지나갈 때, 그 매장은 배율 +0.5."
-  },
-  {
-   "id": "fan_club",
-   "name": "팬클럽",
-   "nameEn": "Fan Club",
-   "group": "grower",
-   "effect": {
-    "type": "grower",
-    "cond": "any",
-    "target": "liked",
-    "amount": 1
-   },
-   "text": "드워프가 지나갈 때, 그 드워프가 좋아하는 매장은 모두 배율 +0.1."
-  },
-  {
-   "id": "night_market",
-   "name": "야시장",
-   "nameEn": "Night Market",
-   "group": "grower",
-   "effect": {
-    "type": "grower",
-    "cond": "stacks3",
-    "target": "next",
-    "amount": 2
-   },
-   "text": "드워프가 지나갈 때, 3 이상인 스택 하나마다 다음 칸의 매장은 배율 +0.2."
-  },
-  {
-   "id": "newspaper",
-   "name": "신문사",
-   "nameEn": "Newspaper",
-   "group": "grower",
-   "effect": {
-    "type": "grower",
-    "cond": "extraLap",
-    "target": "all",
-    "amount": 1
-   },
-   "text": "추가 바퀴를 도는 드워프가 지나갈 때, 모든 매장은 배율 +0.1."
-  },
-  {
-   "id": "opening_wreath",
-   "name": "개업 화환",
-   "nameEn": "Opening Wreath",
-   "group": "grower",
-   "effect": {
-    "type": "grower",
-    "cond": "first",
-    "target": "adj",
-    "amount": 4
-   },
-   "text": "웨이브의 첫 드워프가 지나갈 때, 양옆 1칸의 매장은 배율 +0.4."
-  },
-  {
-   "id": "guestbook",
-   "name": "방명록",
-   "nameEn": "Guestbook",
-   "group": "grower",
-   "effect": {
-    "type": "guestbook",
-    "amount": 1
-   },
-   "text": "드워프가 떠날 때 남은 만족도 1당, 배율이 가장 높은 매장은 배율 +0.1."
-  },
-  {
-   "id": "suggestion_box",
-   "name": "건의함",
-   "nameEn": "Suggestion Box",
-   "group": "grower",
-   "effect": {
-    "type": "grower",
-    "cond": "disliked",
-    "target": "adj",
-    "amount": 5
-   },
-   "text": "이번 바퀴에 싫어하는 매장을 이용한 드워프가 지나갈 때, 양옆 1칸의 매장은 배율 +0.5."
-  },
-  {
-   "id": "popup_store",
-   "name": "팝업 스토어",
-   "nameEn": "Pop-up Store",
-   "group": "grower",
-   "effect": {
-    "type": "grower",
-    "cond": "any",
-    "target": "adj",
-    "amount": 3
-   },
-   "text": "드워프가 지나갈 때, 양옆 1칸의 매장은 배율 +0.3. 웨이브를 2번 치르면 사라집니다. (지금 2번 남음)",
-   "waves": 2
-  },
-  {
-   "id": "ad_tower",
-   "name": "광고탑",
-   "nameEn": "Ad Tower",
-   "group": "grower",
-   "effect": {
-    "type": "grower",
-    "cond": "any",
-    "target": "adj",
-    "amount": 1
-   },
-   "text": "드워프가 지나갈 때, 양옆 1칸의 매장은 배율 +0.1."
-  },
-  {
-   "id": "second_branch",
-   "name": "2호점",
-   "nameEn": "Second Branch",
-   "group": "rule",
-   "effect": {
-    "type": "branch"
-   },
-   "text": "드워프가 이 칸에서도 배율이 가장 높은 매장을 이용합니다."
-  },
-  {
-   "id": "roundabout",
-   "name": "회전교차로",
-   "nameEn": "Roundabout",
-   "group": "rule",
-   "effect": {
-    "type": "roundabout",
-    "tiles": 2
-   },
-   "text": "드워프가 이전 2칸을 한 번 더 지나갑니다."
-  },
-  {
-   "id": "coupon_stand",
-   "name": "쿠폰 가판대",
-   "nameEn": "Coupon Stand",
-   "group": "rule",
-   "effect": {
-    "type": "returnDwarf"
-   },
-   "text": "방금 보낸 드워프가 다음 셋 가운데 다시 나옵니다."
-  },
-  {
-   "id": "bus_terminal",
-   "name": "버스 터미널",
-   "nameEn": "Bus Terminal",
-   "group": "rule",
-   "effect": {
-    "type": "extraSend",
-    "amount": 1
-   },
-   "text": "웨이브마다 드워프를 한 번 더 보냅니다."
-  },
-  {
-   "id": "skybridge",
-   "name": "구름다리",
-   "nameEn": "Skybridge",
-   "group": "rule",
-   "effect": {
-    "type": "shareKinds"
-   },
-   "text": "양옆 1칸의 두 매장은 서로의 업종도 갖습니다."
-  },
-  {
-   "id": "street_sign",
-   "name": "거리 표지판",
-   "nameEn": "Street Sign",
-   "group": "rule",
-   "effect": {
-    "type": "likeMost"
-   },
-   "text": "보드에 가장 많은 업종을 모든 드워프가 좋아합니다. (지금 없음)"
-  },
-  {
-   "id": "big_screen",
-   "name": "전광판",
-   "nameEn": "Big Screen",
-   "group": "rule",
-   "effect": {
-    "type": "keepStack",
-    "stack": "hype"
-   },
-   "text": "바퀴를 마쳐도 드워프의 흥이 사라지지 않습니다."
-  },
-  {
    "id": "promenade",
    "name": "산책로",
    "nameEn": "Promenade",
-   "group": "rule",
    "effect": {
     "type": "pass",
     "consume": [
@@ -761,13 +642,13 @@
      "hunger": 1
     }
    },
-   "text": "드워프가 지나갈 때 포만감을 모두 소모합니다. 허기 +1."
+   "text": "드워프가 지나갈 때 포만감을 모두 소모합니다. 허기 +1.",
+   "func": "채운다"
   },
   {
    "id": "busking_spot",
    "name": "버스킹 존",
    "nameEn": "Busking Spot",
-   "group": "rule",
    "effect": {
     "type": "pass",
     "convert": {
@@ -775,77 +656,457 @@
      "to": "hype"
     }
    },
-   "text": "드워프가 지나갈 때 취기를 모두 흥으로 바꿉니다."
+   "text": "드워프가 지나갈 때 취기를 모두 흥으로 바꿉니다.",
+   "func": "채운다"
   },
   {
-   "id": "franchise_hq",
-   "name": "프랜차이즈 본사",
-   "nameEn": "Franchise HQ",
-   "group": "rule",
+   "id": "big_screen",
+   "name": "전광판",
+   "nameEn": "Big Screen",
    "effect": {
-    "type": "franchise"
+    "type": "keepStack",
+    "stack": "hype"
    },
-   "text": "매장이 자랄 때, 같은 이름의 다른 매장도 똑같이 자랍니다."
+   "text": "바퀴를 마쳐도 드워프의 흥이 사라지지 않습니다.",
+   "func": "채운다"
+  },
+  {
+   "id": "university",
+   "name": "대학교",
+   "nameEn": "University",
+   "func": "채운다",
+   "effect": {
+    "type": "university",
+    "target": "adj",
+    "div": 2,
+    "giveBonus": 1
+   },
+   "text": "양옆 1칸의 매장은 매출 ×0.5. 그 매장이 주는 스택 +1.",
+   "megaphone": true
+  },
+  {
+   "id": "vip_lounge",
+   "name": "VIP 라운지",
+   "nameEn": "VIP Lounge",
+   "func": "갚는다",
+   "effect": {
+    "type": "vip",
+    "target": "adj",
+    "mult": 3
+   },
+   "text": "양옆 1칸의 매장은 매출 ×3. 그 매장을 좋아하지 않는 드워프는 그 매장을 지나칩니다.",
+   "megaphone": true
+  },
+  {
+   "id": "original_sign",
+   "name": "원조 간판",
+   "nameEn": "The Original Sign",
+   "func": "갚는다",
+   "effect": {
+    "type": "original",
+    "target": "prev",
+    "mult": 4
+   },
+   "text": "이전 칸의 매장은 매출 ×4. 보드에 같은 업종의 매장이 또 있으면 효과가 없습니다."
+  },
+  {
+   "id": "arcade_arch",
+   "name": "상점가 아치",
+   "nameEn": "Arcade Arch",
+   "func": "갚는다",
+   "effect": {
+    "type": "arch",
+    "run": 3,
+    "mult": 2
+   },
+   "text": "같은 업종의 매장이 3곳 이상 이어져 있으면 그 매장들은 매출 ×2."
+  },
+  {
+   "id": "plaza",
+   "name": "광장",
+   "nameEn": "Plaza",
+   "func": "갚는다",
+   "effect": {
+    "type": "plaza",
+    "perEmpty": 3
+   },
+   "text": "빈 칸 1칸당 모든 매장은 요금 +3."
+  },
+  {
+   "id": "event_booth",
+   "name": "이벤트 부스",
+   "nameEn": "Event Booth",
+   "func": "갚는다",
+   "effect": {
+    "type": "booth",
+    "target": "prev",
+    "every": 5,
+    "mult": 5
+   },
+   "text": "드워프가 이전 칸의 매장을 5번째 이용할 때마다 매출 ×5."
+  },
+  {
+   "id": "hall_of_fame",
+   "name": "명예의 전당",
+   "nameEn": "Hall of Fame",
+   "func": "갚는다",
+   "effect": {
+    "type": "hall",
+    "mult": 2
+   },
+   "text": "★이 가장 많은 매장은 매출 ×2."
+  },
+  {
+   "id": "night_opening",
+   "name": "야간 개장",
+   "nameEn": "Night Opening",
+   "func": "갚는다",
+   "effect": {
+    "type": "night",
+    "target": "next",
+    "mult": 3
+   },
+   "text": "다음 칸의 매장은 추가 바퀴에서 매출 ×3. 기본 바퀴에는 닫습니다."
+  },
+  {
+   "id": "vault",
+   "name": "금고",
+   "nameEn": "Vault",
+   "func": "갚는다",
+   "effect": {
+    "type": "vault",
+    "target": "adj",
+    "perCoupon": 2
+   },
+   "text": "쥐고 있는 상품권 1장당 양옆 1칸의 매장은 요금 +2.",
+   "megaphone": true
+  },
+  {
+   "id": "showroom",
+   "name": "쇼룸",
+   "nameEn": "Showroom",
+   "func": "갚는다",
+   "effect": {
+    "type": "showroom",
+    "target": "adj",
+    "mult": 2
+   },
+   "text": "양옆 1칸의 매장에 설비가 달려 있으면 그 매장은 매출 ×2.",
+   "megaphone": true
+  },
+  {
+   "id": "night_market",
+   "name": "야시장",
+   "nameEn": "Night Market",
+   "effect": {
+    "type": "grower",
+    "cond": "stacks3",
+    "target": "next",
+    "amount": 2
+   },
+   "text": "드워프가 지나갈 때, 3 이상인 스택 하나마다 다음 칸의 매장은 배율 +0.2.",
+   "func": "키운다"
+  },
+  {
+   "id": "regular_ledger",
+   "name": "단골 명부",
+   "nameEn": "Regulars' Ledger",
+   "effect": {
+    "type": "grower",
+    "cond": "likesPrev",
+    "target": "prev",
+    "amount": 5
+   },
+   "text": "이전 칸의 매장을 좋아하는 드워프가 지나갈 때, 그 매장은 배율 +0.5.",
+   "func": "키운다"
   },
   {
    "id": "conglomerate_tower",
    "name": "대기업 사옥",
    "nameEn": "Conglomerate Tower",
-   "group": "rule",
    "effect": {
     "type": "merger"
    },
-   "text": "웨이브가 끝날 때 양옆 1칸의 매장 가운데 매출이 낮은 곳을 철거합니다. 높은 곳에 ★ +1."
+   "text": "웨이브가 끝날 때 양옆 1칸의 매장 가운데 매출이 낮은 곳을 철거합니다. 높은 곳에 ★ +1.",
+   "func": "키운다"
+  },
+  {
+   "id": "recycling_center",
+   "name": "재활용 센터",
+   "nameEn": "Recycling Center",
+   "func": "키운다",
+   "effect": {
+    "type": "recycle",
+    "per": 1
+   },
+   "text": "건물을 철거할 때마다 모든 매장은 요금 +1. (지금 +0)"
+  },
+  {
+   "id": "roundabout",
+   "name": "회전교차로",
+   "nameEn": "Roundabout",
+   "effect": {
+    "type": "roundabout",
+    "tiles": 2
+   },
+   "text": "드워프가 이전 2칸을 한 번 더 지나갑니다.",
+   "func": "되풀이"
+  },
+  {
+   "id": "second_branch",
+   "name": "2호점",
+   "nameEn": "Second Branch",
+   "effect": {
+    "type": "branch"
+   },
+   "text": "드워프가 이 칸에서도 ★이 가장 많은 매장을 이용합니다.",
+   "func": "되풀이"
+  },
+  {
+   "id": "regular_customer",
+   "name": "단골 손님",
+   "nameEn": "Regular Customer",
+   "func": "되풀이",
+   "effect": {
+    "type": "repeat",
+    "target": "adj"
+   },
+   "text": "양옆 1칸의 매장을 좋아하는 드워프는 그 매장을 한 번 더 이용합니다.",
+   "megaphone": true
+  },
+  {
+   "id": "skybridge",
+   "name": "구름다리",
+   "nameEn": "Skybridge",
+   "effect": {
+    "type": "shareKinds"
+   },
+   "text": "양옆 1칸의 두 매장은 서로의 업종도 갖습니다.",
+   "func": "잇는다"
+  },
+  {
+   "id": "guide_tour",
+   "name": "가이드 투어",
+   "nameEn": "Guided Tour",
+   "func": "잇는다",
+   "effect": {
+    "type": "guide"
+   },
+   "text": "이 칸을 지난 드워프는 그 바퀴 동안 싫어하는 업종이 없습니다."
+  },
+  {
+   "id": "combined_menu",
+   "name": "종합 메뉴판",
+   "nameEn": "Combined Menu",
+   "func": "잇는다",
+   "effect": {
+    "type": "readAll",
+    "target": "next"
+   },
+   "text": "다음 칸의 매장은 모든 스택의 합을 읽습니다."
+  },
+  {
+   "id": "bank",
+   "name": "은행",
+   "nameEn": "Bank",
+   "func": "살림",
+   "effect": {
+    "type": "bank"
+   },
+   "text": "정비를 시작할 때 쥐고 있는 상품권 3장마다 1장을 받습니다."
+  },
+  {
+   "id": "wrecker",
+   "name": "철거 업체",
+   "nameEn": "Wrecking Crew",
+   "func": "살림",
+   "effect": {
+    "type": "wrecker",
+    "coupons": 1
+   },
+   "text": "매장을 철거하면 상품권 1장을 받습니다. 정비마다 한 번."
+  },
+  {
+   "id": "relocation_office",
+   "name": "이전 등록소",
+   "nameEn": "Relocation Office",
+   "func": "살림",
+   "effect": {
+    "type": "relocate"
+   },
+   "text": "매장을 철거할 때 그 ★과 설비를 다른 매장에 옮길 수 있습니다."
   }
  ],
- "specialTiles": [
+ "fittings": [
+  {
+   "id": "jumbo",
+   "name": "대용량",
+   "nameEn": "Jumbo Size",
+   "on": "shop",
+   "kind": "크게",
+   "effect": {
+    "giveBonus": 1
+   },
+   "text": "이 매장이 주는 스택 +1."
+  },
+  {
+   "id": "double_portion",
+   "name": "곱빼기",
+   "nameEn": "Double Portion",
+   "on": "shop",
+   "kind": "크게",
+   "effect": {
+    "readMult": 2
+   },
+   "text": "이 매장은 스택으로 붙는 더하기를 두 배로 칩니다."
+  },
+  {
+   "id": "gold_sign",
+   "name": "금박 간판",
+   "nameEn": "Gilded Sign",
+   "on": "shop",
+   "kind": "크게",
+   "effect": {
+    "star": 1
+   },
+   "text": "이 매장은 ★이 하나 더 있는 것으로 칩니다."
+  },
+  {
+   "id": "savings_book",
+   "name": "적금 통장",
+   "nameEn": "Savings Book",
+   "on": "shop",
+   "kind": "크게",
+   "effect": {
+    "growCapMult": 2
+   },
+   "text": "이 매장은 키운 배율의 한도가 두 배입니다."
+  },
+  {
+   "id": "neon_sign",
+   "name": "네온 간판",
+   "nameEn": "Neon Sign",
+   "on": "shop",
+   "kind": "다르게",
+   "effect": {
+    "likedByAll": true
+   },
+   "text": "이 매장은 모든 드워프가 좋아합니다."
+  },
+  {
+   "id": "regulars_book",
+   "name": "단골 장부",
+   "nameEn": "Regulars' Book",
+   "on": "shop",
+   "kind": "다르게",
+   "effect": {
+    "likedMult": 2
+   },
+   "text": "이 매장을 좋아하는 드워프가 이용하면 매출 ×2."
+  },
+  {
+   "id": "free_refill",
+   "name": "무한 리필",
+   "nameEn": "Free Refills",
+   "on": "shop",
+   "kind": "다르게",
+   "effect": {
+    "noConsume": true
+   },
+   "text": "이 매장은 스택을 소모하지 않습니다."
+  },
+  {
+   "id": "fusion_menu",
+   "name": "퓨전 메뉴",
+   "nameEn": "Fusion Menu",
+   "on": "shop",
+   "kind": "다르게",
+   "effect": {
+    "readMax": true
+   },
+   "text": "이 매장은 드워프가 가장 많이 가진 스택을 읽습니다."
+  },
+  {
+   "id": "giveaway",
+   "name": "사은품",
+   "nameEn": "Free Gift",
+   "on": "shop",
+   "kind": "다르게",
+   "effect": {
+    "giveHype": 1
+   },
+   "text": "이 매장을 이용한 드워프는 흥 +1."
+  },
+  {
+   "id": "famous",
+   "name": "맛집 인증",
+   "nameEn": "Famous Spot",
+   "on": "shop",
+   "kind": "다르게",
+   "effect": {
+    "mult": 2,
+    "tired": 2
+   },
+   "text": "이 매장은 매출 ×2. 이용한 드워프는 피로 +2."
+  },
+  {
+   "id": "open_run",
+   "name": "오픈런",
+   "nameEn": "Open Run",
+   "on": "shop",
+   "kind": "다르게",
+   "effect": {
+    "emptyMult": 3
+   },
+   "text": "이 매장은 스택이 하나도 없는 드워프에게 매출 ×3."
+  },
+  {
+   "id": "megaphone",
+   "name": "확성기",
+   "nameEn": "Megaphone",
+   "on": "support",
+   "kind": "다르게",
+   "effect": {
+    "widen": 1
+   },
+   "text": "이 지원 건물의 \"양옆 1칸\"은 \"양옆 2칸\"이 됩니다."
+  }
+ ],
+ "tiles": [
+  {
+   "id": "empty_lot",
+   "name": "빈 부지",
+   "nameEn": "Empty Lot",
+   "special": false,
+   "text": "보통 칸입니다."
+  },
   {
    "id": "rotary",
    "name": "로터리",
    "nameEn": "Rotary",
-   "text": "이 칸의 건물은 모든 칸과 이웃한 것으로 칩니다."
-  },
-  {
-   "id": "lucky_spot",
-   "name": "명당",
-   "nameEn": "Lucky Spot",
-   "text": "이 칸의 매장이 주는 스택 +1."
+   "text": "이 칸의 건물은 모든 칸과 이웃한 것으로 칩니다.",
+   "special": true
   },
   {
    "id": "station_front",
    "name": "역 앞",
    "nameEn": "Station Front",
-   "text": "이 칸의 건물은 한 번 더 일합니다."
-  },
-  {
-   "id": "fertile_land",
-   "name": "기름진 땅",
-   "nameEn": "Fertile Land",
-   "text": "이 칸의 매장은 배율이 두 배로 자랍니다."
-  },
-  {
-   "id": "old_site",
-   "name": "터줏자리",
-   "nameEn": "Old Site",
-   "text": "이 칸의 매장을 철거해도 키운 배율이 칸에 남습니다."
-  },
-  {
-   "id": "regulars_alley",
-   "name": "단골 골목",
-   "nameEn": "Regulars' Alley",
-   "text": "이 칸의 매장은 모든 드워프가 좋아합니다."
-  },
-  {
-   "id": "prime_land",
-   "name": "금싸라기 땅",
-   "nameEn": "Prime Land",
-   "text": "이 칸의 매장은 ★이 하나 더 있는 것으로 칩니다."
+   "text": "이 칸의 건물은 한 번 더 일합니다.",
+   "special": true
   },
   {
    "id": "back_door",
    "name": "뒷문",
    "nameEn": "Back Door",
-   "text": "이 칸의 매장은 어떤 드워프도 지나치지 않습니다."
+   "text": "이 칸의 매장은 어떤 드워프도 지나치지 않습니다.",
+   "special": true
+  },
+  {
+   "id": "old_site",
+   "name": "터줏자리",
+   "nameEn": "Old Site",
+   "text": "이 칸의 매장을 철거해도 키운 배율이 칸에 남습니다.",
+   "special": true
   }
  ],
  "guests": [
@@ -858,35 +1119,9 @@
     "카페",
     "술집"
    ],
+   "dislike": null,
    "quirk": "skipUnliked",
-   "text": "좋아하지 않는 매장은 지나칩니다.",
-   "dislike": null
-  },
-  {
-   "id": "drunkard",
-   "name": "술고래",
-   "nameEn": "Drunkard",
-   "likes": [
-    "술집",
-    "오락",
-    "공연"
-   ],
-   "quirk": "keepTipsy",
-   "text": "바퀴를 마쳐도 취기가 사라지지 않습니다.",
-   "dislike": null
-  },
-  {
-   "id": "glutton",
-   "name": "대식가",
-   "nameEn": "Glutton",
-   "likes": [
-    "운동",
-    "식당",
-    "쇼핑"
-   ],
-   "quirk": "noFullness",
-   "text": "포만감이 쌓이지 않습니다.",
-   "dislike": null
+   "text": "좋아하지 않는 매장은 지나칩니다."
   },
   {
    "id": "pilgrim",
@@ -897,37 +1132,245 @@
     "쇼핑",
     "카페"
    ],
-   "quirk": "pilgrim",
-   "baseLaps": 1,
-   "firstLapCost": 1,
-   "text": "기본으로 1바퀴만 돕니다. 추가 바퀴의 값이 1에서 시작합니다.",
-   "dislike": null
+   "dislike": null,
+   "quirk": "oneLap",
+   "text": "기본으로 1바퀴만 돕니다.",
+   "baseLaps": 1
   },
   {
-   "id": "collector",
-   "name": "수집가",
-   "nameEn": "Collector",
-   "likes": [
-    "쇼핑",
-    "오락",
-    "운동"
-   ],
-   "quirk": "doubleSupports",
-   "text": "지원 건물이 두 번씩 발동합니다.",
-   "dislike": null
-  },
-  {
-   "id": "sleepyhead",
-   "name": "잠꾸러기",
-   "nameEn": "Sleepyhead",
+   "id": "teetotaler",
+   "name": "금주가",
+   "nameEn": "Teetotaler",
    "likes": [
     "운동",
     "카페",
+    "쇼핑"
+   ],
+   "dislike": null,
+   "quirk": "noTipsy",
+   "text": "취기를 받지 않습니다."
+  },
+  {
+   "id": "light_eater",
+   "name": "소식가",
+   "nameEn": "Light Eater",
+   "likes": [
+    "술집",
+    "오락",
+    "공연"
+   ],
+   "dislike": null,
+   "quirk": "noHunger",
+   "text": "허기를 받지 않습니다."
+  },
+  {
+   "id": "stoic",
+   "name": "무뚝뚝이",
+   "nameEn": "Stoic",
+   "likes": [
+    "운동",
+    "식당",
     "오락"
    ],
-   "quirk": "doubleFatigue",
-   "text": "피로가 두 배로 쌓입니다.",
-   "dislike": null
+   "dislike": null,
+   "quirk": "noHype",
+   "text": "흥을 받지 않습니다."
+  },
+  {
+   "id": "auditor",
+   "name": "감사관",
+   "nameEn": "Auditor",
+   "likes": [
+    "식당",
+    "술집",
+    "쇼핑"
+   ],
+   "dislike": null,
+   "quirk": "noStars",
+   "text": "★을 세지 않습니다."
+  }
+ ],
+ "perks": [
+  {
+   "id": "local_currency",
+   "name": "지역 화폐 우대",
+   "nameEn": "Local Currency Deal",
+   "grade": 1,
+   "effect": {
+    "exchangeBase": 1
+   },
+   "text": "환전의 기본 묶음 +1장."
+  },
+  {
+   "id": "private_contract",
+   "name": "수의 계약",
+   "nameEn": "No-Bid Contract",
+   "grade": 1,
+   "effect": {
+    "pinPack": 1
+   },
+   "text": "정비마다 한 번, 사지 않은 팩 하나를 다음 정비까지 남겨 둘 수 있습니다."
+  },
+  {
+   "id": "tourism",
+   "name": "관광객 유치",
+   "nameEn": "Tourism Drive",
+   "grade": 1,
+   "effect": {
+    "offerSize": 4
+   },
+   "text": "드워프를 넷 가운데서 고릅니다."
+  },
+  {
+   "id": "bus_route",
+   "name": "버스 노선 유치",
+   "nameEn": "Bus Route",
+   "grade": 2,
+   "effect": {
+    "extraSend": 1
+   },
+   "text": "웨이브마다 드워프를 한 번 더 보냅니다."
+  },
+  {
+   "id": "night_permit",
+   "name": "야간 영업 허가",
+   "nameEn": "Late-Night Permit",
+   "grade": 2,
+   "effect": {
+    "baseLaps": 1
+   },
+   "text": "모든 드워프가 기본으로 1바퀴를 더 돕니다."
+  },
+  {
+   "id": "sign_dereg",
+   "name": "간판 규제 완화",
+   "nameEn": "Signage Deregulation",
+   "grade": 2,
+   "effect": {
+    "fittingsPerBuilding": 2
+   },
+   "text": "건물마다 설비를 둘까지 답니다."
+  },
+  {
+   "id": "far_bonus",
+   "name": "용적률 상향",
+   "nameEn": "Zoning Bonus",
+   "grade": 3,
+   "effect": {
+    "starCap": 4,
+    "bonusStar": 1
+   },
+   "text": "★의 한도가 넷이 됩니다. 지금 ★이 가장 많은 매장에 ★ +1."
+  },
+  {
+   "id": "road_widening",
+   "name": "도로 확장",
+   "nameEn": "Road Widening",
+   "grade": 3,
+   "effect": {
+    "widen": 1
+   },
+   "text": "모든 \"양옆 1칸\"이 \"양옆 2칸\"이 됩니다."
+  },
+  {
+   "id": "green_belt",
+   "name": "그린벨트 해제",
+   "nameEn": "Green Belt Release",
+   "grade": 3,
+   "effect": {
+    "lots": 2
+   },
+   "text": "빈 부지 둘을 받습니다."
+  }
+ ],
+ "packs": [
+  {
+   "id": "alley_pack",
+   "name": "골목 상권 팩",
+   "grade": "N",
+   "weight": 45,
+   "head": "shop",
+   "inner": 1,
+   "innerWeights": {
+    "shop": 60,
+    "fitting": 40
+   }
+  },
+  {
+   "id": "interior_pack",
+   "name": "인테리어 팩",
+   "grade": "N",
+   "weight": 25,
+   "head": "fitting",
+   "inner": 1,
+   "innerWeights": {
+    "fitting": 100
+   }
+  },
+  {
+   "id": "extension_pack",
+   "name": "증축 허가 팩",
+   "grade": "N",
+   "weight": 30,
+   "head": "builtShop",
+   "inner": 1,
+   "innerWeights": {
+    "fitting": 100
+   },
+   "fallback": "alley_pack"
+  },
+  {
+   "id": "support_pack",
+   "name": "지원 사업 팩",
+   "grade": "G",
+   "weight": 70,
+   "head": "support",
+   "inner": 2,
+   "innerWeights": {
+    "support": 50,
+    "fitting": 30,
+    "shop": 20
+   }
+  },
+  {
+   "id": "guest_pack",
+   "name": "귀빈 맞이 팩",
+   "grade": "G",
+   "weight": 30,
+   "head": "guestShop",
+   "inner": 2,
+   "innerWeights": {
+    "guestShop": 60,
+    "fitting": 40
+   }
+  },
+  {
+   "id": "redevelopment_pack",
+   "name": "재개발 팩",
+   "grade": "R",
+   "weight": 70,
+   "head": "emptyLot",
+   "inner": 2,
+   "innerWeights": {
+    "support": 40,
+    "shop": 30,
+    "fitting": 30
+   }
+  },
+  {
+   "id": "special_zone_pack",
+   "name": "특구 지정 팩",
+   "grade": "R",
+   "weight": 30,
+   "head": "specialTile",
+   "inner": 2,
+   "innerWeights": {
+    "support": 40,
+    "shop": 30,
+    "fitting": 30
+   },
+   "minShopLevel": 2,
+   "fallback": "redevelopment_pack"
   }
  ],
  "traits": [
