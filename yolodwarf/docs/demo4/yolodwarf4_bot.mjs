@@ -1,5 +1,5 @@
 // 욜로드워프 데모 4.0: 한 판을 처음부터 끝까지 굴리는 봇. 난수, 덱, 팩 뽑기, 사는 손, 놓는 손이 여기에 있다.
-// 쓰는 법: node yolodwarf4_bot.mjs <판 수> [씨앗] [스위치 JSON] [옵션 JSON]
+// 쓰는 법: node yolodwarf4_bot.mjs <판 수> [씨앗] [스위치 JSON] [옵션 JSON]     (스위치 handCap: 패의 상한. 기본 5. 0이면 정비가 끝날 때 패가 사라진다)
 //   옵션: { "eliminate": true(최소 환전액에 못 미치면 끝낸다) | false(끝까지 돌려 매출만 본다), "donate": "max" | "none" | "low", "buyer": "smart" | "random" }
 // 봇은 구조만 잰다. 사람은 봇보다 잘한다. 숫자는 비로만 읽는다.
 import { readFileSync } from 'node:fs';
@@ -24,10 +24,10 @@ export function makeDeck(ix, r) {
 }
 
 // 상점: 팩 셋을 깐다 (규칙 3.1, 3.2). 카드는 { t: 'shop' | 'support' | 'fitting' | 'lot' | 'tile', id }
-export function genShop(ix, st, r, level, guestId) {
+export function genShop(ix, st, r, level, guestId, hand = [], first = false) {
   const cs = ix.c.shop, third = cs.thirdSlot[String(level)];
   const grades = ['N', 'G', pickW(r, ['N', 'G', 'R'], [third.N, third.G, third.R])];
-  const usedSup = new Set(st.board.filter(b => b && ix.supports.has(b)));
+  const usedSup = new Set([...st.board.filter(b => b && ix.supports.has(b)), ...hand.filter(cd => cd.t === 'support').map(cd => cd.id)]);   // 보드와 패에 있는 지원 건물은 나오지 않는다
   const usedTile = new Set(st.tiles.filter(Boolean));
   const shops = ix.data.shops.map(s => s.id), fits = ix.data.fittings.map(f => f.id);
   const guestShops = guestId ? ix.data.shops.filter(s => s.kinds.some(k => ix.guests.get(guestId).likes.includes(k))).map(s => s.id) : shops;
@@ -50,6 +50,7 @@ export function genShop(ix, st, r, level, guestId) {
     const nInner = g === 'G' ? ix.sw.premiumPackCards - 1 : p.inner;
     const head = draw(p.head), kinds = Object.keys(p.innerWeights), inner = [];
     for (let k = 0; k < nInner; k++) inner.push(draw(pickW(r, kinds, kinds.map(x => p.innerWeights[x]))));
+    if (first && ix.c.firstPrep.guaranteeShop && head.t !== 'shop' && !inner.some(cd => cd.t === 'shop')) inner[0] = draw('shop');   // 첫 정비의 팩에는 매장이 한 장 이상 들어 있다
     return { pack: p.id, grade: g, head, inner, sold: false };
   });
 }
@@ -106,25 +107,27 @@ export function playRun(ix, seed, opt = {}) {
   const guestOf = w => { const k = c.guests.waves.indexOf(w); return k >= 0 ? guestIds[k] : null; };
   const nextGuest = w => { const k = c.guests.waves.findIndex(x => x >= w); return k >= 0 ? { id: guestIds[k], in: c.guests.waves[k] - w } : null; };
   let st = E.emptyState(ix), level = 1, total = 0, alive = true; const log = [];
-  // 개업 세트
-  const giver = pick(r, c.openingSet.giverKinds), reader = c.openingSet.readerOf[giver];
-  let hand = [pick(r, ix.data.shops.filter(s => s.kinds.includes(giver))).id, pick(r, ix.data.shops.filter(s => s.kinds.includes(reader))).id, pick(r, ix.data.shops).id].map(id => ({ t: 'shop', id }));
-  const stat = { packs: 0, cards: 0, used: 0, supSeen: new Set(), supGot: new Set(), donations: [], perks: [] };
+  let hand = [];   // 처음에는 패가 없다. 첫 정비의 팩은 첫 구매 할인이다
+  const stat = { packs: 0, cards: hand.length, used: 0, discarded: 0, supSeen: new Set(), supGot: new Set(), donations: [], perks: [] };
+  const handCap = ix.sw.handCap ?? 0;
 
   for (let w = 1; w <= c.waves && alive; w++) {
     // 정비
     st = E.startPrep(ix, st);
     const ng = nextGuest(w); const sample = shuffle(r, deck).slice(0, 6);
     const ctx = { sample, guest: ng ? ng.id : null, guestW: ng ? [1, 0.5, 0.25][ng.in] ?? 0 : 0, r };
-    const placeAll = cards => { for (const cd of cards) { const res = placeCard(ix, st, cd, ctx, o.buyer === 'random' ? 'random' : 'smart'); stat.cards++; if (res.used) { st = res.st; stat.used++; } } };
-    placeAll(hand); hand = [];
-    const shop = genShop(ix, st, r, level, ng ? ng.id : null);
+    // 패의 카드를 놓아 본다. 놓지 못한(놓아서 나아지지 않는) 카드는 패에 남는다
+    const tryCards = cards => { const left = []; for (const cd of cards) { const res = placeCard(ix, st, cd, ctx, o.buyer === 'random' ? 'random' : 'smart'); if (res.used) { st = res.st; stat.used++; } else left.push(cd); } return left; };
+    const boardBefore = new Set(st.board);
+    let held = tryCards(hand); hand = [];
+    const first = w === 1;
+    const shop = genShop(ix, st, r, level, ng ? ng.id : null, held, first);
     for (const p of shop) for (const cd of [p.head]) if (cd.t === 'support') stat.supSeen.add(cd.id);
     let bought = 0;
     for (;;) {
       const base = evalBoard(ix, st, ctx); let best = null;
       for (const p of shop) {
-        if (p.sold) continue; const price = E.packPrice(ix, p.grade, bought); if (st.coupons < price) continue;
+        if (p.sold) continue; const price = E.packPrice(ix, p.grade, bought, first); if (st.coupons < price) continue;
         let gain;
         if (o.buyer === 'random') gain = r();
         else if (p.head.t === 'lot') gain = st.board.includes(null) ? 0.03 : 0.3;
@@ -132,12 +135,18 @@ export function playRun(ix, seed, opt = {}) {
         gain += 0.04 * p.inner.length;                      // 속의 값은 모른다. 조금 쳐준다
         if (best === null || gain / price > best.score) best = { p, price, score: gain / price, gain };
       }
+      if (first && o.firstBuy === 'cheapest') {   // 아끼는 손: 첫 정비에 가장 싼 팩 하나만 산다
+        if (bought >= 1) break; const cheap = shop.filter(p => !p.sold).sort((a, b) => E.packPrice(ix, a.grade, 0, true) - E.packPrice(ix, b.grade, 0, true))[0]; best = { p: cheap, price: E.packPrice(ix, cheap.grade, 0, true), gain: 1 }; }
       if (!best || (o.buyer !== 'random' && best.gain < 0.08)) break;
       st = { ...st, coupons: st.coupons - best.price }; best.p.sold = true; bought++; stat.packs++;
       for (const cd of [best.p.head, ...best.p.inner]) if (cd.t === 'support') { stat.supSeen.add(cd.id); }
-      const before = new Set(st.board); placeAll([best.p.head, ...best.p.inner]);
-      for (const b of st.board) if (b && ix.supports.has(b) && !before.has(b)) stat.supGot.add(b);
+      stat.cards += 1 + best.p.inner.length; held.push(...tryCards([best.p.head, ...best.p.inner]));
     }
+    held = tryCards(held);
+    for (const b of st.board) if (b && ix.supports.has(b) && !boardBefore.has(b)) stat.supGot.add(b);
+    // 정비를 마칠 때 패는 상한까지만 남긴다. 봇은 칸, 지원 건물, 설비, 매장의 차례로 남긴다
+    const pri = { tile: 0, lot: 0, support: 1, fitting: 2, shop: 3 }; held.sort((a, b) => pri[a.t] - pri[b.t]);
+    stat.discarded += Math.max(0, held.length - handCap); hand = held.slice(0, handCap);
     if (o.buyer !== 'random') st = improve(ix, st, ctx);
 
     // 웨이브
@@ -151,7 +160,7 @@ export function playRun(ix, seed, opt = {}) {
     const gid = guestOf(w); if (gid) extra = runOne({ ...ix.guests.get(gid), guest: true }).extraLaps;
     total += revenue;
     // 웨이브의 끝
-    const T = E.minExchange(ix, w); const row = { wave: w, revenue, T, ratio: revenue / T, tiles: st.board.length, coupons: 0, donated: null };
+    const T = E.minExchange(ix, w); const row = { wave: w, revenue, T, ratio: revenue / T, tiles: st.board.length, shops: st.board.filter(b => b && ix.shops.has(b)).length, bought, left: st.coupons, coupons: 0, donated: null };
     if (revenue < T && o.eliminate) { alive = false; row.out = true; log.push(row); break; }
     st = E.endWave(ix, st, salesByTile).state;
     let tier = null;
@@ -178,7 +187,7 @@ export function playRun(ix, seed, opt = {}) {
   const isShop = b => b && ix.shops.has(b), isSup = b => b && ix.supports.has(b);
   return { seed, cleared: alive && log.length === c.waves && !log.some(x => x.out), waves: log.filter(x => !x.out).length, total, log,
     end: { tiles: st.board.length, shops: st.board.filter(isShop).length, supports: st.board.filter(isSup).map(b => b), empty: st.board.filter(b => !b).length, maxStars: Math.max(0, ...st.stars), fittings: st.fit.flat().length, special: st.tiles.filter(Boolean), perks: st.perks, coupons: st.coupons },
-    stat: { packs: stat.packs, cards: stat.cards, used: stat.used, supSeen: stat.supSeen.size, supGot: stat.supGot.size, donations: stat.donations, perks: stat.perks } };
+    stat: { packs: stat.packs, cards: stat.cards, used: stat.used, discarded: stat.discarded, supSeen: stat.supSeen.size, supGot: stat.supGot.size, donations: stat.donations, perks: stat.perks } };
 }
 
 const q = (a, p) => { const b = [...a].sort((x, y) => x - y); return b.length ? b[Math.min(b.length - 1, Math.floor(p * b.length))] : 0; };
@@ -191,7 +200,7 @@ if (process.argv[1] && process.argv[1].endsWith('yolodwarf4_bot.mjs')) {
     out.perWave.push({ wave: w, n: rows.length, T: rows[0].T, p10: q(rows.map(x => x.revenue), 0.1), p25: q(rows.map(x => x.revenue), 0.25), p50: q(rows.map(x => x.revenue), 0.5), p75: q(rows.map(x => x.revenue), 0.75), p90: q(rows.map(x => x.revenue), 0.9),
       pass: Math.round(100 * rows.filter(x => x.revenue >= x.T).length / rows.length), coupons: +(rows.reduce((a, x) => a + x.coupons, 0) / rows.length).toFixed(1), tiles: +(rows.reduce((a, x) => a + x.tiles, 0) / rows.length).toFixed(1) }); }
   const avg = f => +(runs.reduce((a, x) => a + f(x), 0) / n).toFixed(1);
-  out.avg = { packs: avg(x => x.stat.packs), cards: avg(x => x.stat.cards), used: avg(x => x.stat.used), supSeen: avg(x => x.stat.supSeen), supGot: avg(x => x.stat.supGot), endTiles: avg(x => x.end.tiles), endShops: avg(x => x.end.shops), endSupports: avg(x => x.end.supports.length), endEmpty: avg(x => x.end.empty), maxStars: avg(x => x.end.maxStars), fittings: avg(x => x.end.fittings), special: avg(x => x.end.special.length), perks: avg(x => x.end.perks.length) };
+  out.avg = { packs: avg(x => x.stat.packs), cards: avg(x => x.stat.cards), used: avg(x => x.stat.used), discarded: avg(x => x.stat.discarded), supSeen: avg(x => x.stat.supSeen), supGot: avg(x => x.stat.supGot), endTiles: avg(x => x.end.tiles), endShops: avg(x => x.end.shops), endSupports: avg(x => x.end.supports.length), endEmpty: avg(x => x.end.empty), maxStars: avg(x => x.end.maxStars), fittings: avg(x => x.end.fittings), special: avg(x => x.end.special.length), perks: avg(x => x.end.perks.length) };
   const cnt = {}; for (const x of runs) for (const s of x.end.supports) cnt[s] = (cnt[s] || 0) + 1; out.endSupportShare = Object.fromEntries(Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, Math.round(100 * v / n)]));
   const pc = {}; for (const x of runs) for (const s of x.end.perks) pc[s] = (pc[s] || 0) + 1; out.perkShare = pc;
   console.log(JSON.stringify(out, null, process.argv.includes('brief') ? 0 : 1));

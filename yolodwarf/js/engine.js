@@ -418,7 +418,8 @@ export function makeEngine(data, switches = {}) {
     return st;
   }
   // 팩의 값. bought: 이번 정비에 이미 산 팩의 수
-  const packPrice = (grade, bought) => c.shop.prices[grade] + sw.surcharge * bought;
+  // first: 첫 정비인가(첫 구매 할인)
+  const packPrice = (grade, bought, first = false) => (first && c.firstPrep ? c.firstPrep.prices[grade] : c.shop.prices[grade]) + (first && c.firstPrep && c.firstPrep.noSurcharge ? 0 : sw.surcharge * bought);
   // 이 웨이브에 드워프를 보내는 횟수, 한 번에 보여 주는 드워프의 수
   const sends = st => c.sendsPerWave + (hasPerk(st, 'bus_route') ? perks.get('bus_route').effect.extraSend : 0);
   const offerSize = st => (hasPerk(st, 'tourism') ? perks.get('tourism').effect.offerSize : c.offerSize);

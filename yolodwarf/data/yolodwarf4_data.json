@@ -2,17 +2,10 @@
  "version": "demo4",
  "date": "2026-11-29",
  "constants": {
-  "handKeep": 5,
-  "firstPurchase": {
-   "ratio": 0.5,
-   "round": "ceil",
-   "maxPrice": 4,
-   "note": "판의 첫 팩은 값이 ratio배(올림)이고 maxPrice장을 넘지 않는다. 하나를 사면 나머지는 제값이다"
-  },
   "waves": 9,
   "wavesPerQuarter": 3,
   "tilesStart": 9,
-  "startCoupons": 4,
+  "startCoupons": 5,
   "sendsPerWave": 3,
   "offerSize": 3,
   "baseLaps": 2,
@@ -45,6 +38,10 @@
   },
   "fittings": {
    "perBuilding": 1
+  },
+  "hand": {
+   "cap": 5,
+   "note": "패는 정비를 마칠 때 5장까지 남긴다. 정비 동안은 넘어도 된다. 넘는 카드는 플레이어가 골라 버린다"
   },
   "exchange": {
    "base": 4,
@@ -80,18 +77,15 @@
     }
    }
   },
-  "openingSet": {
-   "giverKinds": [
-    "운동",
-    "술집",
-    "공연"
-   ],
-   "readerOf": {
-    "운동": "식당",
-    "술집": "오락",
-    "공연": "쇼핑"
+  "firstPrep": {
+   "prices": {
+    "N": 2,
+    "G": 3,
+    "R": 4
    },
-   "cards": 3
+   "noSurcharge": true,
+   "guaranteeShop": true,
+   "note": "첫 구매 할인: 첫 정비의 팩은 반값(올림)이고 둘째 팩의 수수료가 없다. 첫 정비의 팩에는 매장이 한 장 이상 들어 있다(대표가 매장이 아니면 속의 첫 장이 매장이 된다)"
   },
   "donation": {
    "waves": [
@@ -173,69 +167,70 @@
    "growCap": true,
    "donation": true,
    "perkPick": 1,
-   "difficulty": 1.0
+   "difficulty": 1.0,
+   "handCap": 5
   }
  },
  "waves": [
   {
    "wave": 1,
-   "minExchange": 230,
+   "minExchange": 100,
    "guest": false,
    "donation": false,
    "shopLevel": 1
   },
   {
    "wave": 2,
-   "minExchange": 420,
+   "minExchange": 270,
    "guest": false,
    "donation": true,
    "shopLevel": 1
   },
   {
    "wave": 3,
-   "minExchange": 1200,
+   "minExchange": 900,
    "guest": true,
    "donation": false,
    "shopLevel": 1
   },
   {
    "wave": 4,
-   "minExchange": 1800,
+   "minExchange": 1400,
    "guest": false,
    "donation": false,
    "shopLevel": 2
   },
   {
    "wave": 5,
-   "minExchange": 2900,
+   "minExchange": 2300,
    "guest": false,
    "donation": true,
    "shopLevel": 2
   },
   {
    "wave": 6,
-   "minExchange": 7700,
+   "minExchange": 6300,
    "guest": true,
    "donation": false,
    "shopLevel": 2
   },
   {
    "wave": 7,
-   "minExchange": 9100,
+   "minExchange": 7500,
    "guest": false,
    "donation": false,
    "shopLevel": 3
   },
   {
    "wave": 8,
-   "minExchange": 13000,
+   "minExchange": 12000,
    "guest": false,
    "donation": true,
    "shopLevel": 3
   },
   {
    "wave": 9,
-   "minExchange": 32000,
+   "minExchange": 28000,
    "guest": true,
    "donation": false,
    "shopLevel": 3

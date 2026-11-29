@@ -366,8 +366,8 @@ export function startPrep(ix, st0) {
   if (st.board.includes('bank')) st.coupons += Math.min(ix.c.bank.cap, Math.floor(st.coupons / ix.c.bank.per));
   return st;
 }
-// 팩의 값. bought: 이번 정비에 이미 산 팩의 수
-export const packPrice = (ix, grade, bought) => ix.c.shop.prices[grade] + ix.sw.surcharge * bought;
+// 팩의 값. bought: 이번 정비에 이미 산 팩의 수. first: 첫 정비인가(첫 구매 할인)
+export const packPrice = (ix, grade, bought, first = false) => (first ? ix.c.firstPrep.prices[grade] : ix.c.shop.prices[grade]) + (first && ix.c.firstPrep.noSurcharge ? 0 : ix.sw.surcharge * bought);
 // 이 웨이브에 드워프를 보내는 횟수, 한 번에 보여 주는 드워프의 수
 export const sends = (ix, st) => ix.c.sendsPerWave + (hasPerk(st, 'bus_route') ? ix.perks.get('bus_route').effect.extraSend : 0);
 export const offerSize = (ix, st) => (hasPerk(st, 'tourism') ? ix.perks.get('tourism').effect.offerSize : ix.c.offerSize);
@@ -382,7 +382,7 @@ export function runCase(ix0, cs) {
   if (cs.kind === 'exchange') return { options: donationOptions(ix, cs.waveNo, cs.revenue), result: exchange(ix, cs.state, cs.waveNo, cs.revenue, cs.tier || null) };
   if (cs.kind === 'perk') return grantPerk(ix, cs.state, cs.perk);
   if (cs.kind === 'startPrep') return startPrep(ix, cs.state);
-  if (cs.kind === 'counts') return { sends: sends(ix, cs.state), offer: offerSize(ix, cs.state), reward: guestReward(ix, cs.waveNo, cs.extraLaps), prices: ['N', 'G', 'R'].map(g => packPrice(ix, g, cs.bought)), starCap: starCap(ix, cs.state), fitCap: fitCap(ix, cs.state) };
+  if (cs.kind === 'counts') return { sends: sends(ix, cs.state), offer: offerSize(ix, cs.state), reward: guestReward(ix, cs.waveNo, cs.extraLaps), prices: ['N', 'G', 'R'].map(g => packPrice(ix, g, cs.bought, !!cs.firstPrep)), starCap: starCap(ix, cs.state), fitCap: fitCap(ix, cs.state) };
   throw new Error('모르는 사례: ' + cs.kind);
 }
 

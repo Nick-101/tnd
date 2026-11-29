@@ -15,7 +15,7 @@ export function createGame(data0, { seed, switches = {}, exchangeBase = null, ti
   const pick = (r, a) => a[r.int(a.length)];
   const cardName = cd => (cd.t === 'fitting' ? engine.fitting(cd.id) : cd.t === 'lot' || cd.t === 'tile' ? engine.tile(cd.id) : engine.building(cd.id)).name;
   const isLand = cd => cd.t === 'lot' || cd.t === 'tile';
-  const KEEP = c.handKeep ?? 5;                // 정비를 마칠 때 쥐고 갈 수 있는 카드의 수
+  const KEEP = sw.handCap ?? (c.hand ? c.hand.cap : 0);   // 패의 상한: 정비를 마칠 때 쥐고 갈 수 있는 카드의 수. 0이면 남은 카드가 사라진다
 
   const st0 = engine.emptyState();
   const s = {
@@ -26,7 +26,7 @@ export function createGame(data0, { seed, switches = {}, exchangeBase = null, ti
     level: 1,                                  // 상점의 단계
     st: { ...st0, uid: st0.board.map(() => 0), nextUid: 1 },   // uid: 건물마다의 표. 건물을 따라 움직인다(웨이브의 매출을 건물에 적어 두려고)
     hand: [],                                  // 받은 카드: { t: 'shop' | 'support' | 'fitting' | 'lot' | 'tile', id }
-    pending: [],                               // 다음 정비에 받을 카드 (개업 세트, 그린벨트 해제의 빈 부지)
+    
     shop: [], bought: 0, pin: null, carry: null, opening: null,
     deck: [], guests: [],                      // guests: 귀빈 웨이브 차례대로의 귀빈 id
     hand3: [], order: [], orderPos: 0, sendIndex: 0,
@@ -42,7 +42,7 @@ export function createGame(data0, { seed, switches = {}, exchangeBase = null, ti
   // 이번 분기의 귀빈: 이 웨이브나 그 뒤에 처음 오는 귀빈
   const nextGuest = (w = s.wave) => { const k = c.guests.waves.findIndex(x => x >= w + 1); return k >= 0 && s.guests[k] ? { k, wave: c.guests.waves[k], guest: engine.guest(s.guests[k]) } : null; };
 
-  // ── 판을 시작할 때: 덱, 귀빈 셋, 개업 세트 ──
+  // ── 판을 시작할 때: 덱, 귀빈 셋 ──
   function setup() {
     const rng = makeRng(`${s.seed}/deck`), dk = c.deck;
     s.deck = rng.shuffle(data.dwarves).slice(0, dk.size).map(d => ({ ...d, trait: null }));   // 90마리에서 고르게 30마리
@@ -50,14 +50,11 @@ export function createGame(data0, { seed, switches = {}, exchangeBase = null, ti
     let k = 0; for (const t of data.traits) for (let n = 0; n < dk.traitsEach && k < lucky.length; n++) s.deck[lucky[k++]].trait = t.id;
     const r2 = makeRng(`${s.seed}/start`);
     s.guests = r2.shuffle((data.guests || []).map(g => g.id)).slice(0, c.guests.waves.length);
-    // 개업 세트: 주는 업종의 매장 1장, 그 스택을 읽는 업종의 매장 1장, 아무 매장 1장
-    const os = c.openingSet, giver = pick(r2, os.giverKinds), of = kind => { const a = data.shops.filter(x => x.kinds.includes(kind)); return pick(r2, a.length ? a : data.shops).id; };
-    const ids = [of(giver), of(os.readerOf[giver]), pick(r2, data.shops).id];
-    s.pending = ids.slice(0, os.cards).map(id => ({ t: 'shop', id }));
+    // 판을 시작할 때는 패가 없다. 첫 정비의 팩은 첫 구매 할인이다
   }
 
   // ── 상점: 팩 셋을 깐다 (규칙 3.1, 3.2). 참고: docs/demo4/yolodwarf4_bot.mjs의 genShop ──
-  function genShop(st, r, level, guestId, held = []) {   // held: 쥐고 있는 카드와 남겨 둔 팩의 카드. 거기 있는 지원 건물과 특수 칸은 새 팩에 나오지 않는다
+  function genShop(st, r, level, guestId, held = [], first = false) {   // held: 쥐고 있는 카드와 남겨 둔 팩의 카드. 거기 있는 지원 건물과 특수 칸은 새 팩에 나오지 않는다
     const cs = c.shop, third = cs.thirdSlot[String(level)];
     const grades = cs.slots.map(g => (g === 'level' ? r.weighted(Object.keys(third), k => third[k]) : g));
     const usedSup = new Set(st.board.filter(b => b && engine.support(b)));
@@ -88,6 +85,7 @@ export function createGame(data0, { seed, switches = {}, exchangeBase = null, ti
       const nInner = p.grade === 'G' ? sw.premiumPackCards - 1 : p.inner;
       const head = draw(p.head), kinds = Object.keys(p.innerWeights), inner = [];
       for (let k = 0; k < nInner; k++) inner.push(draw(r.weighted(kinds, x => p.innerWeights[x])));
+      if (first && c.firstPrep && c.firstPrep.guaranteeShop && head.t !== 'shop' && inner.length && !inner.some(cd => cd.t === 'shop')) inner[0] = draw('shop');   // 첫 정비의 팩에는 매장이 한 장 이상 들어 있다
       return { pack: p.id, grade: p.grade, head, inner, sold: false };
     });
   }
@@ -117,19 +115,16 @@ export function createGame(data0, { seed, switches = {}, exchangeBase = null, ti
     const before = s.st.coupons;
     s.st = engine.startPrep(s.st);                               // 은행, 철거 업체
     s.log[s.wave] = { wave: waveNo(), level: s.level, bank: s.st.coupons - before, packs: [], bought: [], received: [], used: [], discarded: [], demolished: [], donation: null, perk: null, coupons: null, reward: null };
-    for (const cd of s.pending) noteLog().received.push(cardName(cd));
-    s.hand = [...s.hand, ...s.pending]; s.pending = [];   // 쥐고 온 카드는 그대로 있다
     const ng = nextGuest(), carried = s.carry; s.carry = null;
-    s.shop = genShop(s.st, makeRng(`${s.seed}/shop/${s.wave}`), s.level, ng ? ng.guest.id : null, [...s.hand, ...(carried ? [carried.head, ...carried.inner] : [])]);
+    s.shop = genShop(s.st, makeRng(`${s.seed}/shop/${s.wave}`), s.level, ng ? ng.guest.id : null, [...s.hand, ...(carried ? [carried.head, ...carried.inner] : [])], s.wave === 0);
     if (carried) s.shop.push({ ...carried, carried: true });     // 수의 계약으로 남긴 팩은 넷째 자리에 깔린다
     s.bought = 0; s.pin = null; s.opening = null;
     noteLog().packs = s.shop.map(p => ({ pack: packName(p.pack), grade: p.grade, head: cardName(p.head), inner: p.inner.map(cardName), carried: !!p.carried }));
   }
   const packName = id => data.packs.find(p => p.id === id).name;
-  // 첫 구매 할인: 판의 첫 팩은 값을 깎아 준다(가장 비싼 팩도 maxPrice장을 넘지 않는다). 하나를 사면 나머지는 제값이다
-  const FP = c.firstPurchase || null;
-  const discountOn = () => !!FP && s.wave === 0 && s.bought === 0;
-  const priceOf = idx => { const g = s.shop[idx].grade; return discountOn() ? Math.min(FP.maxPrice, Math[FP.round || 'ceil'](c.shop.prices[g] * FP.ratio)) : engine.packPrice(g, s.bought); };
+  // 첫 구매 할인: 첫 정비의 팩은 값이 싸고 둘째 팩의 수수료가 없다 (값은 데이터의 firstPrep)
+  const discountOn = () => !!c.firstPrep && s.wave === 0;
+  const priceOf = idx => engine.packPrice(s.shop[idx].grade, s.bought, discountOn());
   const canMove = () => s.phase === 'prep' || s.phase === 'pick';
   const sendsNow = () => engine.sends(s.st);
 
@@ -232,7 +227,7 @@ export function createGame(data0, { seed, switches = {}, exchangeBase = null, ti
     },
     discard(h) {
       const card = s.hand[h];
-      if (s.phase !== 'prep' || !card || isLand(card)) return false;
+      if (s.phase !== 'prep' || !card) return false;
       noteLog().discarded.push(cardName(card));
       s.hand.splice(h, 1);
       return true;
@@ -249,12 +244,13 @@ export function createGame(data0, { seed, switches = {}, exchangeBase = null, ti
       return true;
     },
 
-    // 정비를 마친다. 칸 카드는 꼭 놓아야 한다. 받은 카드는 KEEP장까지 쥐고 간다(넘는 만큼은 플레이어가 골라 버린다). 사지 않은 팩은 사라진다
-    blockStart: () => (s.opening ? '팩에서 카드를 골라 주세요.' : s.hand.some(isLand) ? '받은 칸은 이번 정비에 꼭 놓아야 해요.' : s.hand.length > KEEP ? `받은 카드는 ${KEEP}장까지 쥐고 갈 수 있어요. ${s.hand.length - KEEP}장을 쓰거나 버려 주세요.` : null),
-    handKeep: KEEP,
+    // 정비를 마친다. 패는 KEEP장까지 남긴다(넘는 만큼은 플레이어가 골라 버린다). 사지 않은 팩은 사라진다
+    blockStart: () => (s.opening ? '팩에서 카드를 골라 주세요.' : KEEP > 0 && s.hand.length > KEEP ? `패는 ${KEEP}장까지 남길 수 있어요. ${s.hand.length - KEEP}장을 쓰거나 버려 주세요.` : null),
+    handCap: KEEP,
     startWave() {
       if (s.phase !== 'prep' || api.blockStart()) return false;
-      noteLog().keptCards = s.hand.map(cardName);   // 쓰지 않은 카드는 다음 정비까지 쥐고 간다
+      if (KEEP === 0) { for (const cd of s.hand) noteLog().discarded.push(`${cardName(cd)}(남아서 사라짐)`); s.hand = []; }   // 패의 상한이 0인 스위치
+      noteLog().keptCards = s.hand.map(cardName);   // 쓰지 않은 카드는 패에 남아 다음 정비로 간다
       s.carry = s.pin != null && s.shop[s.pin] && !s.shop[s.pin].sold ? { ...s.shop[s.pin] } : null;
       if (s.carry) noteLog().kept = packName(s.carry.pack);
       s.phase = 'pick';
@@ -299,7 +295,7 @@ export function createGame(data0, { seed, switches = {}, exchangeBase = null, ti
       else if (s.phase === 'exchange') {
         if (c.guests.rewardWaves.includes(waveNo()) && s.guestRun) {
           const count = engine.guestReward(waveNo(), s.guestRun.extraLaps);
-          const held = s.carry ? [s.carry.head, ...s.carry.inner].filter(cd => cd.t === 'tile').map(cd => cd.id) : [];
+          const held = [...s.hand, ...(s.carry ? [s.carry.head, ...s.carry.inner] : [])].filter(cd => cd.t === 'tile').map(cd => cd.id);
           const pool = makeRng(`${s.seed}/reward/${s.wave}`).shuffle(data.tiles.filter(t => t.special && !s.st.tiles.includes(t.id) && !held.includes(t.id)).map(t => t.id));
           e.reward = { count, offer: pool.slice(0, count) };
           noteLog().reward = { extraLaps: s.guestRun.extraLaps, offer: e.reward.offer.map(id => engine.tile(id).name), chosen: null, pos: null };
@@ -333,7 +329,7 @@ export function createGame(data0, { seed, switches = {}, exchangeBase = null, ti
       if (r.illegal) return false;
       e.perk.starTo = r.state.stars.findIndex((v, i) => v !== s.st.stars[i]);
       s.st = r.state;
-      for (const cid of r.cards) s.pending.push({ t: 'lot', id: cid });
+      for (const cid of r.cards) { s.hand.push({ t: 'lot', id: cid }); e.perk.cards = (e.perk.cards || 0) + 1; }   // 그린벨트 해제의 빈 부지는 패로 온다
       e.perk.chosen = id;
       s.results[s.results.length - 1].perk = engine.perk(id).name; noteLog().perk = engine.perk(id).name;
       return true;

@@ -65,6 +65,7 @@ const SWITCHES = [
   ['tilesStart', '시작하는 칸', [[DEFAULTS.tilesStart, `${DEFAULTS.tilesStart}칸`], [DEFAULTS.tilesStart + 1, `${DEFAULTS.tilesStart + 1}칸`]]],
   ['difficulty', '최소 환전액', [[1, '보통'], [0.7, '쉬움(×0.7)'], [1.5, '어려움(×1.5)']]],
   ['donation', '기부와 특혜', [[true, '켬'], [false, '끔']]],
+  ['handCap', '패의 상한', [[DEFAULTS.handCap, `${DEFAULTS.handCap}장`], [0, '0장(정비를 마칠 때 남은 카드가 사라진다)']]],
   ['perkPick', '특혜를 받는 꼴', [[1, '한 장이 나온다'], [2, '둘이 나오고 하나를 고른다']]],
 ];
 const settings = { ...DEFAULTS, preview: false, autoSkip: false, ...store.get('settings', {}) };
@@ -243,7 +244,7 @@ function renderCenter() {
   } else if (s.phase === 'reward') {
     el.innerHTML = '<div class="cbox"><div class="ctitle">귀빈의 보상</div><div class="csub">특수 칸을 하나 골라 칸 사이의 틈(●)에 끼워 넣으세요.</div></div>';
   } else if (s.phase === 'prep') {
-    el.innerHTML = `<div class="cbox"><div class="ctitle">정비 <small>${wavePlain()}</small></div><div class="csub">시장의 상점에서 팩을 사고, 받은 카드를 보드에 놓으세요.</div></div>`;
+    el.innerHTML = `<div class="cbox"><div class="ctitle">정비 <small>${wavePlain()}</small></div><div class="csub">시장의 상점에서 팩을 사고, 패의 카드를 보드에 놓으세요.</div></div>`;
   } else if (s.phase === 'pick') {
     el.innerHTML = `<div class="cbox"><div class="ctitle">웨이브 <small>보내기 ${s.sendIndex + 1} / ${game.sendsNow()}</small></div><div class="csub">${game.engine.offerSize(s.st) === 3 ? '셋' : '넷'} 가운데 하나를 골라 보내세요.</div></div>`;
   } else el.innerHTML = '';
@@ -281,7 +282,7 @@ function renderHud() {
     const l = s.log[s.wave];
     el.innerHTML = `<h3>정비 <small>${wavePlain()} · ${s.st.board.length}칸 · 보낼 횟수 ${game.sendsNow()} · 최소 환전액 ${won(min)}</small></h3>
       ${guestNote}${l.bank ? `<p class="good">은행: 상품권 ${l.bank}장을 받았어요.</p>` : ''}
-      <p class="dim">팩을 사면 겉의 대표와 속의 카드를 모두 받아요. 쓰지 않은 카드는 ${game.handKeep}장까지 다음 정비로 쥐고 가요. 받은 카드를 끌거나 누른 뒤, 빈 칸(짓기), 같은 매장(★ +1), 다른 건물(바꿔 짓기), 칸 사이의 틈(끼워 넣기)에 놓으세요. 설비는 건물 위에 놓아요. 보드의 건물도 끌어서 옮길 수 있고, 건물을 누르면 철거할 수 있어요. 건설과 철거에는 값이 없어요.</p>`;
+      <p class="dim">팩을 사면 겉의 대표와 속의 카드를 모두 받아요. 쓰지 않은 카드는 패에 남아요(정비를 마칠 때 ${game.handCap}장까지). 패의 카드를 끌거나 누른 뒤, 빈 칸(짓기), 같은 매장(★ +1), 다른 건물(바꿔 짓기), 칸 사이의 틈(끼워 넣기)에 놓으세요. 설비는 건물 위에 놓아요. 보드의 건물도 끌어서 옮길 수 있고, 건물을 누르면 철거할 수 있어요. 건설과 철거에는 값이 없어요.</p>`;
   } else if (s.phase === 'pick' || s.phase === 'guest') {
     el.innerHTML = `<h3>웨이브 <small>${wavePlain()} · 보내기 ${Math.min(s.sendIndex + 1, game.sendsNow())} / ${game.sendsNow()}</small></h3>
       <ul class="sends">${sends}</ul>
@@ -317,9 +318,9 @@ function dwarfCard(d, i, extra = '') {
     ${d.trait ? `<div class="dtrait">${rich(traitOf(d.trait).text)}</div>` : d.guest ? `<div class="dtrait">${d.text} 매출 ×${c.guests.payMult}.</div>` : ''}`;
 }
 const handRow = (live = true) => {
-  const s = game.state, over = s.hand.length - game.handKeep;
-  return `<div class="row"><div class="rlabel">받은 카드<small>${s.hand.length} / ${game.handKeep}장 · 다음 정비까지 ${game.handKeep}장을 쥐고 갈 수 있어요${live && over > 0 ? `<b class="bad"> ${over}장을 쓰거나 버려야 해요</b>` : ''}</small></div><div class="cards">${s.hand.map((cd, h) =>
-    `<div class="card ${cardClass(cd)} ${live ? 'live' : 'idle'} ${ui.sel?.type === 'card' && ui.sel.h === h ? 'sel' : ''}" data-hand="${h}" draggable="${live}">${cardInner(cd, builtTag(cd))}</div>`).join('') || '<div class="cardnone">받은 카드가 없어요.</div>'}</div></div>`;
+  const s = game.state, over = s.hand.length - game.handCap;
+  return `<div class="row"><div class="rlabel">패<small>${game.handCap ? `<b class="${over > 0 ? 'bad' : ''}">${s.hand.length} / ${game.handCap}장</b> · 정비를 마칠 때 ${game.handCap}장까지 남겨요${live && over > 0 ? `<b class="bad"> ${over}장을 쓰거나 버려야 해요</b>` : ''}` : `${s.hand.length}장 · 정비를 마치면 남은 카드는 사라져요`}</small></div><div class="cards">${s.hand.map((cd, h) =>
+    `<div class="card ${cardClass(cd)} ${live ? 'live' : 'idle'} ${ui.sel?.type === 'card' && ui.sel.h === h ? 'sel' : ''}" data-hand="${h}" draggable="${live}">${cardInner(cd, builtTag(cd))}</div>`).join('') || '<div class="cardnone">패가 비었어요. 팩을 사면 여기에 들어요.</div>'}</div></div>`;
 };
 function packHTML(p, i) {
   const s = game.state, def = packDef(p.pack), price = p.sold ? p.paid : game.priceOf(i), extra = c.shop.prices[p.grade] !== price && !p.sold;
@@ -342,8 +343,8 @@ function renderTray() {
       <div class="actions"><div class="speed">${[1, 2, 4].map(x => `<button data-act="speed" data-x="${x}" class="${ui.speed === x ? 'on' : ''}">${x}배</button>`).join('')}</div>
       <button data-act="skip">결과만 보기 ⏭</button>${auto}</div>`;
   } else if (s.phase === 'prep') {
-    const block = game.blockStart(), say = ui.say || (game.discountOn() ? '첫 거래니 싸게 주겠네. 딱 하나만일세.' : s.wave === 0 ? '이 거리에서 장사하고 싶다고? 좋네. 다만 여기서는 내 상품권만 통하네.' : game.minOf(s.wave) > game.minOf(s.wave - 1) ? `물가가 올랐네. 이번 달에는 ${won(game.minOf(s.wave))}은 가져오게.` : '천천히 둘러보게.');
-    t.innerHTML = `<div class="rows"><div class="row shoprow"><div class="rlabel">시장의 상점<small>${game.discountOn() ? '<b class="good">첫 구매 할인: 이 판의 첫 팩 하나는 반값이에요. </b>' : ''}${s.level}단계 · 팩마다 ${Object.entries(c.shop.prices).map(([g, v]) => `${GRADE[g]} ${v}`).join(', ')}장${game.sw.surcharge ? ` · 둘째 팩 +${game.sw.surcharge}, 셋째 팩 +${game.sw.surcharge * 2}` : ''}</small></div>
+    const block = game.blockStart(), say = ui.say || (game.discountOn() ? '첫 거래니 특별히 싸게 주지. 다음부터는 제값이네.' : s.wave === 0 ? '이 거리에서 장사하고 싶다고? 좋네. 다만 여기서는 내 상품권만 통하네.' : game.minOf(s.wave) > game.minOf(s.wave - 1) ? `물가가 올랐네. 이번 달에는 ${won(game.minOf(s.wave))}은 가져오게.` : '천천히 둘러보게.');
+    t.innerHTML = `<div class="rows"><div class="row shoprow"><div class="rlabel">시장의 상점<small>${game.discountOn() ? `<b class="good">첫 구매 할인: 이번 정비만 ${Object.entries(c.firstPrep.prices).map(([g, v]) => `${GRADE[g]} ${v}`).join(', ')}장${c.firstPrep.noSurcharge ? ', 수수료 없음' : ''}. </b>다음부터 ` : ''}${s.level}단계 · ${Object.entries(c.shop.prices).map(([g, v]) => `${GRADE[g]} ${v}`).join(', ')}장${game.sw.surcharge ? ` · 둘째 팩 +${game.sw.surcharge}, 셋째 팩 +${game.sw.surcharge * 2}` : ''}</small></div>
         <div class="packs">${s.shop.map(packHTML).join('')}</div></div>
       ${handRow()}</div>
       <div class="actions">${mayor(say, 'small')}
@@ -403,7 +404,7 @@ function detailTile(i) {
 function cardDetail(cd, from) {
   const st = game.state.st;
   if (cd.t === 'fitting') { const f = fitDef(cd.id); return `<h3>🔧 ${f.name} <small>${from} · 설비</small></h3><p>${rich(f.text)}</p><p class="dim">${f.on === 'shop' ? '매장' : '문구에 "양옆 1칸"이 있는 지원 건물'}에 달아요. 건물 한 채에 설비는 ${game.engine.fitCap(st)}개예요. ${game.engine.fitCap(st) === 1 ? '설비가 있는 건물에 달면 옛것이 사라져요.' : ''} 한 번 달면 떼어 옮길 수 없어요.</p>`; }
-  if (game.isLand(cd)) { const t = tileDef(cd.id); return `<h3>${SP_ICON[cd.id] || '✦'} ${t.name} <small>${from} · ${t.special ? '특수 칸' : '칸'}</small></h3><p>${rich(t.text)}</p><p class="dim">칸 사이의 틈에 끼워 넣어요(0번 칸의 앞은 안 돼요). 한 번 놓으면 옮기지 못해요.${from === '받은 카드' ? ' 받은 칸은 이번 정비에 꼭 놓아야 하고 버릴 수 없어요.' : ''}</p>`; }
+  if (game.isLand(cd)) { const t = tileDef(cd.id); return `<h3>${SP_ICON[cd.id] || '✦'} ${t.name} <small>${from} · ${t.special ? '특수 칸' : '칸'}</small></h3><p>${rich(t.text)}</p><p class="dim">칸 사이의 틈에 끼워 넣어요(0번 칸의 앞은 안 돼요). 한 번 놓으면 옮기지 못해요.</p>`; }
   const def = bldDef(cd.id);
   return `<h3>${def.name} <small>${from} · ${isShop(cd.id) ? `매장 · 요금 ${def.fee}` : '지원 건물'}</small> ${(def.kinds || []).map(k => chip(k)).join('')}</h3><p>${rich(def.text, nowText(cd.id))}</p>
     ${isShop(cd.id) ? `<p class="dim">같은 이름의 매장 위에 놓으면 ★ +1이에요(${game.engine.starCap(st)}개까지).</p>` : '<p class="dim">같은 지원 건물은 한 채만 지을 수 있어요.</p>'}`;
@@ -412,7 +413,7 @@ function renderDetail() {
   const s = game.state, h = ui.hover || (ui.sel?.type === 'tile' ? { type: 'tile', i: ui.sel.i } : ui.sel?.type === 'card' ? { type: 'hand', h: ui.sel.h } : ui.sel?.type === 'reward' ? { type: 'reward', id: ui.sel.id } : null);
   let html;
   if (h?.type === 'tile' && h.i < s.st.board.length) html = detailTile(h.i);
-  else if (h?.type === 'hand' && s.hand[h.h]) html = cardDetail(s.hand[h.h], '받은 카드');
+  else if (h?.type === 'hand' && s.hand[h.h]) html = cardDetail(s.hand[h.h], '패');
   else if (h?.type === 'reward') html = cardDetail({ t: 'tile', id: h.id }, '귀빈의 보상');
   else if (h?.type === 'pack' && s.shop[h.i]) { const p = s.shop[h.i]; html = cardDetail(p.head, `${packDef(p.pack).name}의 대표`) + `<p class="dim">이 팩을 사면 이 카드와 속의 카드 ${p.inner.length}장을 모두 받아요.</p>`; }
   else if (h?.type === 'guest' && s.guests[h.k]) { const g = game.engine.guest(s.guests[h.k]); html = `<h3>귀빈 ${g.name} <small>웨이브 ${c.guests.waves[h.k]}</small></h3><p>${g.likes.map(k => chip(k, '♥')).join('')}</p><p>버릇: ${g.text}</p><p class="dim">귀빈은 드워프를 다 보낸 뒤에 마지막으로 돌아요. 귀빈이 낸 매출은 ${c.guests.payMult}배예요. 싫어하는 업종이 없어요.</p>`; }
@@ -615,7 +616,7 @@ function perkHTML() {
   const star = pk.chosen === 'far_bonus' ? (pk.starTo >= 0 ? `<p class="good">${pk.starTo}번 칸의 ${bldName(s.st.board[pk.starTo])}에 ★ +1.</p>` : '<p class="dim">★이 하나 이상인 매장이 없어서 덤은 없어요.</p>') : '';
   return `<h2>특혜 <small>${e.donation.name} ${won(e.donation.cost)}</small></h2>${mayor(big ? '역시 통이 크군. 자네 같은 사람을 위한 제도가 하나 있네.' : '고맙네. 자네 몫으로 하나 마련해 두었네.')}
     <div class="opened">${pk.chosen ? card(pk.chosen, 0, false) : pk.offer.map((id, k) => card(id, k, true)).join('')}</div>
-    ${pk.chosen ? `${star}${s.pending.length ? `<p class="good">빈 부지 ${s.pending.length}장은 다음 정비에 받은 카드로 와요.</p>` : ''}<div class="mfoot"><button class="primary" data-act="proceed">환전하러 가기</button></div>` : '<p class="dim">둘 가운데 하나를 골라요.</p>'}`;
+    ${pk.chosen ? `${star}${pk.cards ? `<p class="good">빈 부지 ${pk.cards}장이 패에 들어왔어요.</p>` : ''}<div class="mfoot"><button class="primary" data-act="proceed">환전하러 가기</button></div>` : '<p class="dim">둘 가운데 하나를 골라요.</p>'}`;
 }
 
 const sel = (key, opts) => `<select data-setv="${key}">${opts.map(([v, label], k) => `<option value="${k}" ${settings[key] === v ? 'selected' : ''}>${label}${k === 0 ? ' (기본)' : ''}</option>`).join('')}</select>`;
@@ -962,7 +963,7 @@ function act(name, el) {
     case 'closeOpen': ui.modal = null; ui.open = null; break;
     case 'pickCard': if (game.choosePackCard(+el.dataset.k)) { addLog(`고른 카드: ${game.cardName(s.hand[s.hand.length - 1])}`, 'prepl'); ui.modal = null; ui.open = null; } break;
     case 'pin': if (game.pin(+el.dataset.i)) toast(s.pin != null ? '이 팩을 다음 정비까지 남겨 둬요.' : '남기기를 풀었어요.'); break;
-    case 'discard': if (ui.sel?.type === 'card') { const cd = s.hand[ui.sel.h], nm = game.cardName(cd); if (game.discard(ui.sel.h)) addLog(`버리기: ${nm}`, 'prepl'); else toast('칸은 버릴 수 없어요. 이번 정비에 꼭 놓아야 해요.'); ui.sel = null; } else toast('버릴 카드를 먼저 골라 주세요.'); break;
+    case 'discard': if (ui.sel?.type === 'card') { const cd = s.hand[ui.sel.h], nm = game.cardName(cd); if (game.discard(ui.sel.h)) addLog(`버리기: ${nm}`, 'prepl');  ui.sel = null; } else toast('버릴 카드를 먼저 골라 주세요.'); break;
     case 'demolish': { const i = +el.dataset.tile, nm = bldName(s.st.board[i]);
       if (game.canTransfer(i)) { ui.ask = { kind: 'demolish', tile: i, to: null, stars: s.st.stars[i] > 0, fitting: s.st.fit[i].length > 0 }; ui.modal = 'ask'; break; }
       if (!twice('demolish' + i, `한 번 더 누르면 ${josa(nm, '을', '를')} 철거해요.${lossText(i)}`)) return;

@@ -127,6 +127,8 @@ eq('은행', startPrep(ix, S(['bank'], { coupons: 7 })).coupons, 9);
 eq('은행의 한도', startPrep(ix, S(['bank'], { coupons: 20 })).coupons, 23);
 eq('용적률 상향', (() => { const r = grantPerk(ix, S(['gift_shop', 'pub'], { stars: [3, 1] }), 'far_bonus'); return r.state.stars; })(), [4, 1]);
 eq('그린벨트 해제', grantPerk(ix, S(['gift_shop']), 'green_belt').cards, ['empty_lot', 'empty_lot']);
+// 첫 구매 할인: 첫 정비의 팩은 2, 3, 4장이고 둘째 팩의 수수료가 없다
+eq('첫 구매 할인', [packPrice(ix, 'N', 0, true), packPrice(ix, 'G', 1, true), packPrice(ix, 'R', 2, true), emptyState(ix).coupons], [2, 3, 4, 5]);
 eq('버스 노선, 관광객 유치, 팩의 값', [sends(ix, S([], { perks: ['bus_route'] })), offerSize(ix, S([], { perks: ['tourism'] })), packPrice(ix, 'G', 1), packPrice(ix, 'R', 2)], [4, 4, 6, 10]);
 // 대기업 사옥: 매출이 낮은 쪽을 철거하고 높은 쪽에 ★. 철거 업체와 재활용 센터가 듣는다
 eq('대기업 사옥', (() => { const r = endWave(ix, S(['gift_shop', 'conglomerate_tower', 'pub', 'wrecker', 'recycling_center']), [50, 0, 20, 0, 0]).state; return [r.board[2], r.stars[0], r.coupons, r.recycle]; })(), [null, 1, 1, 1]);
