@@ -1,0 +1,505 @@
+// 욜로드워프 데모 5.0 참고 엔진 (2026-12-01)
+// 기준은 욜로드워프_데모5_규칙.md다. 화면, 난수, 상점의 카드 뽑기, 덱은 들어 있지 않다(yolodwarf5_bot.mjs의 genShop과 makeDeck에 있다).
+// 쓰는 법: node reference_engine5.mjs yolodwarf5_data.json yolodwarf5_testcases.json
+//
+// 상태(st): {
+//   board: 0번 칸(입구)부터의 건물 id. 빈 칸은 null. 큰 건물은 첫 칸에 id, 나머지 칸에 '#'(몸통),
+//   grow:  건물의 첫 칸에 적는 키운 배율(0.1 단위의 정수. 5면 +0.5),   fit: 건물의 첫 칸에 적는 설비 id의 배열   ← 둘 다 건물을 따라 움직인다
+//   tiles: 칸마다의 특수 칸 id (보통 칸은 null). 칸은 움직이지 않는다,
+//   kept:  터줏자리에 남은 배율(수 하나. 터줏자리는 한 판에 하나다),
+//   coupons: 쥐고 있는 상품권, perks: 받은 특혜 id의 배열,
+//   wreckerUsed: 철거 업체가 이번 정비(와 그 뒤의 웨이브)에 이미 일했는가,
+//   back: 합치면서 자리가 없어 패로 돌아온 설비 id의 배열(화면이 패로 옮기고 비운다) }
+import { readFileSync } from 'node:fs';
+
+export function index(data, sw = {}) {
+  const m = a => new Map(a.map(x => [x.id, x]));
+  return { data, c: data.constants, sw: { ...data.constants.switches, ...sw },
+    shops: m(data.shops), supports: m(data.supports), fittings: m(data.fittings), guests: m(data.guests), traits: m(data.traits), perks: m(data.perks), tiles: m(data.tiles) };
+}
+const mod = (a, n) => ((a % n) + n) % n;
+export const BODY = '#';
+const hasPerk = (st, id) => st.perks.includes(id);
+// 건물이 지금 차지하는 칸 수(보드에서 센다)
+export const sizeAt = (st, j) => { let k = 1; while (j + k < st.board.length && st.board[j + k] === BODY) k++; return k; };
+export const headOf = (st, t) => { while (t > 0 && st.board[t] === BODY) t--; return t; };
+// 건물이 차지해야 하는 칸 수. 매장은 등급, 지원 건물은 크기. 용적률 상향이 있으면 2등급 이상인 매장은 한 칸 덜 차지한다
+export const footprint = (ix, st, id) => {
+  if (ix.shops.has(id)) { const t = ix.shops.get(id).tier; return t >= 2 && hasPerk(st, 'far_bonus') ? t - ix.perks.get('far_bonus').effect.shrink : t; }
+  return ix.supports.get(id).size;
+};
+// 등급: 매장은 등급, 지원 건물은 크기. 설비 자리는 등급만큼이다(간판 규제 완화가 있으면 +1)
+export const gradeOf = (ix, id) => (ix.shops.has(id) ? ix.shops.get(id).tier : ix.supports.has(id) ? ix.supports.get(id).size : 0);
+export const fitCapAt = (ix, st, j) => gradeOf(ix, st.board[j]) + (hasPerk(st, 'sign_dereg') ? ix.perks.get('sign_dereg').effect.fittingSlots : 0);
+const clone = st => ({ ...st, board: [...st.board], grow: [...st.grow], fit: st.fit.map(f => [...f]), tiles: [...st.tiles], perks: [...st.perks], back: [...(st.back || [])] });
+export function emptyState(ix, n = ix.c.tilesStart) {
+  return { board: Array(n).fill(null), grow: Array(n).fill(0), fit: Array.from({ length: n }, () => []), tiles: Array(n).fill(null), kept: 0, coupons: ix.c.startCoupons, perks: [], wreckerUsed: false, back: [] };
+}
+// 보드에 그 일을 하는 지원 건물이 있으면 그 건물(데이터)을 돌려준다
+const onBoard = (ix, st, type) => { for (const b of st.board) if (b && b !== BODY && ix.supports.has(b) && ix.supports.get(b).effect.type === type) return ix.supports.get(b); return null; };
+const growMult = (ix, fit) => (fit.includes('savings_book') ? ix.fittings.get('savings_book').effect.growMult : 1);
+
+// 보드를 읽는다. 드워프를 보낼 때마다 다시 읽는다.
+export function read(ix, st) {
+  const { board, tiles, fit } = st; const N = board.length;
+  const shopAt = board.map(b => (b && ix.shops.get(b)) || null);
+  const effAt = board.map(b => (b && ix.supports.has(b) ? ix.supports.get(b).effect : null));
+  const typeAt = effAt.map(e => (e ? e.type : null));
+  const shopTiles = []; for (let i = 0; i < N; i++) if (shopAt[i]) shopTiles.push(i);
+  const hasFit = (j, id) => fit[j].includes(id);
+  const fx = id => ix.fittings.get(id).effect;
+  const sizeOf = j => sizeAt(st, j);
+  const tileHas = (j, id) => { for (let k = 0; k < sizeOf(j); k++) if (tiles[j + k] === id) return true; return false; };   // 걸친 칸의 효과를 모두 얻는다
+  const tierOf = j => shopAt[j].tier;
+
+  // 겨냥. 지원 건물은 칸이 아니라 차례로 매장을 겨냥한다.
+  //   prev: 이전 매장, next: 다음 매장, adj: 앞뒤 매장 (사이의 지원 건물과 빈 칸은 건너뛴다. 고리라서 끝과 처음이 이어진다)
+  //   after: 이 건물 뒤의 모든 매장, before: 앞의 모든 매장, last: 마지막 매장 (입구에서 센다. 고리를 넘지 않는다)
+  // prev, next, adj는 도로 확장, 확성기, 전망대 터가 있으면 매장을 하나씩 더 겨냥한다. 로터리도 이 셋에만 듣는다.
+  let rotary = tiles.indexOf('rotary'); if (rotary >= 0) rotary = headOf(st, rotary);
+  const widenAll = hasPerk(st, 'road_widening') ? ix.perks.get('road_widening').effect.widen : 0;
+  const walk = (i, dir, w) => {
+    const out = [], from = dir > 0 ? i + sizeOf(i) - 1 : i;
+    for (let k = 1; k < N && out.length < w; k++) { const j = mod(from + dir * k, N); if (j === i) break; if (shopAt[j]) out.push(j); }
+    return out;
+  };
+  const near = (i, which) => {
+    if (which === 'after') { const last = i + sizeOf(i) - 1; return shopTiles.filter(j => j > last); }
+    if (which === 'before') return shopTiles.filter(j => j < i);
+    if (which === 'last') return shopTiles.length ? [shopTiles[shopTiles.length - 1]] : [];
+    if (i === rotary) return shopTiles.filter(j => j !== i);
+    const w = 1 + widenAll + (hasFit(i, 'megaphone') ? fx('megaphone').widen : 0) + (tileHas(i, 'lookout') ? ix.tiles.get('lookout').effect.widen : 0);
+    const base = which === 'prev' ? walk(i, -1, w) : which === 'next' ? walk(i, 1, w) : [...walk(i, -1, w), ...walk(i, 1, w)];
+    if (rotary >= 0 && shopAt[rotary]) base.push(rotary);
+    return [...new Set(base)].filter(j => j !== i);
+  };
+
+  // 업종. 구름다리: 이전 매장과 다음 매장은 서로의 업종도 갖는다 (본래 가진 업종만 건넨다). 로터리, 확성기, 전망대 터, 도로 확장과 상관없다.
+  const kindsAt = board.map((b, i) => (shopAt[i] ? [...shopAt[i].kinds] : null));
+  for (let i = 0; i < N; i++) if (typeAt[i] === 'shareKinds') {
+    const a = walk(i, -1, 1)[0], b = walk(i, 1, 1)[0];
+    if (a !== undefined && b !== undefined && a !== b) {
+      for (const k of shopAt[b].kinds) if (!kindsAt[a].includes(k)) kindsAt[a].push(k);
+      for (const k of shopAt[a].kinds) if (!kindsAt[b].includes(k)) kindsAt[b].push(k);
+    }
+  }
+  // 가장 큰 매장: 등급이 가장 높은 매장(2등급 이상). 같으면 요금이 높은 쪽, 그것도 같으면 입구에서 먼저 나오는 쪽. 2등급 이상인 매장이 없으면 없다
+  let top = null;
+  for (const j of shopTiles) { if (tierOf(j) < 2) continue; if (top === null || tierOf(j) > tierOf(top) || (tierOf(j) === tierOf(top) && shopAt[j].fee > shopAt[top].fee)) top = j; }
+  const keep = new Set(); for (const j of shopTiles) if (shopAt[j].keep) keep.add(shopAt[j].keep);
+
+  // 지원 건물이 매장에 거는 것. 드워프와 상관없이 정해지는 것만 여기서 셈한다.
+  const mods = board.map(() => ({ num: 1, den: 1, giveMult: 1, vip: false, booth: null, night: 0, repeat: false, readAll: false, hall: 0, nl: [], noPay: false, duty: false }));
+  const mul = (i, j, n, d = 1) => { if (hasFit(i, 'night_light')) mods[j].nl.push([n, d]); else { mods[j].num *= n; mods[j].den *= d; } };   // 야간 조명을 단 지원 건물의 곱은 따로 모아 추가 바퀴에서 두 배로 친다
+  const empties = board.filter(b => b === null).length;
+  for (let i = 0; i < N; i++) {
+    const e = effAt[i]; if (!e) continue;
+    if (e.type === 'university') for (const j of near(i, e.target)) { mods[j].den *= e.div; mods[j].giveMult *= e.giveMult; }
+    else if (e.type === 'vip') for (const j of near(i, e.target)) { mods[j].vip = true; mul(i, j, e.mult); }
+    else if (e.type === 'original') { for (const j of near(i, e.target)) if (tierOf(j) === 1) mul(i, j, e.mult); }
+    else if (e.type === 'arch') {   // 매장이 3곳 이상 이어져 있으면(사이에 지원 건물이나 빈 칸이 없이). 큰 건물은 한 곳으로 센다. 고리의 끝과 처음도 이어진다
+      const ent = []; for (let j = 0; j < N; j++) if (board[j] !== BODY) ent.push({ j, shop: !!shopAt[j] });
+      const M = ent.length, hit = new Set();
+      if (ent.every(x => x.shop)) { if (M >= e.run) ent.forEach(x => hit.add(x.j)); }
+      else for (let a = 0; a < M; a++) if (ent[a].shop && !ent[mod(a - 1, M)].shop) { let len = 0; while (ent[mod(a + len, M)].shop) len++; if (len >= e.run) for (let q = 0; q < len; q++) hit.add(ent[mod(a + q, M)].j); }
+      for (const j of hit) mul(i, j, e.mult);
+    }
+    else if (e.type === 'plaza') for (const j of shopTiles) mul(i, j, e.den + e.num * empties, e.den);
+    else if (e.type === 'booth') for (const j of near(i, e.target)) mods[j].booth = { every: e.every, mult: e.mult };
+    else if (e.type === 'hall') { if (top !== null) mods[top].hall = e.mult; }
+    else if (e.type === 'night') for (const j of near(i, e.target)) mods[j].night = e.mult;
+    else if (e.type === 'vault') for (const j of near(i, e.target)) mul(i, j, e.den + e.num * st.coupons, e.den);
+    else if (e.type === 'showroom') for (const j of near(i, e.target)) mul(i, j, e.den + e.num * fit[j].length, e.den);
+    else if (e.type === 'terminus') for (const j of near(i, 'last')) mul(i, j, e.mult);
+    else if (e.type === 'overpass') { for (const j of near(i, 'after')) mul(i, j, e.mult); for (const j of near(i, 'before')) mods[j].noPay = true; }
+    else if (e.type === 'duty') for (const j of near(i, e.target)) { mods[j].noPay = true; mods[j].duty = true; }
+    else if (e.type === 'repeat') for (const j of near(i, e.target)) mods[j].repeat = true;
+    else if (e.type === 'readAll') for (const j of near(i, e.target)) mods[j].readAll = true;
+  }
+  for (const j of shopTiles) if (tierOf(j) === 1 && tiles[j] === 'stall_spot') mods[j].num *= ix.tiles.get('stall_spot').effect.mult;   // 노점 자리: 1등급 매장만
+  return { N, shopAt, typeAt, effAt, shopTiles, kindsAt, near, top, mods, hasFit, fx, sizeOf, tileHas, keep, has: t => typeAt.includes(t), eff: t => effAt.find(e => e && e.type === t) };
+}
+
+// 드워프 한 마리를 보낸다. 상태를 바꾸지 않는다. 키운 배율은 결과의 grow로 돌려준다.
+// dwarf: { likes, dislike, trait } 또는 귀빈 { likes, dislike: null, quirk, baseLaps?, guest: true }
+export function runDwarf(ix, st, dwarf) {
+  const c = ix.c, info = read(ix, st), N = info.N, hasFit = info.hasFit, fx = info.fx; const grow = [...st.grow];
+  const trait = dwarf.trait ? ix.traits.get(dwarf.trait).effect : {};
+  const quirk = dwarf.quirk || null;
+  const start = trait.lapStart || {};
+  const baseLaps = (dwarf.baseLaps || trait.baseLaps || c.baseLaps) + (hasPerk(st, 'night_permit') ? ix.perks.get('night_permit').effect.baseLaps : 0);
+  const payMult = dwarf.guest ? c.guests.payMult : 1;
+  const top = info.top;
+  const gainH = x => (quirk === 'noHunger' ? 0 : x), gainD = x => (quirk === 'noTipsy' ? 0 : x), gainY = x => (quirk === 'noHype' ? 0 : x);
+  const fresh = () => ({ h: gainH(start.hunger || 0) - (start.fullness || 0), d: gainD(start.tipsy || 0), y: gainY(start.hype || 0), tired: 0 });   // h: 양수는 허기, 음수는 포만감
+
+  // 좋아하는 매장, 싫어하는 매장. 좋아하는 업종과 싫어하는 업종을 함께 가진 매장은 어느 쪽도 아니다. 네온 간판을 단 매장은 누구나 좋아한다.
+  // 가이드 투어를 지난 뒤에는 그 바퀴 동안 싫어하는 업종이 없다.
+  let guide = false;
+  const likeK = j => info.kindsAt[j].some(k => dwarf.likes.includes(k));
+  const disK = j => !guide && dwarf.dislike !== null && info.kindsAt[j].includes(dwarf.dislike);
+  const liked = j => hasFit(j, 'neon_sign') || (likeK(j) && !disK(j));
+  const disliked = j => !hasFit(j, 'neon_sign') && disK(j) && !likeK(j);
+
+  let s = fresh(), sat = 0, cost = c.extraLapCost.first, laps = 0, total = 0, uses = 0;
+  const sales = st.board.map(() => 0), useCount = st.board.map(() => 0);
+  const amount = name => (name === 'hunger' ? Math.max(s.h, 0) : name === 'fullness' ? Math.max(-s.h, 0) : name === 'tipsy' ? s.d : name === 'hype' ? s.y : s.tired);
+  const FOUR = ['hunger', 'fullness', 'tipsy', 'hype'];
+  const drop = name => { if (name === 'hunger') { if (s.h > 0) s.h = 0; } else if (name === 'fullness') { if (s.h < 0) s.h = 0; } else if (name === 'tipsy') s.d = 0; else if (name === 'hype') s.y = 0; else if (name === 'tired') s.tired = 0; };
+  const isShop = j => !!info.shopAt[j];
+  const fires = i => 1 + (info.tileHas(i, 'station_front') ? ix.tiles.get('station_front').effect.extra : 0) + (hasFit(i, 'generator') ? fx('generator').fires : 0);   // 역 앞, 비상 발전기
+  let fest = 1, stamp = 0, wasSkip = false, multiplied = false; const kindsUsed = new Set(), cp = { duty: 0, jars: {} };
+  const carry = { hunger: 0, fullness: 0, tipsy: 0, hype: 0, tired: 0 };
+  const addStack = (name, v) => { if (name === 'hunger') s.h += gainH(v); else if (name === 'fullness') s.h -= v; else if (name === 'tipsy') s.d += gainD(v); else if (name === 'hype') s.y += gainY(v); else s.tired += v; };
+  const addGrow = (j, amt) => { grow[j] += amt * growMult(ix, st.fit[j]); };
+
+  // 매장 이용 한 번. 지나치면 null. 매출을 셈한 뒤에 스택을 소모하고, 그 뒤에 스택을 준다.
+  const use = j => {
+    const shop = info.shopAt[j], m = info.mods[j];
+    if (m.night && laps < baseLaps) return null;             // 야간 개장: 기본 바퀴에는 닫는다. 뒷문도 배달 창구도 넘지 못한다
+    wasSkip = false;
+    if (!info.tileHas(j, 'back_door')) {
+      const skip = (shop.skipUnliked && !liked(j)) || (shop.skip === 'drunk' && s.d >= c.thresholds.drunk) || (shop.skip === 'full' && -s.h >= c.thresholds.full)
+        || (quirk === 'skipUnliked' && !liked(j)) || (m.vip && !liked(j)) || (quirk === 'skipTop' && j === top);
+      if (skip) { if (!hasFit(j, 'delivery')) return null; wasSkip = true; }   // 배달 창구: 지나치는 드워프에게도 매출의 절반
+    }
+    if (!wasSkip) useCount[j] += 1;
+    let add = 0; const eaten = [], halved = [];
+    for (const r of shop.read) {
+      let amt;
+      if (m.readAll) { amt = FOUR.reduce((a, k) => a + amount(k), 0); if (r.consume) eaten.push(...FOUR); if (r.half) halved.push(...FOUR); }      // 종합 메뉴판
+      else if (hasFit(j, 'fusion_menu')) { let best = r.stack; for (const k of FOUR) if (amount(k) > amount(best)) best = k; amt = amount(best); if (r.consume) eaten.push(best); if (r.half) halved.push(best); }
+      else { amt = amount(r.stack); if (r.consume) eaten.push(r.stack); if (r.half) halved.push(r.stack); }
+      add += r.per * amt;
+    }
+    if (hasFit(j, 'double_portion')) add *= fx('double_portion').readMult;
+    const lk = liked(j);
+    let num = (10 + grow[j]) * m.num * payMult;
+    if (shop.fanMult && lk) num *= shop.fanMult;
+    if (lk && hasFit(j, 'regulars_book')) num *= fx('regulars_book').likedMult;
+    if (hasFit(j, 'famous')) num *= fx('famous').mult;
+    if (hasFit(j, 'open_run') && FOUR.every(k => amount(k) === 0)) num *= fx('open_run').emptyMult;
+    if (m.booth && !wasSkip && useCount[j] % m.booth.every === 0) num *= m.booth.mult;
+    if (m.hall && j === top) num *= m.hall;
+    if (m.night) num *= m.night;
+    if (shop.bonusAt && amount(shop.bonusAt.stack) >= shop.bonusAt.min) num *= shop.bonusAt.mult;
+    if (stamp) num *= stamp;
+    let den = 10 * m.den; for (const [n2, d2] of m.nl) { num *= n2 * (laps >= baseLaps ? fx('night_light').extraLapMult : 1); den *= d2; }
+    const pay = m.noPay ? 0 : Math.floor((shop.fee * (hasFit(j, 'gold_sign') ? fx('gold_sign').feeMult : 1) + add) * num / den);
+    if (wasSkip) return Math.floor(pay / fx('delivery').div);
+    if (hasFit(j, 'point_card')) addGrow(j, fx('point_card').grow);
+    if (m.duty) cp.duty += 1; if (lk && hasFit(j, 'tip_jar')) cp.jars[j] = (cp.jars[j] || 0) + 1;
+    for (const k of info.kindsAt[j]) kindsUsed.add(k);
+    if (!hasFit(j, 'free_refill')) { for (const k of eaten) { if (shop.carryHalf) carry[k] += amount(k); drop(k); } for (const k of halved) { const v = amount(k); drop(k); addStack(k, Math.floor(v / 2)); } }
+    if (shop.convert && s.h > 0) { const H = s.h; s.h = shop.convert === 'all' ? -H : shop.convert === 'double' ? -2 * H : -Math.floor(H / 2); }   // 식당: 허기를 포만감으로 바꾼다
+    const jn = hasFit(j, 'jumbo') ? fx('jumbo').giveNum : 1, jd = hasFit(j, 'jumbo') ? fx('jumbo').giveDen : 1;
+    const plus = x => (x > 0 ? Math.ceil(x * m.giveMult * jn / jd) : 0), g = shop.give;   // 대학교는 두 배, 대용량은 +50%(올림)
+    s.h += gainH(plus(g.hunger)) - plus(g.fullness); s.d += gainD(plus(g.tipsy));
+    s.y += gainY(plus(g.hype) + (hasFit(j, 'giveaway') ? fx('giveaway').giveHype : 0));
+    return pay;
+  };
+
+  // 건물 하나를 지난다 (i는 건물의 첫 칸)
+  const visit = i => {
+    if (isShop(i)) {
+      const shop = info.shopAt[i];
+      const times = 1 + (info.tileHas(i, 'station_front') ? ix.tiles.get('station_front').effect.extra : 0) + (info.mods[i].repeat && liked(i) ? 1 : 0);   // 역 앞, 단골 손님
+      for (let u = 0; u < times; u++) {
+        const pay = use(i); if (pay === null) break;
+        total += pay; sales[i] += pay; if (wasSkip) break; uses += 1;
+        if (shop.rest) {   // 휴식: 피로를 만족도로 바꾼다. 한 번 지나갈 때 한 번만 바꾼다
+          if (u === 0) { sat += Math.floor(s.tired / shop.rest.per) * shop.rest.gain * fest; if (!hasFit(i, 'free_refill')) { if (shop.rest.mode === 'consumePer') { if (shop.carryHalf) carry.tired += s.tired; s.tired = 0; } else if (shop.rest.mode === 'halfPer') s.tired = Math.floor(s.tired / 2); } }
+        } else if (liked(i)) s.tired += c.fatigue.perLikedUse * fest;
+        if (hasFit(i, 'famous')) s.tired += fx('famous').tired * fest;
+        if (liked(i)) sat += (shop.likeSat || c.satisfaction.like) * fest; else if (disliked(i)) sat += c.satisfaction.dislike;
+        if (hasFit(i, 'playroom')) sat += fx('playroom').sat * fest;
+      }
+      return;
+    }
+    const e = info.effAt[i]; if (!e) return;
+    if (e.type === 'guide') { guide = true; return; }
+    if (e.type === 'festival') { fest = e.mult; return; }
+    if (e.type === 'stamp') { if (kindsUsed.size >= e.kinds) stamp = e.mult; return; }
+    for (let f = 0; f < fires(i); f++) {
+      if (e.type === 'branch') {   // 2호점, 대관람차: 가장 큰 매장을 이 건물에서 이용한다. 매출과 스택만 바뀐다
+        if (top !== null) for (let t = 0; t < e.times; t++) { const pay = use(top); if (pay !== null) { total += pay; sales[top] += pay; } }
+      } else if (e.type === 'roundabout') {   // 회전교차로: 이전 건물 둘을 한 번 더 지난다. 입구 앞으로는 넘어가지 않는다. 빈 칸은 세지 않는다
+        const heads = []; for (let k = i - 1; k >= 0 && heads.length < e.buildings; k--) if (st.board[k] !== null && st.board[k] !== BODY) heads.push(k);
+        for (const k of heads.reverse()) visit(k);
+      } else if (e.type === 'pass') {   // 산책로, 버스킹 존, 포토존, 컨벤션 센터
+        for (const k of e.consume || []) drop(k);
+        if (e.convert) { const v = amount(e.convert.from); drop(e.convert.from); s.y += gainY(v); }
+        if (e.give) s.h += gainH(e.give.hunger || 0);
+        if (e.multiply && !(e.once && multiplied)) { s.h *= e.multiply; s.d *= e.multiply; s.y *= e.multiply; multiplied = true; }   // 컨벤션 센터: 피로는 그대로다
+      } else if (e.type === 'grower') {   // 야시장, 단골 명부
+        const n = e.cond === 'stacks3' ? [...FOUR, 'tired'].filter(k => amount(k) >= c.thresholds.nightMarket).length : 1;
+        if (n === 0) continue;
+        let targets = info.near(i, e.target);
+        if (e.cond === 'likesPrev') targets = targets.filter(liked);
+        for (const j of targets) addGrow(j, e.amount * n);
+      }
+    }
+  };
+
+  const half = info.eff('keepHalf');
+  for (;;) {
+    for (let i = 0; i < N; i++) visit(i);
+    laps += 1; guide = false; fest = 1; stamp = 0; multiplied = false; kindsUsed.clear();
+    // 바퀴를 마치면 스택이 사라진다. 남기는 매장(많이 주는 길과 공원의 길의 4등급)과 대형 전광판만 남긴다
+    const kept = s; s = fresh();
+    const part = (name, v) => (info.keep.has(name) ? v : half ? Math.floor(v / half.div) : 0);
+    s.y += part('hype', kept.y); s.d += part('tipsy', kept.d); s.tired += part('tired', kept.tired);
+    if (kept.h > 0) s.h += part('hunger', kept.h); else if (half) s.h -= Math.floor(-kept.h / half.div);
+    for (const k of Object.keys(carry)) { if (carry[k] > 0) addStack(k, Math.floor(carry[k] / 2)); carry[k] = 0; }   // 다 쓰는 길의 4등급: 쓴 스택의 절반을 갖고 시작한다
+    if (laps >= baseLaps) { if (sat >= cost && laps < c.maxLaps) { sat -= cost; cost *= c.extraLapCost.multiplier; } else break; }
+  }
+  return { sales: total, laps, extraLaps: laps - baseLaps, uses, satLeft: sat, salesByTile: sales, grow, top, coupons: { tip: info.has('tip_box') ? laps - baseLaps : 0, duty: cp.duty, jars: cp.jars } };
+}
+
+// 웨이브 하나: 보낸 순서대로 드워프를 돌리고, 귀빈이 있으면 마지막에 돌린다. 키운 배율은 다음 드워프에게 이어진다.
+// earned: 이 웨이브에 드워프가 돌면서 낸 상품권(한도를 친 뒤). 웨이브의 끝(endWave)에 받는다
+export function runWave(ix, st, dwarves, guestId = null) {
+  let cur = clone(st); const salesByTile = st.board.map(() => 0); const perDwarf = []; const raw = { tip: 0, duty: 0, jars: {} };
+  const one = d => {
+    const r = runDwarf(ix, cur, d); cur.grow = r.grow; r.salesByTile.forEach((v, i) => { salesByTile[i] += v; });
+    raw.tip += r.coupons.tip; raw.duty += r.coupons.duty; for (const [k, x] of Object.entries(r.coupons.jars)) raw.jars[k] = (raw.jars[k] || 0) + x;
+    return { sales: r.sales, laps: r.laps, extraLaps: r.extraLaps, uses: r.uses, satLeft: r.satLeft, top: r.top };
+  };
+  for (const d of dwarves) perDwarf.push(one(d));
+  const guest = guestId ? one({ ...ix.guests.get(guestId), guest: true }) : null;
+  return { perDwarf, guest, waveSales: perDwarf.reduce((a, r) => a + r.sales, 0) + (guest ? guest.sales : 0), salesByTile, growAfter: cur.grow, kindsByTile: read(ix, st).kindsAt, earned: capEarned(ix, st, raw) };
+}
+// 드워프가 돌면서 낸 상품권에 한도를 친다. 팁 상자, 면세점은 건물마다, 팁 항아리는 항아리마다 따로 센다
+export function capEarned(ix, st, raw) {
+  const tipBox = onBoard(ix, st, 'tip_box'), duty = onBoard(ix, st, 'duty');
+  return { tip: tipBox ? Math.min(tipBox.effect.cap, raw.tip) : 0, duty: duty ? Math.min(duty.effect.cap, raw.duty) : 0,
+    jar: Object.values(raw.jars).reduce((a, x) => a + Math.min(ix.fittings.get('tip_jar').effect.cap, x), 0) };
+}
+
+// ── 보드에 손대는 일 ─────────────────────────────────────────────────────────────
+// 보드를 건물과 빈 칸의 줄로 본다
+const entities = st => { const L = []; for (let i = 0; i < st.board.length; i++) { const id = st.board[i]; if (id === BODY) continue; L.push({ id, grow: st.grow[i], fit: st.fit[i], size: id === null ? 1 : sizeAt(st, i), at: i }); } return L; };
+function layout(st, L) {
+  let i = 0;
+  for (const e of L) { st.board[i] = e.id; st.grow[i] = e.id ? e.grow : 0; st.fit[i] = e.id ? e.fit : []; for (let k = 1; k < e.size; k++) { st.board[i + k] = BODY; st.grow[i + k] = 0; st.fit[i + k] = []; } i += e.size; }
+  if (i !== st.board.length) throw new Error('칸 수가 맞지 않는다');
+}
+// 건물을 들어 올린다. 그 건물의 칸은 빈 칸이 된다
+const lift = (st, i) => { const z = sizeAt(st, i), b = { id: st.board[i], grow: st.grow[i], fit: st.fit[i] }; for (let k = 0; k < z; k++) { st.board[i + k] = null; st.grow[i + k] = 0; st.fit[i + k] = []; } return b; };
+// 건물 b를 틈 gap에 놓는다. 틈 gap은 (gap − 1)번 칸과 gap번 칸의 사이다(0은 입구 앞, 칸 수는 맨 뒤).
+// 건물의 크기만큼 빈 칸을 쓴다. 밀리는 건물이 적은 빈 칸부터 쓰고, 같으면 뒤쪽(칸 번호가 큰 쪽)의 것, 그것도 같으면 틈에 가까운 것부터 쓴다.
+// 그 사이의 건물은 순서를 지킨 채 밀린다. 입구를 넘어서는 밀리지 않는다. 안 되면 까닭을 돌려준다.
+function place(ix, st, b, gap) {
+  const N = st.board.length, size = footprint(ix, st, b.id);
+  if (!Number.isInteger(gap) || gap < 0 || gap > N) return '없는 틈'; if (gap < N && st.board[gap] === BODY) return '건물이 걸친 칸 사이';
+  const pre = [0]; for (let i = 0; i < N; i++) pre.push(pre[i] + (st.board[i] !== null ? 1 : 0));
+  const cands = []; for (let e = 0; e < N; e++) if (st.board[e] === null) cands.push(e >= gap ? { e, cost: pre[e] - pre[gap], side: 0, d: e - gap } : { e, cost: pre[gap] - pre[e + 1], side: 1, d: gap - 1 - e });
+  if (cands.length < size) return '빈 칸이 모자란다';
+  cands.sort((x, y) => x.cost - y.cost || x.side - y.side || x.d - y.d);
+  const used = new Set(cands.slice(0, size).map(x => x.e));
+  const L = entities(st).filter(en => !(en.id === null && used.has(en.at)));
+  let k = L.findIndex(en => en.at >= gap); if (k < 0) k = L.length;
+  L.splice(k, 0, { id: b.id, grow: b.grow, fit: b.fit, size });
+  layout(st, L); return null;
+}
+// 건물이 철거될 때 일어나는 일(플레이어의 철거, 바꿔 짓기, 대기업 사옥). st를 바꾼다. 건물을 치우기 전에 부른다.
+function demolishHooks(ix, st, i) {
+  const id = st.board[i], shop = ix.shops.has(id);
+  if (shop) { for (let k = 0; k < sizeAt(st, i); k++) if (st.tiles[i + k] === 'old_site') st.kept += st.grow[i]; }   // 터줏자리
+  const rc = onBoard(ix, st, 'recycle');   // 재활용 센터: 철거할 때마다 다른 모든 매장의 배율이 자란다. 재활용 센터 자신의 철거는 세지 않는다
+  if (rc && id !== rc.id) for (let k = 0; k < st.board.length; k++) if (k !== i && ix.shops.has(st.board[k])) st.grow[k] += rc.effect.amount * growMult(ix, st.fit[k]);
+  const wr = onBoard(ix, st, 'wrecker');   // 철거 업체
+  if (shop && wr && !st.wreckerUsed) { st.coupons += wr.effect.coupons; st.wreckerUsed = true; }
+}
+// 설비를 그 건물에 달 수 있는가. 못 달면 까닭을 돌려준다(자리는 따로 본다)
+function cannotAttach(ix, st, tile, fitting) {
+  const f = ix.fittings.get(fitting); if (!f) return '없는 설비';
+  const id = st.board[tile]; if (id === null) return '빈 칸이다'; if (id === BODY) return '건물의 첫 칸에 단다';
+  if (f.on === 'shop' ? !ix.shops.has(id) : !(ix.supports.has(id) && ix.supports.get(id)[f.needs])) return '달 수 없는 건물';
+  if (st.fit[tile].includes(fitting)) return '같은 설비가 이미 있다';
+  return null;
+}
+
+// 새 상태를 돌려준다. 할 수 없는 일이면 { illegal: 까닭 }을 돌려준다.
+// op: { type: 'build', id, gap }                 패의 매장(1등급)이나 지원 건물을 틈에 짓는다. 빈 칸 i에 지으려면 gap을 i로 준다
+//   | { type: 'move', from, gap }                보드의 건물을 틈으로 옮긴다
+//   | { type: 'swap', a, b }                     두 자리의 건물(또는 건물과 빈 칸)을 맞바꾼다
+//   | { type: 'replace', tile, id, transfer? }   건물을 철거하고 그 자리에 패의 카드를 짓는다
+//   | { type: 'demolish', tile, transfer? }      철거한다
+//   | { type: 'merge', tile, id }                패의 1등급 매장 카드를 보드의 매장에 합친다
+//   | { type: 'merge', tile, from }              보드의 1등급 매장을 보드의 매장에 합친다
+//   | { type: 'attach', tile, fitting, drop? }   설비를 단다. 자리가 차 있으면 drop에 덮을 설비를 적는다
+//   | { type: 'addTile', pos, special }          pos번 칸 자리에 새 칸을 끼워 넣는다. pos는 1부터 칸 수까지. special이 null이면 빈 부지
+// transfer: { to, fittings: [설비 id] } (이전 등록소: 철거하는 건물의 설비를 to번 칸의 건물에 옮긴다)
+// tile, from, a, b, to는 건물의 첫 칸(이나 빈 칸)의 번호다.
+export function apply(ix, st0, op) {
+  const st = clone(st0), N = st.board.length; const isShop = id => ix.shops.has(id), isSup = id => ix.supports.has(id);
+  const bad = why => ({ illegal: why });
+  const headAt = i => Number.isInteger(i) && i >= 0 && i < N && st.board[i] !== null && st.board[i] !== BODY;
+  const fresh = id => ({ id, grow: 0, fit: [] });
+  const dupSupport = id => isSup(id) && st.board.includes(id);
+  const cardOk = id => (isShop(id) ? (ix.shops.get(id).tier === 1 ? null : '윗등급 매장은 지을 수 없다') : isSup(id) ? (dupSupport(id) ? '같은 지원 건물은 한 채' : null) : '없는 건물');
+  const demolish = (i, transfer) => {
+    if (!headAt(i)) return '건물이 없다';
+    if (transfer) {
+      if (!onBoard(ix, st, 'relocate')) return '이전 등록소가 없다';
+      const to = transfer.to; if (to === i || !headAt(to)) return '옮길 수 없다';
+      for (const f of transfer.fittings || []) {
+        if (!st.fit[i].includes(f)) return '없는 설비'; const why = cannotAttach(ix, st, to, f); if (why) return why;
+        if (st.fit[to].length >= fitCapAt(ix, st, to)) return '설비 자리가 없다'; st.fit[to].push(f);
+      }
+    }
+    demolishHooks(ix, st, i); lift(st, i); return null;
+  };
+  let why = null;
+  if (op.type === 'build') {
+    why = cardOk(op.id) || place(ix, st, fresh(op.id), op.gap);
+  } else if (op.type === 'move') {
+    if (!headAt(op.from)) return bad('건물이 없다'); why = place(ix, st, lift(st, op.from), op.gap);
+  } else if (op.type === 'swap') {
+    const L = entities(st), ia = L.findIndex(e => e.at === op.a), ib = L.findIndex(e => e.at === op.b);
+    if (ia < 0 || ib < 0 || ia === ib) return bad('맞바꿀 수 없다'); [L[ia], L[ib]] = [L[ib], L[ia]]; layout(st, L);
+  } else if (op.type === 'replace') {
+    if (!headAt(op.tile)) return bad('건물이 없다'); if (st.board[op.tile] === op.id) return bad('같은 건물이다');
+    if (!isShop(op.id) && !isSup(op.id)) return bad('없는 건물');
+    why = demolish(op.tile, op.transfer) || cardOk(op.id) || place(ix, st, fresh(op.id), op.tile);
+  } else if (op.type === 'demolish') {
+    why = demolish(op.tile, op.transfer);
+  } else if (op.type === 'merge') {   // 같은 업종의 1등급 매장을 합친다. 등급이 하나 오르고 칸을 하나 더 차지한다
+    const head = op.tile; if (!headAt(head) || !isShop(st.board[head])) return bad('매장이 아니다');
+    const fromBoard = op.from !== undefined;
+    if (fromBoard && (op.from === head || !headAt(op.from))) return bad('재료가 없다');
+    const matId = fromBoard ? st.board[op.from] : op.id; if (!isShop(matId)) return bad('재료가 매장이 아니다');
+    const nid = nextTier(ix, st.board[head], matId); if (!nid) return bad('합칠 수 없다');
+    const m = fromBoard ? lift(st, op.from) : null, h = lift(st, head);
+    if (m) { h.grow += m.grow; for (const f of m.fit) { if (h.fit.includes(f)) st.back.push(f); else h.fit.push(f); } }   // 키운 배율은 더하고 설비는 모두 갖는다. 겹치는 설비는 패로 돌아온다
+    h.id = nid; const cap = gradeOf(ix, nid) + (hasPerk(st, 'sign_dereg') ? ix.perks.get('sign_dereg').effect.fittingSlots : 0);
+    while (h.fit.length > cap) st.back.push(h.fit.pop());   // 자리를 넘는 설비도 패로 돌아온다(나중에 단 것부터)
+    why = place(ix, st, h, head);
+  } else if (op.type === 'attach') {
+    why = cannotAttach(ix, st, op.tile, op.fitting); if (why) return bad(why);
+    const cap = fitCapAt(ix, st, op.tile), cur = st.fit[op.tile];
+    if (cur.length < cap) cur.push(op.fitting);
+    else { const k = cur.indexOf(op.drop !== undefined ? op.drop : cap === 1 ? cur[0] : undefined); if (k < 0) return bad('덮을 설비를 골라야 한다'); cur[k] = op.fitting; }
+  } else if (op.type === 'addTile') {
+    const special = op.special === 'empty_lot' ? null : (op.special || null);
+    if (!Number.isInteger(op.pos) || op.pos < 1 || op.pos > N) return bad('끼워 넣을 수 없는 자리'); if (op.pos < N && st.board[op.pos] === BODY) return bad('건물이 걸친 칸 사이');
+    if (special && (!ix.tiles.has(special) || !ix.tiles.get(special).special || st.tiles.includes(special))) return bad('같은 특수 칸은 한 판에 한 번');
+    st.board.splice(op.pos, 0, null); st.grow.splice(op.pos, 0, 0); st.fit.splice(op.pos, 0, []); st.tiles.splice(op.pos, 0, special);
+  } else return bad('모르는 일');
+  if (why) return bad(why);
+  takeKept(ix, st);
+  return st;
+}
+// 터줏자리에 남은 배율은 그 칸에 걸친 매장이 가져간다
+function takeKept(ix, st) {
+  if (st.kept <= 0) return; const t = st.tiles.indexOf('old_site'); if (t < 0) return;
+  const h = headOf(st, t); if (st.board[h] && ix.shops.has(st.board[h])) { st.grow[h] += st.kept; st.kept = 0; }
+}
+// 합치면 무엇이 되는가. 1등급 매장끼리는 갈래가 정해지고(같은 것 둘이면 그 매장의 길, 다른 둘이면 섞는 길), 그 뒤로는 같은 갈래의 다음 등급이다.
+// 재료는 같은 업종의 1등급 매장이다. 구름다리가 건넨 업종은 보지 않는다. 섞는 길은 3등급까지다(데이터에 4등급이 없다)
+export function nextTier(ix, id, matId) {
+  const b = ix.shops.get(id), m = ix.shops.get(matId); if (!b || !m || m.tier !== 1 || b.kindKey !== m.kindKey) return null;
+  const line = b.tier === 1 ? (id === matId ? b.line : 'M') : b.line;
+  const nid = `${b.kindKey}_${line}${b.tier + 1}`; return ix.shops.has(nid) ? nid : null;
+}
+
+// ── 웨이브의 끝과 시장 ───────────────────────────────────────────────────────────
+// 웨이브가 끝났을 때(판정을 통과한 뒤) 일어나는 일: 대기업 사옥 → 증권 거래소 → 복권 판매점 → 드워프가 돌면서 낸 상품권.
+// earned: runWave가 돌려준 earned
+export function endWave(ix, st0, earned = { tip: 0, duty: 0, jar: 0 }) {
+  const st = clone(st0), N = st.board.length, events = []; const isShopT = i => !!st.board[i] && ix.shops.has(st.board[i]);
+  const hq = st.board.findIndex(b => b && ix.supports.has(b) && ix.supports.get(b).effect.type === 'merger');
+  if (hq >= 0) {   // 대기업 사옥: 이전 매장이 1등급 매장이면 철거하고, 다음 매장의 배율을 올린다. 이전 매장과 다음 매장이 같은 매장이면 일하지 않는다
+    let a = -1, b = -1; for (let k = 1; k < N && a < 0; k++) if (isShopT(mod(hq - k, N))) a = mod(hq - k, N); for (let k = 1; k < N && b < 0; k++) if (isShopT(mod(hq + k, N))) b = mod(hq + k, N);
+    if (a >= 0 && b >= 0 && a !== b && ix.shops.get(st.board[a]).tier === 1) {
+      events.push({ type: 'merger', demolished: a, shop: st.board[a], growTo: b }); demolishHooks(ix, st, a); lift(st, a);
+      st.grow[b] += ix.supports.get(st.board[hq]).effect.amount * growMult(ix, st.fit[b]);
+    }
+  }
+  const sx = onBoard(ix, st, 'stock');   // 증권 거래소: 상품권을 내고 가장 큰 매장의 키운 배율을 두 배로. 낼 상품권이 없거나 키운 배율이 0이면 일하지 않는다
+  if (sx && st.coupons >= sx.effect.cost) { const top = read(ix, st).top; if (top !== null && st.grow[top] > 0) { st.coupons -= sx.effect.cost; st.grow[top] *= sx.effect.mult; events.push({ type: 'stock', tile: top }); } }
+  const lt = onBoard(ix, st, 'lottery'); if (lt) { st.coupons += lt.effect.coupons; events.push({ type: 'lottery', coupons: lt.effect.coupons }); }
+  const got = (earned.tip || 0) + (earned.duty || 0) + (earned.jar || 0); if (got > 0) { st.coupons += got; events.push({ type: 'earned', tip: earned.tip || 0, duty: earned.duty || 0, jar: earned.jar || 0 }); }
+  takeKept(ix, st);
+  return { state: st, events };
+}
+
+// 그 웨이브의 최소 환전액 (난이도 스위치를 곱한다)
+export const minExchange = (ix, waveNo) => Math.round(ix.data.waves[waveNo - 1].minExchange * ix.sw.difficulty);
+// 기부의 세 단계와 낼 수 있는가. 그 웨이브에 번 돈에서 내고 최소 환전액은 남겨야 한다.
+export function donationOptions(ix, waveNo, revenue) {
+  const T = minExchange(ix, waveNo), on = ix.sw.donation && ix.c.donation.waves.includes(waveNo) && revenue >= T;
+  return ix.c.donation.tiers.map(t => { const cost = Math.round(T * t.mult); return { id: t.id, grade: t.grade, cost, affordable: on && revenue - cost >= T }; });
+}
+// 판정과 환전. tierId: 기부한 단계(없으면 null). 돌려주는 coupons는 이번 환전으로 받는 상품권이다.
+export function exchange(ix, st, waveNo, revenue, tierId = null) {
+  const T = minExchange(ix, waveNo);
+  if (revenue < T) return { pass: false, minExchange: T };
+  let donated = 0, grade = 0;
+  if (tierId) { const o = donationOptions(ix, waveNo, revenue).find(t => t.id === tierId); if (!o || !o.affordable) return { illegal: '낼 수 없는 기부' }; donated = o.cost; grade = o.grade; }
+  const x = revenue - donated, base = ix.c.exchange.base + (hasPerk(st, 'local_currency') ? ix.perks.get('local_currency').effect.exchangeBase : 0);
+  if (ix.sw.exchange !== 'log') return { pass: true, minExchange: T, donated, grade, exchanged: x, coupons: Math.floor(base * x / T), nextStepAt: null };
+  let k = 0; while (x >= T * Math.pow(2, k + 1)) k++;
+  return { pass: true, minExchange: T, donated, grade, exchanged: x, coupons: base + k * ix.c.exchange.bonusPerDoubling, nextStepAt: T * Math.pow(2, k + 1) };
+}
+// 특혜를 받는다. 새 상태와 받은 카드(그린벨트 해제의 빈 부지)를 돌려준다.
+export function grantPerk(ix, st0, id) {
+  if (!ix.perks.has(id) || st0.perks.includes(id)) return { illegal: '받을 수 없는 특혜' };
+  const st = clone(st0); st.perks.push(id); const cards = [];
+  if (id === 'far_bonus') for (let j = 0; j < st.board.length; j++) {   // 용적률 상향: 2등급 이상인 매장이 한 칸씩 덜 차지한다. 뒤쪽 끝의 칸이 빈다
+    if (!ix.shops.has(st.board[j])) continue; const want = footprint(ix, st, st.board[j]); for (let z = sizeAt(st, j); z > want; z--) st.board[j + z - 1] = null;
+  }
+  if (id === 'green_belt') for (let k = 0; k < ix.perks.get(id).effect.lots; k++) cards.push('empty_lot');
+  takeKept(ix, st);
+  return { state: st, cards };
+}
+// 이자: 쥔 상품권 5장마다 1장, 2장까지. 은행이 있으면 한도가 두 배다
+export function interest(ix, st) { const bank = onBoard(ix, st, 'bank'), c = ix.c.interest; return Math.min(c.cap * (bank ? bank.effect.capMult : 1), Math.floor(st.coupons / c.per)); }
+// 정비를 시작할 때: 철거 업체가 다시 일할 수 있게 되고, 둘째 웨이브의 정비부터 이자를 받는다.
+export function startPrep(ix, st0, waveNo = 1) {
+  const st = clone(st0); st.wreckerUsed = false;
+  if (waveNo >= ix.c.interest.fromWave) st.coupons += interest(ix, st);
+  return st;
+}
+// 카드의 값. card: { t: 'shop' | 'support' | 'fitting' | 'tile' | 'lot', id }. first: 첫 정비인가(첫 구매 할인)
+export function cardPrice(ix, card, first = false) {
+  const key = card.t === 'support' ? 'support' + ix.supports.get(card.id).size : card.t === 'lot' ? 'tile' : card.t;
+  return (first ? ix.c.cardShop.firstPrices : ix.c.cardShop.prices)[key];
+}
+// 다시 뽑기의 값. n: 이번 정비에 이미 다시 뽑은 횟수
+export const rerollPrice = (ix, n) => ix.c.reroll.base + ix.c.reroll.step * n;
+// 이 웨이브에 드워프를 보내는 횟수, 한 번에 보여 주는 드워프의 수
+export const sends = (ix, st) => ix.c.sendsPerWave + (hasPerk(st, 'bus_route') ? ix.perks.get('bus_route').effect.extraSend : 0);
+export const offerSize = (ix, st) => (hasPerk(st, 'tourism') ? ix.perks.get('tourism').effect.offerSize : ix.c.offerSize);
+// 귀빈의 보상으로 나오는 특수 칸 후보의 수
+export function guestReward(ix, waveNo, extraLaps) { return ix.c.guests.rewardWaves.includes(waveNo) ? Math.min(ix.c.guests.rewardMax, Math.max(0, extraLaps)) : 0; }
+
+export function runCase(ix0, cs) {
+  const ix = cs.switches ? index(ix0.data, cs.switches) : ix0;
+  if (cs.kind === 'wave') return runWave(ix, cs.state, cs.dwarves, cs.guest || null);
+  if (cs.kind === 'ops') { let st = cs.state; const steps = []; for (const op of cs.ops) { const r = apply(ix, st, op); if (r.illegal) { steps.push('illegal'); } else { st = r; steps.push('ok'); } } return { steps, state: st }; }
+  if (cs.kind === 'endWave') return endWave(ix, cs.state, cs.earned);
+  if (cs.kind === 'exchange') return { options: donationOptions(ix, cs.waveNo, cs.revenue), result: exchange(ix, cs.state, cs.waveNo, cs.revenue, cs.tier || null) };
+  if (cs.kind === 'perk') return grantPerk(ix, cs.state, cs.perk);
+  if (cs.kind === 'startPrep') return startPrep(ix, cs.state, cs.waveNo);
+  if (cs.kind === 'counts') return { sends: sends(ix, cs.state), offer: offerSize(ix, cs.state), reward: guestReward(ix, cs.waveNo, cs.extraLaps), interest: interest(ix, cs.state),
+    prices: cs.cards.map(cd => cardPrice(ix, cd, !!cs.firstPrep)), reroll: rerollPrice(ix, cs.rerolls || 0), fitCaps: cs.state.board.map((b, i) => (b && b !== BODY ? fitCapAt(ix, cs.state, i) : null)) };
+  throw new Error('모르는 사례: ' + cs.kind);
+}
+
+if (process.argv[1] && process.argv[1].endsWith('reference_engine5.mjs') && process.argv.length >= 4) {
+  const ix = index(JSON.parse(readFileSync(process.argv[2], 'utf8'))); const tc = JSON.parse(readFileSync(process.argv[3], 'utf8'));
+  let pass = 0; const bad = [];
+  for (const cs of tc.cases) {
+    const got = JSON.parse(JSON.stringify(runCase(ix, cs)));
+    if (JSON.stringify(got) === JSON.stringify(cs.expected)) pass++; else bad.push({ id: cs.id, group: cs.group, note: cs.note, got, expected: cs.expected });
+  }
+  console.log(`통과 ${pass} / ${tc.cases.length}`);
+  for (const b of bad.slice(0, 6)) {
+    const keys = Object.keys(b.expected).filter(k => JSON.stringify(b.got[k]) !== JSON.stringify(b.expected[k]));
+    console.log(b.id, b.group, b.note, '다른 곳:', keys.join(', '));
+    for (const k of keys.slice(0, 2)) console.log('   ', k, '\n      엔진  ', JSON.stringify(b.got[k]), '\n      기대값', JSON.stringify(b.expected[k]));
+  }
+  if (bad.length) { console.log('다른 사례의 묶음', JSON.stringify(bad.reduce((a, b) => (a[b.group] = (a[b.group] || 0) + 1, a), {}))); process.exit(1); }
+}
