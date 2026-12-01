@@ -9,7 +9,12 @@ const read = f => readFileSync(join(root, f), 'utf8');
 const strip = src => src.replace(/^import .*$/gm, '').replace(/^export /gm, '');
 const data = JSON.stringify(JSON.parse(read('data/yolodwarf5_data.json'))).replace(/</g, '\\u003c');
 const body = read('index.html').match(/<body>([\s\S]*?)<noscript>/)[1].trim();
-const js = ['js/engine.js', 'js/rng.js', 'js/game.js', 'js/ui.js'].map(f => `// ── ${f}\n${strip(read(f))}`).join('\n');
+// 엔진은 'import * as E'로 쓰이므로 한 덩어리(E)로 감싼다. 나머지는 이름으로 가져다 쓰므로 그대로 잇는다.
+const engineSrc = read('js/engine.js');
+const names = [...engineSrc.matchAll(/^export (?:async )?(?:function\*?|const|let|class) ([A-Za-z_$][\w$]*)/gm)].map(m => m[1]);
+if (/^export \{|^export default/m.test(engineSrc)) throw new Error('engine.js: 묶지 못하는 export 꼴이 있다');
+const engine = `// ── js/engine.js\nconst E = (() => {\n${strip(engineSrc)}\nreturn { ${names.join(', ')} };\n})();`;
+const js = [engine, ...['js/rng.js', 'js/game.js', 'js/ui.js'].map(f => `// ── ${f}\n${strip(read(f))}`)].join('\n');
 
 const html = `<title>욜로드워프 데모 5.0</title>
 <meta name="claude:viewport-fit-sides" content="cover">
