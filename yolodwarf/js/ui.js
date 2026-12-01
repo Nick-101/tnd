@@ -988,9 +988,17 @@ function place(where) {
   if (op.type === 'replace') return openAsk({ kind: 'replace', h: w.h, tile: op.tile, to: null, fits: [] });
   return doOp(src, plan.to, {}, before);
 }
+let saver = null; // 링크(아티팩트) 안에서만 생기는 저장 통로. 없으면 브라우저 기본 방식으로 받는다.
+try { if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { saver = d; }).catch(() => {}); } catch { /* 없어도 된다 */ }
+function selectRec() { const t = $('rec-out'); if (t) { t.focus(); t.select(); } }
 function download(name, text) {
+  if (saver) {
+    saver.save({ filename: name, data: text }).then(() => toast('파일로 받았어요: ' + name, 'coin'))
+      .catch(e => { if (e && e.code === 'declined') return; toast('이곳에서는 파일로 받을 수 없어요. 글 상자의 글을 복사해 주세요.'); selectRec(); });
+    return;
+  }
   try { const url = URL.createObjectURL(new Blob([text], { type: 'application/json' })), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); toast('파일로 받았어요: ' + name, 'coin'); }
-  catch { toast('이곳에서는 파일로 받을 수 없어요. 글 상자의 글을 복사해 주세요.'); const t = $('rec-out'); if (t) { t.focus(); t.select(); } }
+  catch { toast('이곳에서는 파일로 받을 수 없어요. 글 상자의 글을 복사해 주세요.'); selectRec(); }
 }
 
 function act(name, el) {
