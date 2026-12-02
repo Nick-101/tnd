@@ -35,7 +35,7 @@ npm test
 | 한 판 끝까지 | 시험용 봇으로 쉬움에서 씨앗 30개. 완주한 판에서 기부 세 번, 귀빈의 보상 두 번, 꾸러미 열기, 패가 분기를 넘어 이어지는지 |
 | 데이터 | 카드의 값, 최소 환전액, 다시 뽑기의 값, 매장의 요금, 종점의 곱, 되파는 값의 비, 꾸러미에서 보이는 수를 바꾸면 게임이 따라 바뀌는지 |
 
-웹에 올리는 한 파일은 `node build-single.mjs`로 만듭니다(`dist/yolodwarf5-single.html`).
+웹에 올리는 한 파일은 `node build-single.mjs`로 만듭니다(`dist/yolodwarf51-single.html`).
 
 ## 데이터 고치기
 
