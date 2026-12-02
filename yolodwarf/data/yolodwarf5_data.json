@@ -1,6 +1,6 @@
 {
- "version": "demo5",
- "date": "2026-12-01",
+ "version": "demo5.1",
+ "date": "2026-12-02",
  "constants": {
   "waves": 9,
   "wavesPerQuarter": 3,
@@ -53,39 +53,23 @@
   },
   "cardShop": {
    "slots": 5,
-   "weights": {
-    "1": {
-     "shop": 50,
-     "support1": 30,
-     "fitting": 15,
-     "tile": 5
-    },
-    "2": {
-     "shop": 43,
-     "support1": 24,
-     "support2": 8,
-     "fitting": 15,
-     "tile": 10
-    },
-    "3": {
-     "shop": 37,
-     "support1": 20,
-     "support2": 8,
-     "support3": 5,
-     "fitting": 15,
-     "tile": 15
-    }
+   "odds": {
+    "shop": 46,
+    "support1": 27,
+    "support2": 6,
+    "support3": 2,
+    "fitpack": 8,
+    "tile": 11
    },
-   "firstWeights": {
+   "firstOdds": {
     "shop": 75,
     "support1": 25
    },
-   "builtShare": 0.33,
    "specialShare": 0.3,
-   "specialFromLevel": 2,
+   "packSize": 3,
    "prices": {
     "shop": 2,
-    "fitting": 2,
+    "fitpack": 2,
     "support1": 3,
     "support2": 5,
     "support3": 7,
@@ -93,13 +77,32 @@
    },
    "firstPrices": {
     "shop": 1,
-    "fitting": 1,
+    "fitpack": 1,
     "support1": 2,
     "support2": 3,
     "support3": 4,
     "tile": 3
    },
-   "note": "카드 다섯 장을 장마다 몫으로 뽑는다. 자리에 갈래를 맡기지 않는다. 매장 카드는 builtShare의 몫으로 보드에 지은 매장의 업종에서 나온다. 칸 카드는 상점 2단계부터 specialShare의 몫으로 특수 칸이다. 첫 정비의 값은 반값(올림)이다"
+   "note": "카드 다섯 장을 장마다 확률로 뽑는다(odds는 %). 자리에 갈래를 맡기지 않는다. 확률은 판 내내 같고 첫 정비만 firstOdds다. 지은 건물이 더 잘 뜨는 보정은 없다. 설비는 꾸러미로 뜬다(사면 서로 다른 설비 packSize개가 보이고 하나를 고른다). 칸 카드는 specialShare의 확률로 특수 칸이다. 첫 정비의 값은 반값(올림)이다"
+  },
+  "resale": {
+   "num": 1,
+   "den": 2,
+   "note": "건물을 되팔면(철거, 바꿔 짓기) 그 건물에 낸 값의 절반(내림)을 돌려받는다. 합친 매장은 들어간 카드에 낸 값을 모두 더한 것의 절반이다. 설비와 칸은 돌려받지 못한다. 대기업 사옥이 허는 것은 되파는 것이 아니다"
+  },
+  "tags": {
+   "aim": {
+    "name": "겨냥",
+    "icon": "🎯"
+   },
+   "passing": {
+    "name": "지날 때",
+    "icon": "👣"
+   },
+   "mult": {
+    "name": "곱",
+    "icon": "✖"
+   }
   },
   "donation": {
    "waves": [
@@ -139,11 +142,9 @@
     6
    ],
    "payMult": 3,
+   "rewardBase": 1,
    "rewardMax": 3,
-   "shopLevelUpWaves": [
-    3,
-    6
-   ]
+   "note": "귀빈의 날: 귀빈이 오는 웨이브에는 귀빈의 버릇이 그 웨이브의 모든 드워프에게 걸린다. 귀빈은 마지막에 돌고 매출이 payMult배다. 판정을 통과하면 특수 칸 후보가 rewardBase + 귀빈의 추가 바퀴 수만큼 나온다(rewardMax까지)"
   },
   "deck": {
    "size": 30,
@@ -165,7 +166,9 @@
    "donation": true,
    "perkPick": 1,
    "difficulty": 1,
-   "handCap": 5
+   "handCap": 5,
+   "guestDay": true,
+   "resale": true
   }
  },
  "waves": [
@@ -178,56 +181,56 @@
   },
   {
    "wave": 2,
-   "minExchange": 530,
+   "minExchange": 550,
    "guest": false,
    "donation": true,
    "shopLevel": 1
   },
   {
    "wave": 3,
-   "minExchange": 2700,
+   "minExchange": 2300,
    "guest": true,
    "donation": false,
    "shopLevel": 1
   },
   {
    "wave": 4,
-   "minExchange": 5800,
+   "minExchange": 7000,
    "guest": false,
    "donation": false,
    "shopLevel": 2
   },
   {
    "wave": 5,
-   "minExchange": 15000,
+   "minExchange": 20000,
    "guest": false,
    "donation": true,
    "shopLevel": 2
   },
   {
    "wave": 6,
-   "minExchange": 57000,
+   "minExchange": 51000,
    "guest": true,
    "donation": false,
    "shopLevel": 2
   },
   {
    "wave": 7,
-   "minExchange": 120000,
+   "minExchange": 140000,
    "guest": false,
    "donation": false,
    "shopLevel": 3
   },
   {
    "wave": 8,
-   "minExchange": 240000,
+   "minExchange": 370000,
    "guest": false,
    "donation": true,
    "shopLevel": 3
   },
   {
    "wave": 9,
-   "minExchange": 910000,
+   "minExchange": 950000,
    "guest": true,
    "donation": false,
    "shopLevel": 3
@@ -2495,7 +2498,7 @@
     "multiply": 4,
     "once": true
    },
-   "text": "드워프가 지나갈 때 허기, 포만감, 취기, 흥이 네 배가 됩니다. 한 바퀴에 한 번만 일합니다."
+   "text": "바퀴마다 한 번, 이 건물에 온 드워프의 허기, 포만감, 취기, 흥이 네 배가 됩니다."
   },
   {
    "id": "vip_lounge",
@@ -2568,6 +2571,7 @@
     "mult": 4
    },
    "aim": true,
+   "mult": true,
    "text": "드워프가 이전 매장을 3번째 이용할 때마다 매출 ×4."
   },
   {
@@ -2580,6 +2584,7 @@
     "type": "hall",
     "mult": 2
    },
+   "mult": true,
    "text": "가장 큰 매장은 매출 ×2."
   },
   {
@@ -2594,6 +2599,7 @@
     "mult": 3
    },
    "aim": true,
+   "mult": true,
    "text": "다음 매장은 추가 바퀴에서 매출 ×3. 기본 바퀴에는 닫습니다."
   },
   {
@@ -2708,7 +2714,7 @@
     "type": "recycle",
     "amount": 5
    },
-   "text": "건물을 철거할 때마다 모든 매장은 배율 +0.5."
+   "text": "건물이 철거될 때마다 모든 매장은 배율 +0.5."
   },
   {
    "id": "stock_exchange",
@@ -2734,7 +2740,7 @@
     "buildings": 2
    },
    "passing": true,
-   "text": "드워프가 이전 건물 둘을 한 번 더 지나갑니다."
+   "text": "드워프가 지나갈 때, 이전 건물 둘을 한 번 더 지나갑니다."
   },
   {
    "id": "second_branch",
@@ -2747,7 +2753,7 @@
     "times": 1
    },
    "passing": true,
-   "text": "드워프가 이 건물에서도 가장 큰 매장을 이용합니다."
+   "text": "드워프가 지나갈 때, 가장 큰 매장을 여기서도 이용합니다."
   },
   {
    "id": "regular_customer",
@@ -2785,7 +2791,7 @@
     "times": 4
    },
    "passing": true,
-   "text": "드워프가 이 건물을 지날 때 가장 큰 매장을 네 번 이용합니다."
+   "text": "드워프가 지나갈 때, 가장 큰 매장을 여기서 네 번 이용합니다."
   },
   {
    "id": "skybridge",
@@ -2833,6 +2839,7 @@
     "kinds": 4,
     "mult": 6
    },
+   "mult": true,
    "text": "이번 바퀴에 서로 다른 업종 넷을 이용한 드워프가 이 건물을 지나면, 그 바퀴가 끝날 때까지 이용하는 매장은 매출 ×6."
   },
   {
@@ -2855,9 +2862,9 @@
    "size": 1,
    "effect": {
     "type": "wrecker",
-    "coupons": 1
+    "full": true
    },
-   "text": "매장을 철거하면 상품권 1장을 받습니다. 정비마다 한 번."
+   "text": "정비마다 처음 되파는 건물은 낸 값을 모두 돌려받습니다."
   },
   {
    "id": "relocation_office",
@@ -2868,7 +2875,7 @@
    "effect": {
     "type": "relocate"
    },
-   "text": "건물을 철거할 때 그 설비를 다른 건물에 옮길 수 있습니다."
+   "text": "건물을 되팔 때 그 설비를 다른 건물에 옮길 수 있습니다."
   },
   {
    "id": "lottery",
@@ -2915,6 +2922,7 @@
    "name": "대용량",
    "nameEn": "Jumbo Size",
    "on": "shop",
+   "where": "매장",
    "effect": {
     "giveNum": 3,
     "giveDen": 2
@@ -2926,6 +2934,7 @@
    "name": "곱빼기",
    "nameEn": "Double Portion",
    "on": "shop",
+   "where": "매장",
    "effect": {
     "readMult": 2
    },
@@ -2936,6 +2945,7 @@
    "name": "금박 간판",
    "nameEn": "Gilded Sign",
    "on": "shop",
+   "where": "매장",
    "effect": {
     "feeMult": 2
    },
@@ -2946,6 +2956,7 @@
    "name": "적금 통장",
    "nameEn": "Savings Book",
    "on": "shop",
+   "where": "매장",
    "effect": {
     "growMult": 2
    },
@@ -2956,6 +2967,7 @@
    "name": "네온 간판",
    "nameEn": "Neon Sign",
    "on": "shop",
+   "where": "매장",
    "effect": {
     "likedByAll": true
    },
@@ -2966,6 +2978,7 @@
    "name": "단골 장부",
    "nameEn": "Regulars' Book",
    "on": "shop",
+   "where": "매장",
    "effect": {
     "likedMult": 2
    },
@@ -2976,6 +2989,7 @@
    "name": "무한 리필",
    "nameEn": "Free Refills",
    "on": "shop",
+   "where": "매장",
    "effect": {
     "noConsume": true
    },
@@ -2986,6 +3000,7 @@
    "name": "퓨전 메뉴",
    "nameEn": "Fusion Menu",
    "on": "shop",
+   "where": "매장",
    "effect": {
     "readMax": true
    },
@@ -2996,6 +3011,7 @@
    "name": "사은품",
    "nameEn": "Free Gift",
    "on": "shop",
+   "where": "매장",
    "effect": {
     "giveHype": 3
    },
@@ -3006,6 +3022,7 @@
    "name": "맛집 인증",
    "nameEn": "Famous Spot",
    "on": "shop",
+   "where": "매장",
    "effect": {
     "mult": 2,
     "tired": 2
@@ -3017,6 +3034,7 @@
    "name": "오픈런",
    "nameEn": "Open Run",
    "on": "shop",
+   "where": "매장",
    "effect": {
     "emptyMult": 3
    },
@@ -3027,6 +3045,7 @@
    "name": "배달 창구",
    "nameEn": "Delivery Window",
    "on": "shop",
+   "where": "매장",
    "effect": {
     "div": 2
    },
@@ -3037,6 +3056,7 @@
    "name": "포인트 카드",
    "nameEn": "Point Card",
    "on": "shop",
+   "where": "매장",
    "effect": {
     "grow": 1
    },
@@ -3047,6 +3067,7 @@
    "name": "놀이방",
    "nameEn": "Playroom",
    "on": "shop",
+   "where": "매장",
    "effect": {
     "sat": 1
    },
@@ -3057,6 +3078,7 @@
    "name": "팁 항아리",
    "nameEn": "Tip Jar",
    "on": "shop",
+   "where": "매장",
    "effect": {
     "cap": 2
    },
@@ -3068,10 +3090,11 @@
    "nameEn": "Megaphone",
    "on": "support",
    "needs": "aim",
+   "where": "겨냥 건물",
    "effect": {
     "widen": 1
    },
-   "text": "이 지원 건물은 매장 하나를 더 겨냥합니다."
+   "text": "이 건물은 매장 하나를 더 겨냥합니다."
   },
   {
    "id": "generator",
@@ -3079,10 +3102,11 @@
    "nameEn": "Backup Generator",
    "on": "support",
    "needs": "passing",
+   "where": "지날 때 건물",
    "effect": {
     "fires": 1
    },
-   "text": "드워프가 지나갈 때 이 지원 건물은 한 번 더 일합니다."
+   "text": "드워프가 지나갈 때 이 건물은 한 번 더 일합니다."
   },
   {
    "id": "night_light",
@@ -3090,10 +3114,11 @@
    "nameEn": "Night Lighting",
    "on": "support",
    "needs": "mult",
+   "where": "곱 건물",
    "effect": {
     "extraLapMult": 2
    },
-   "text": "이 지원 건물이 주는 매출의 곱이 추가 바퀴에서 두 배가 됩니다."
+   "text": "이 건물이 주는 매출의 곱이 추가 바퀴에서 두 배가 됩니다."
   }
  ],
  "tiles": [
@@ -3111,7 +3136,7 @@
    "nameEn": "Rotary",
    "special": true,
    "effect": {},
-   "text": "이 칸에 걸친 매장은 이전 매장, 다음 매장, 앞뒤 매장을 겨냥하는 모든 지원 건물이 겨냥합니다. 이 칸에 걸친 그런 지원 건물은 모든 매장을 겨냥합니다."
+   "text": "이 칸에 걸친 매장은 모든 [겨냥] 건물이 겨냥합니다. 이 칸에 걸친 [겨냥] 건물은 모든 매장을 겨냥합니다."
   },
   {
    "id": "station_front",
@@ -3121,7 +3146,7 @@
    "effect": {
     "extra": 1
    },
-   "text": "이 칸에 걸친 건물은 한 번 더 일합니다."
+   "text": "이 칸에 걸친 매장과 [지날 때] 건물은 한 번 더 일합니다."
   },
   {
    "id": "back_door",
@@ -3157,7 +3182,7 @@
    "effect": {
     "widen": 1
    },
-   "text": "이 칸에 걸친 지원 건물은 매장 하나를 더 겨냥합니다."
+   "text": "이 칸에 걸친 [겨냥] 건물은 매장 하나를 더 겨냥합니다."
   }
  ],
  "guests": [
@@ -3320,7 +3345,7 @@
    "effect": {
     "widen": 1
    },
-   "text": "이전 매장, 다음 매장, 앞뒤 매장을 겨냥하는 모든 지원 건물이 매장 하나를 더 겨냥합니다."
+   "text": "모든 [겨냥] 건물이 매장 하나를 더 겨냥합니다."
   },
   {
    "id": "green_belt",

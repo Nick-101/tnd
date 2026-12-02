@@ -1,6 +1,6 @@
-// 욜로드워프 데모 5.0 계산 엔진. docs/demo5/reference_engine5.mjs를 그대로 옮기고 두 가지를 더했다.
+// 욜로드워프 데모 5.1 계산 엔진. docs/demo5/reference_engine5.mjs를 그대로 옮기고 두 가지를 더했다.
 //   1) runDwarf가 화면이 재생할 기록(events)을 남긴다   2) 상태에 uid(건물마다의 표)가 있으면 건물을 따라 옮긴다
-// 셈은 참고 엔진과 같다(검증 사례 1,030개와 무작위 보드로 맞춘다). DOM도 난수도 쓰지 않는다. 숫자는 모두 데이터 파일에서 읽는다.
+// 셈은 참고 엔진과 같다(검증 사례 1,152개와 무작위 보드로 맞춘다). DOM도 난수도 쓰지 않는다. 숫자는 모두 데이터 파일에서 읽는다.
 //
 // 상태(st): {
 //   board: 0번 칸(입구)부터의 건물 id. 빈 칸은 null. 큰 건물은 첫 칸에 id, 나머지 칸에 '#'(몸통),
@@ -30,9 +30,12 @@ export const footprint = (ix, st, id) => {
 // 등급: 매장은 등급, 지원 건물은 크기. 설비 자리는 등급만큼이다(간판 규제 완화가 있으면 +1)
 export const gradeOf = (ix, id) => (ix.shops.has(id) ? ix.shops.get(id).tier : ix.supports.has(id) ? ix.supports.get(id).size : 0);
 export const fitCapAt = (ix, st, j) => gradeOf(ix, st.board[j]) + (hasPerk(st, 'sign_dereg') ? ix.perks.get('sign_dereg').effect.fittingSlots : 0);
-const clone = st => ({ ...st, board: [...st.board], grow: [...st.grow], fit: st.fit.map(f => [...f]), tiles: [...st.tiles], perks: [...st.perks], back: [...(st.back || [])], ...(st.uid ? { uid: [...st.uid] } : {}) });
+// 보통 값: 첫 구매 할인이 아닌 값. 합친 매장은 등급만큼의 매장 카드 값이다
+export const stdPaid = (ix, id) => (ix.shops.has(id) ? ix.shops.get(id).tier * ix.c.cardShop.prices.shop : ix.supports.has(id) ? ix.c.cardShop.prices['support' + ix.supports.get(id).size] : 0);
+const paidOf = (ix, st) => (st.paid ? [...st.paid] : st.board.map(b => (b && b !== BODY ? stdPaid(ix, b) : 0)));
+const clone = (st, ix) => ({ ...st, board: [...st.board], grow: [...st.grow], fit: st.fit.map(f => [...f]), tiles: [...st.tiles], perks: [...st.perks], back: [...(st.back || [])], ...(st.uid ? { uid: [...st.uid] } : {}), ...(ix ? { paid: paidOf(ix, st) } : st.paid ? { paid: [...st.paid] } : {}) });
 export function emptyState(ix, n = ix.c.tilesStart) {
-  return { board: Array(n).fill(null), grow: Array(n).fill(0), fit: Array.from({ length: n }, () => []), tiles: Array(n).fill(null), kept: 0, coupons: ix.c.startCoupons, perks: [], wreckerUsed: false, back: [] };
+  return { board: Array(n).fill(null), grow: Array(n).fill(0), fit: Array.from({ length: n }, () => []), paid: Array(n).fill(0), tiles: Array(n).fill(null), kept: 0, coupons: ix.c.startCoupons, perks: [], wreckerUsed: false, back: [] };
 }
 // 보드에 그 일을 하는 지원 건물이 있으면 그 건물(데이터)을 돌려준다
 const onBoard = (ix, st, type) => { for (const b of st.board) if (b && b !== BODY && ix.supports.has(b) && ix.supports.get(b).effect.type === type) return ix.supports.get(b); return null; };
@@ -88,7 +91,7 @@ export function read(ix, st) {
   const keep = new Set(); for (const j of shopTiles) if (shopAt[j].keep) keep.add(shopAt[j].keep);
 
   // 지원 건물이 매장에 거는 것. 드워프와 상관없이 정해지는 것만 여기서 셈한다.
-  const mods = board.map(() => ({ num: 1, den: 1, giveMult: 1, vip: false, booth: null, night: 0, repeat: false, readAll: false, hall: 0, nl: [], noPay: false, duty: false }));
+  const mods = board.map(() => ({ num: 1, den: 1, giveMult: 1, vip: false, booth: null, night: 0, repeat: false, readAll: false, hall: 0, hallNl: false, nl: [], noPay: false, duty: false }));
   const mul = (i, j, n, d = 1) => { if (hasFit(i, 'night_light')) mods[j].nl.push([n, d]); else { mods[j].num *= n; mods[j].den *= d; } };   // 야간 조명을 단 지원 건물의 곱은 따로 모아 추가 바퀴에서 두 배로 친다
   const empties = board.filter(b => b === null).length, archHit = new Set();
   for (let i = 0; i < N; i++) {
@@ -104,9 +107,9 @@ export function read(ix, st) {
       for (const j of hit) mul(i, j, e.mult);
     }
     else if (e.type === 'plaza') for (const j of shopTiles) mul(i, j, e.den + e.num * empties, e.den);
-    else if (e.type === 'booth') for (const j of near(i, e.target)) mods[j].booth = { every: e.every, mult: e.mult };
-    else if (e.type === 'hall') { if (top !== null) mods[top].hall = e.mult; }
-    else if (e.type === 'night') for (const j of near(i, e.target)) mods[j].night = e.mult;
+    else if (e.type === 'booth') for (const j of near(i, e.target)) mods[j].booth = { every: e.every, mult: e.mult, nl: hasFit(i, 'night_light') };
+    else if (e.type === 'hall') { if (top !== null) { mods[top].hall = e.mult; mods[top].hallNl = hasFit(i, 'night_light'); } }
+    else if (e.type === 'night') for (const j of near(i, e.target)) mods[j].night = e.mult * (hasFit(i, 'night_light') ? fx('night_light').extraLapMult : 1);   // 야간 개장은 추가 바퀴에만 열어서 야간 조명을 달면 늘 두 배다
     else if (e.type === 'vault') for (const j of near(i, e.target)) mul(i, j, e.den + e.num * st.coupons, e.den);
     else if (e.type === 'showroom') for (const j of near(i, e.target)) mul(i, j, e.den + e.num * fit[j].length, e.den);
     else if (e.type === 'terminus') for (const j of near(i, 'last')) mul(i, j, e.mult);
@@ -186,12 +189,13 @@ export function runDwarf(ix, st, dwarf, opt = {}) {
     if (lk && hasFit(j, 'regulars_book')) part('regulars_book', fx('regulars_book').likedMult);
     if (hasFit(j, 'famous')) part('famous', fx('famous').mult);
     if (hasFit(j, 'open_run') && FOUR.every(k => amount(k) === 0)) part('open_run', fx('open_run').emptyMult);
-    if (m.booth && !wasSkip && useCount[j] % m.booth.every === 0) part('booth', m.booth.mult);
-    if (m.hall && j === top) part('hall', m.hall);
+    const nlx = laps >= baseLaps ? fx('night_light').extraLapMult : 1;   // 야간 조명: 추가 바퀴에서 그 건물의 곱이 두 배
+    if (m.booth && !wasSkip && useCount[j] % m.booth.every === 0) part('booth', m.booth.mult * (m.booth.nl ? nlx : 1));
+    if (m.hall && j === top) part('hall', m.hall * (m.hallNl ? nlx : 1));
     if (m.night) part('night', m.night);
     if (shop.bonusAt && amount(shop.bonusAt.stack) >= shop.bonusAt.min) part('bonus', shop.bonusAt.mult);
     if (stamp) part('stamp', stamp);
-    let den = 10 * m.den; for (const [n2, d2] of m.nl) { const x = n2 * (laps >= baseLaps ? fx('night_light').extraLapMult : 1); num *= x; den *= d2; parts.push({ label: 'night_light', x: x / d2 }); }
+    let den = 10 * m.den; for (const [n2, d2] of m.nl) { const x = n2 * nlx; num *= x; den *= d2; parts.push({ label: 'night_light', x: x / d2 }); }
     const fee = shop.fee * (hasFit(j, 'gold_sign') ? fx('gold_sign').feeMult : 1);
     const pay = m.noPay ? 0 : Math.floor((fee + add) * num / den);
     if (ev) Object.assign(ev, { fee, terms, doubled, add, base10: 10 + grow[j], x: num / den, parts, noPay: m.noPay, raw: m.noPay ? 0 : (fee + add) * num / den, pay, useNo: useCount[j] });
@@ -235,7 +239,7 @@ export function runDwarf(ix, st, dwarf, opt = {}) {
     const note = (what, on) => { if (log) log.push({ type: 'note', what, on, lap: laps + 1, step, tile: i }); };
     if (e.type === 'guide') { if (!guide && dwarf.dislike != null) note('guide', true); guide = true; return; }
     if (e.type === 'festival') { if (fest === 1) note('festival', true); fest = e.mult; return; }
-    if (e.type === 'stamp') { if (kindsUsed.size >= e.kinds) { if (!stamp) note('stamp', true); stamp = e.mult; } else note('stamp', false); return; }
+    if (e.type === 'stamp') { if (kindsUsed.size >= e.kinds) { if (!stamp) note('stamp', true); stamp = e.mult * (hasFit(i, 'night_light') && laps >= baseLaps ? fx('night_light').extraLapMult : 1); } else note('stamp', false); return; }
     for (let f = 0; f < fires(i); f++) {
       if (e.type === 'branch') {   // 2호점, 대관람차: 가장 큰 매장을 이 건물에서 이용한다. 매출과 스택만 바뀐다
         if (top !== null) for (let t = 0; t < e.times; t++) {
@@ -288,16 +292,21 @@ export function runDwarf(ix, st, dwarf, opt = {}) {
     bestPay, events: log, baseLaps, info };
 }
 
+// 귀빈의 날: 귀빈이 오는 웨이브에는 귀빈의 버릇이 그 웨이브의 모든 드워프에게 걸린다. 드워프를 고를 때의 어림도 이 드워프로 한다.
+export function dayDwarf(ix, guestId, dwarf) {
+  if (!guestId || !ix.sw.guestDay) return dwarf; const g = ix.guests.get(guestId);
+  return { ...dwarf, quirk: g.quirk, ...(g.baseLaps ? { baseLaps: g.baseLaps } : {}) };
+}
 // 웨이브 하나: 보낸 순서대로 드워프를 돌리고, 귀빈이 있으면 마지막에 돌린다. 키운 배율은 다음 드워프에게 이어진다.
 // earned: 이 웨이브에 드워프가 돌면서 낸 상품권(한도를 친 뒤). 웨이브의 끝(endWave)에 받는다
 export function runWave(ix, st, dwarves, guestId = null) {
-  let cur = clone(st); const salesByTile = st.board.map(() => 0); const perDwarf = []; const raw = { tip: 0, duty: 0, jars: {} };
+  let cur = clone(st, ix); const salesByTile = st.board.map(() => 0); const perDwarf = []; const raw = { tip: 0, duty: 0, jars: {} };
   const one = d => {
     const r = runDwarf(ix, cur, d, { events: false }); cur.grow = r.grow; r.salesByTile.forEach((v, i) => { salesByTile[i] += v; });
     raw.tip += r.coupons.tip; raw.duty += r.coupons.duty; for (const [k, x] of Object.entries(r.coupons.jars)) raw.jars[k] = (raw.jars[k] || 0) + x;
     return { sales: r.sales, laps: r.laps, extraLaps: r.extraLaps, uses: r.uses, satLeft: r.satLeft, top: r.top };
   };
-  for (const d of dwarves) perDwarf.push(one(d));
+  for (const d of dwarves) perDwarf.push(one(dayDwarf(ix, guestId, d)));
   const guest = guestId ? one({ ...ix.guests.get(guestId), guest: true }) : null;
   return { perDwarf, guest, waveSales: perDwarf.reduce((a, r) => a + r.sales, 0) + (guest ? guest.sales : 0), salesByTile, growAfter: cur.grow, kindsByTile: read(ix, st).kindsAt, earned: capEarned(ix, st, raw) };
 }
@@ -310,14 +319,14 @@ export function capEarned(ix, st, raw) {
 
 // ── 보드에 손대는 일 ─────────────────────────────────────────────────────────────
 // 보드를 건물과 빈 칸의 줄로 본다
-const entities = st => { const L = []; for (let i = 0; i < st.board.length; i++) { const id = st.board[i]; if (id === BODY) continue; L.push({ id, grow: st.grow[i], fit: st.fit[i], size: id === null ? 1 : sizeAt(st, i), at: i, uid: st.uid ? st.uid[i] : 0 }); } return L; };
+const entities = st => { const L = []; for (let i = 0; i < st.board.length; i++) { const id = st.board[i]; if (id === BODY) continue; L.push({ id, grow: st.grow[i], fit: st.fit[i], paid: st.paid[i], size: id === null ? 1 : sizeAt(st, i), at: i, uid: st.uid ? st.uid[i] : 0 }); } return L; };
 function layout(st, L) {
   let i = 0;
-  for (const e of L) { st.board[i] = e.id; st.grow[i] = e.id ? e.grow : 0; st.fit[i] = e.id ? e.fit : []; if (st.uid) st.uid[i] = e.id ? e.uid || 0 : 0; for (let k = 1; k < e.size; k++) { st.board[i + k] = BODY; st.grow[i + k] = 0; st.fit[i + k] = []; if (st.uid) st.uid[i + k] = 0; } i += e.size; }
+  for (const e of L) { st.board[i] = e.id; st.grow[i] = e.id ? e.grow : 0; st.fit[i] = e.id ? e.fit : []; st.paid[i] = e.id ? e.paid : 0; if (st.uid) st.uid[i] = e.id ? e.uid || 0 : 0; for (let k = 1; k < e.size; k++) { st.board[i + k] = BODY; st.grow[i + k] = 0; st.fit[i + k] = []; st.paid[i + k] = 0; if (st.uid) st.uid[i + k] = 0; } i += e.size; }
   if (i !== st.board.length) throw new Error('칸 수가 맞지 않는다');
 }
 // 건물을 들어 올린다. 그 건물의 칸은 빈 칸이 된다
-const lift = (st, i) => { const z = sizeAt(st, i), b = { id: st.board[i], grow: st.grow[i], fit: st.fit[i], uid: st.uid ? st.uid[i] : 0 }; for (let k = 0; k < z; k++) { st.board[i + k] = null; st.grow[i + k] = 0; st.fit[i + k] = []; if (st.uid) st.uid[i + k] = 0; } return b; };
+const lift = (st, i) => { const z = sizeAt(st, i), b = { id: st.board[i], grow: st.grow[i], fit: st.fit[i], paid: st.paid[i], uid: st.uid ? st.uid[i] : 0 }; for (let k = 0; k < z; k++) { st.board[i + k] = null; st.grow[i + k] = 0; st.fit[i + k] = []; st.paid[i + k] = 0; if (st.uid) st.uid[i + k] = 0; } return b; };
 // 건물 b를 틈 gap에 놓는다. 틈 gap은 (gap − 1)번 칸과 gap번 칸의 사이다(0은 입구 앞, 칸 수는 맨 뒤).
 // 건물의 크기만큼 빈 칸을 쓴다. 밀리는 건물이 적은 빈 칸부터 쓰고, 같으면 뒤쪽(칸 번호가 큰 쪽)의 것, 그것도 같으면 틈에 가까운 것부터 쓴다.
 // 그 사이의 건물은 순서를 지킨 채 밀린다. 입구를 넘어서는 밀리지 않는다. 안 되면 까닭을 돌려준다.
@@ -331,8 +340,14 @@ function place(ix, st, b, gap) {
   const used = new Set(cands.slice(0, size).map(x => x.e));
   const L = entities(st).filter(en => !(en.id === null && used.has(en.at)));
   let k = L.findIndex(en => en.at >= gap); if (k < 0) k = L.length;
-  L.splice(k, 0, { id: b.id, grow: b.grow, fit: b.fit, size, uid: b.uid || 0 });
+  L.splice(k, 0, { id: b.id, grow: b.grow, fit: b.fit, paid: b.paid, size, uid: b.uid || 0 });
   layout(st, L); return null;
+}
+// 되파는 값: 그 건물에 낸 값의 절반(내림). 철거 업체가 있고 이번 정비에 아직 일하지 않았으면 낸 값 모두(철거 업체 자신은 절반)
+export function sellValue(ix, st, i) {
+  const paid = st.paid ? st.paid[i] : stdPaid(ix, st.board[i]); if (!ix.sw.resale) return 0;
+  const wr = onBoard(ix, st, 'wrecker'); if (wr && !st.wreckerUsed && st.board[i] !== wr.id) return paid;
+  return Math.floor(paid * ix.c.resale.num / ix.c.resale.den);
 }
 // 건물이 철거될 때 일어나는 일(플레이어의 철거, 바꿔 짓기, 대기업 사옥). st를 바꾼다. 건물을 치우기 전에 부른다.
 function demolishHooks(ix, st, i) {
@@ -340,8 +355,6 @@ function demolishHooks(ix, st, i) {
   if (shop) { for (let k = 0; k < sizeAt(st, i); k++) if (st.tiles[i + k] === 'old_site') st.kept += st.grow[i]; }   // 터줏자리
   const rc = onBoard(ix, st, 'recycle');   // 재활용 센터: 철거할 때마다 다른 모든 매장의 배율이 자란다. 재활용 센터 자신의 철거는 세지 않는다
   if (rc && id !== rc.id) for (let k = 0; k < st.board.length; k++) if (k !== i && ix.shops.has(st.board[k])) st.grow[k] += rc.effect.amount * growMult(ix, st.fit[k]);
-  const wr = onBoard(ix, st, 'wrecker');   // 철거 업체
-  if (shop && wr && !st.wreckerUsed) { st.coupons += wr.effect.coupons; st.wreckerUsed = true; }
 }
 // 설비를 그 건물에 달 수 있는가. 못 달면 까닭을 돌려준다(자리는 따로 본다)
 function cannotAttach(ix, st, tile, fitting) {
@@ -365,10 +378,10 @@ function cannotAttach(ix, st, tile, fitting) {
 // transfer: { to, fittings: [설비 id] } (이전 등록소: 철거하는 건물의 설비를 to번 칸의 건물에 옮긴다)
 // tile, from, a, b, to는 건물의 첫 칸(이나 빈 칸)의 번호다.
 export function apply(ix, st0, op) {
-  const st = clone(st0), N = st.board.length; const isShop = id => ix.shops.has(id), isSup = id => ix.supports.has(id);
+  const st = clone(st0, ix), N = st.board.length; const isShop = id => ix.shops.has(id), isSup = id => ix.supports.has(id);
   const bad = why => ({ illegal: why });
   const headAt = i => Number.isInteger(i) && i >= 0 && i < N && st.board[i] !== null && st.board[i] !== BODY;
-  const fresh = id => ({ id, grow: 0, fit: [], uid: st.uid ? st.nextUid++ : 0 });
+  const fresh = (id, paid) => ({ id, grow: 0, fit: [], paid: paid !== undefined ? paid : stdPaid(ix, id), uid: st.uid ? st.nextUid++ : 0 });
   const dupSupport = id => isSup(id) && st.board.includes(id);
   const cardOk = id => (isShop(id) ? (ix.shops.get(id).tier === 1 ? null : '윗등급 매장은 지을 수 없다') : isSup(id) ? (dupSupport(id) ? '같은 지원 건물은 한 채' : null) : '없는 건물');
   const demolish = (i, transfer) => {
@@ -381,11 +394,13 @@ export function apply(ix, st0, op) {
         if (st.fit[to].length >= fitCapAt(ix, st, to)) return '설비 자리가 없다'; st.fit[to].push(f);
       }
     }
+    // 되팔기: 플레이어가 허는 것(철거, 바꿔 짓기)은 되파는 것이다. 낸 값의 절반을 돌려받는다. 철거 업체는 정비마다 처음 되파는 건물에 일한다
+    if (ix.sw.resale) { const wr = onBoard(ix, st, 'wrecker'), full = wr && !st.wreckerUsed && st.board[i] !== wr.id; st.coupons += sellValue(ix, st, i); if (full) st.wreckerUsed = true; }
     demolishHooks(ix, st, i); lift(st, i); return null;
   };
   let why = null;
   if (op.type === 'build') {
-    why = cardOk(op.id) || place(ix, st, fresh(op.id), op.gap);
+    why = cardOk(op.id) || place(ix, st, fresh(op.id, op.paid), op.gap);
   } else if (op.type === 'move') {
     if (!headAt(op.from)) return bad('건물이 없다'); why = place(ix, st, lift(st, op.from), op.gap);
   } else if (op.type === 'swap') {
@@ -394,7 +409,7 @@ export function apply(ix, st0, op) {
   } else if (op.type === 'replace') {
     if (!headAt(op.tile)) return bad('건물이 없다'); if (st.board[op.tile] === op.id) return bad('같은 건물이다');
     if (!isShop(op.id) && !isSup(op.id)) return bad('없는 건물');
-    why = demolish(op.tile, op.transfer) || cardOk(op.id) || place(ix, st, fresh(op.id), op.tile);
+    why = demolish(op.tile, op.transfer) || cardOk(op.id) || place(ix, st, fresh(op.id, op.paid), op.tile);
   } else if (op.type === 'demolish') {
     why = demolish(op.tile, op.transfer);
   } else if (op.type === 'merge') {   // 같은 업종의 1등급 매장을 합친다. 등급이 하나 오르고 칸을 하나 더 차지한다
@@ -404,7 +419,7 @@ export function apply(ix, st0, op) {
     const matId = fromBoard ? st.board[op.from] : op.id; if (!isShop(matId)) return bad('재료가 매장이 아니다');
     const nid = nextTier(ix, st.board[head], matId); if (!nid) return bad('합칠 수 없다');
     const m = fromBoard ? lift(st, op.from) : null, h = lift(st, head);
-    if (m) { h.grow += m.grow; for (const f of m.fit) { if (h.fit.includes(f)) st.back.push(f); else h.fit.push(f); } }   // 키운 배율은 더하고 설비는 모두 갖는다. 겹치는 설비는 패로 돌아온다
+    if (m) { h.grow += m.grow; h.paid += m.paid; for (const f of m.fit) { if (h.fit.includes(f)) st.back.push(f); else h.fit.push(f); } } else h.paid += op.paid !== undefined ? op.paid : stdPaid(ix, matId);   // 키운 배율은 더하고 설비는 모두 갖는다. 겹치는 설비는 패로 돌아온다
     h.id = nid; const cap = gradeOf(ix, nid) + (hasPerk(st, 'sign_dereg') ? ix.perks.get('sign_dereg').effect.fittingSlots : 0);
     while (h.fit.length > cap) st.back.push(h.fit.pop());   // 자리를 넘는 설비도 패로 돌아온다(나중에 단 것부터)
     why = place(ix, st, h, head);
@@ -417,7 +432,7 @@ export function apply(ix, st0, op) {
     const special = op.special === 'empty_lot' ? null : (op.special || null);
     if (!Number.isInteger(op.pos) || op.pos < 1 || op.pos > N) return bad('끼워 넣을 수 없는 자리'); if (op.pos < N && st.board[op.pos] === BODY) return bad('건물이 걸친 칸 사이');
     if (special && (!ix.tiles.has(special) || !ix.tiles.get(special).special || st.tiles.includes(special))) return bad('같은 특수 칸은 한 판에 한 번');
-    st.board.splice(op.pos, 0, null); st.grow.splice(op.pos, 0, 0); st.fit.splice(op.pos, 0, []); st.tiles.splice(op.pos, 0, special); if (st.uid) st.uid.splice(op.pos, 0, 0);
+    st.board.splice(op.pos, 0, null); st.grow.splice(op.pos, 0, 0); st.fit.splice(op.pos, 0, []); st.paid.splice(op.pos, 0, 0); st.tiles.splice(op.pos, 0, special); if (st.uid) st.uid.splice(op.pos, 0, 0);
   } else return bad('모르는 일');
   if (why) return bad(why);
   takeKept(ix, st);
@@ -440,7 +455,7 @@ export function nextTier(ix, id, matId) {
 // 웨이브가 끝났을 때(판정을 통과한 뒤) 일어나는 일: 대기업 사옥 → 증권 거래소 → 복권 판매점 → 드워프가 돌면서 낸 상품권.
 // earned: runWave가 돌려준 earned
 export function endWave(ix, st0, earned = { tip: 0, duty: 0, jar: 0 }) {
-  const st = clone(st0), N = st.board.length, events = []; const isShopT = i => !!st.board[i] && ix.shops.has(st.board[i]);
+  const st = clone(st0, ix), N = st.board.length, events = []; const isShopT = i => !!st.board[i] && ix.shops.has(st.board[i]);
   const hq = st.board.findIndex(b => b && ix.supports.has(b) && ix.supports.get(b).effect.type === 'merger');
   if (hq >= 0) {   // 대기업 사옥: 이전 매장이 1등급 매장이면 철거하고, 다음 매장의 배율을 올린다. 이전 매장과 다음 매장이 같은 매장이면 일하지 않는다
     let a = -1, b = -1; for (let k = 1; k < N && a < 0; k++) if (isShopT(mod(hq - k, N))) a = mod(hq - k, N); for (let k = 1; k < N && b < 0; k++) if (isShopT(mod(hq + k, N))) b = mod(hq + k, N);
@@ -478,7 +493,7 @@ export function exchange(ix, st, waveNo, revenue, tierId = null) {
 // 특혜를 받는다. 새 상태와 받은 카드(그린벨트 해제의 빈 부지)를 돌려준다.
 export function grantPerk(ix, st0, id) {
   if (!ix.perks.has(id) || st0.perks.includes(id)) return { illegal: '받을 수 없는 특혜' };
-  const st = clone(st0); st.perks.push(id); const cards = [];
+  const st = clone(st0, ix); st.perks.push(id); const cards = [];
   if (id === 'far_bonus') for (let j = 0; j < st.board.length; j++) {   // 용적률 상향: 2등급 이상인 매장이 한 칸씩 덜 차지한다. 뒤쪽 끝의 칸이 빈다
     if (!ix.shops.has(st.board[j])) continue; const want = footprint(ix, st, st.board[j]); for (let z = sizeAt(st, j); z > want; z--) st.board[j + z - 1] = null;
   }
@@ -490,11 +505,11 @@ export function grantPerk(ix, st0, id) {
 export function interest(ix, st) { const bank = onBoard(ix, st, 'bank'), c = ix.c.interest; return Math.min(c.cap * (bank ? bank.effect.capMult : 1), Math.floor(st.coupons / c.per)); }
 // 정비를 시작할 때: 철거 업체가 다시 일할 수 있게 되고, 둘째 웨이브의 정비부터 이자를 받는다.
 export function startPrep(ix, st0, waveNo = 1) {
-  const st = clone(st0); st.wreckerUsed = false;
+  const st = clone(st0, ix); st.wreckerUsed = false;
   if (waveNo >= ix.c.interest.fromWave) st.coupons += interest(ix, st);
   return st;
 }
-// 카드의 값. card: { t: 'shop' | 'support' | 'fitting' | 'tile' | 'lot', id }. first: 첫 정비인가(첫 구매 할인)
+// 카드의 값. card: { t: 'shop' | 'support' | 'fitpack'(설비 꾸러미) | 'tile' | 'lot', id }. first: 첫 정비인가(첫 구매 할인)
 export function cardPrice(ix, card, first = false) {
   const key = card.t === 'support' ? 'support' + ix.supports.get(card.id).size : card.t === 'lot' ? 'tile' : card.t;
   return (first ? ix.c.cardShop.firstPrices : ix.c.cardShop.prices)[key];
@@ -504,8 +519,8 @@ export const rerollPrice = (ix, n) => ix.c.reroll.base + ix.c.reroll.step * n;
 // 이 웨이브에 드워프를 보내는 횟수, 한 번에 보여 주는 드워프의 수
 export const sends = (ix, st) => ix.c.sendsPerWave + (hasPerk(st, 'bus_route') ? ix.perks.get('bus_route').effect.extraSend : 0);
 export const offerSize = (ix, st) => (hasPerk(st, 'tourism') ? ix.perks.get('tourism').effect.offerSize : ix.c.offerSize);
-// 귀빈의 보상으로 나오는 특수 칸 후보의 수
-export function guestReward(ix, waveNo, extraLaps) { return ix.c.guests.rewardWaves.includes(waveNo) ? Math.min(ix.c.guests.rewardMax, Math.max(0, extraLaps)) : 0; }
+// 귀빈의 보상으로 나오는 특수 칸 후보의 수. 판정을 통과하면 하나는 늘 나오고, 귀빈의 추가 바퀴마다 하나 더(rewardMax까지)
+export function guestReward(ix, waveNo, extraLaps) { return ix.c.guests.rewardWaves.includes(waveNo) ? Math.min(ix.c.guests.rewardMax, ix.c.guests.rewardBase + Math.max(0, extraLaps)) : 0; }
 
 export function runCase(ix0, cs) {
   const ix = cs.switches ? index(ix0.data, cs.switches) : ix0;

@@ -16,7 +16,7 @@ if (/^export \{|^export default/m.test(engineSrc)) throw new Error('engine.js: �
 const engine = `// ── js/engine.js\nconst E = (() => {\n${strip(engineSrc)}\nreturn { ${names.join(', ')} };\n})();`;
 const js = [engine, ...['js/rng.js', 'js/game.js', 'js/ui.js'].map(f => `// ── ${f}\n${strip(read(f))}`)].join('\n');
 
-const html = `<title>욜로드워프 데모 5.0</title>
+const html = `<title>욜로드워프 데모 5.1</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 ${read('css/style.css')}

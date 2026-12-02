@@ -1,9 +1,10 @@
-// 욜로드워프 데모 5.0: 한 판을 처음부터 끝까지 굴리는 봇. 난수, 덱, 상점의 카드 뽑기, 사는 손, 놓는 손이 여기에 있다.
+// 욜로드워프 데모 5.1: 한 판을 처음부터 끝까지 굴리는 봇. 난수, 덱, 상점의 카드 뽑기, 사는 손, 놓는 손이 여기에 있다.
 // 쓰는 법: node yolodwarf5_bot.mjs <판 수> [씨앗] [스위치 JSON] [옵션 JSON]
 //   옵션: { "eliminate": true(최소 환전액에 못 미치면 끝낸다) | false(끝까지 돌려 매출만 본다), "donate": "max" | "none" | "low", "buyer": "smart" | "random", "couponWorth": 0.1 }
 // 봇은 구조만 잰다. 사람은 봇보다 잘한다. 숫자는 비로만 읽는다.
 // 봇이 못 하는 것: 웨이브 끝에 일하는 건물(대기업 사옥, 증권 거래소)과 철거를 읽는 건물의 값을 보지 못한다. 미리 짜야 값이 나오는 건물을 버린다.
 //   갈래를 미리 고르지 않는다. 다시 뽑기를 첫 정비에 쓰지 않는다. 수의 계약(카드 남기기)과 이전 등록소(설비 옮기기)를 쓰지 않는다.
+//   비싼 카드를 보고 상품권을 모으지 않는다. 되팔기는 살 수 없는 카드를 사려고 할 때만 쓴다. 귀빈의 날은 그 정비에만 대비한다(판을 시작할 때 보이는 귀빈을 미리 보고 짜지 않는다).
 import { readFileSync } from 'node:fs';
 import * as E from './reference_engine5.mjs';
 
@@ -21,27 +22,23 @@ export function makeDeck(ix, r) {
   return { deck };
 }
 
-// 상점: 카드 다섯 장. 자리에 갈래를 맡기지 않고 장마다 갈래를 몫으로 뽑는다. 몫은 상점의 단계에 따라 바뀐다 (규칙 3.1)
-// 카드: { t: 'shop' | 'support' | 'fitting' | 'tile'(특수 칸) | 'lot'(빈 부지), id }
-export function genShop(ix, st, r, level, hand = [], first = false) {
-  const cfg = ix.c.cardShop, w = first ? cfg.firstWeights : cfg.weights[String(level)];
+// 상점: 카드 다섯 장. 자리에 갈래를 맡기지 않고 장마다 갈래를 확률로 뽑는다. 확률은 판 내내 같고 첫 정비만 다르다 (규칙 3.1)
+// 카드: { t: 'shop' | 'support' | 'fitpack'(설비 꾸러미) | 'tile'(특수 칸) | 'lot'(빈 부지), id }. 꾸러미에서 고른 설비는 { t: 'fitting', id }
+export function genShop(ix, st, r, hand = [], first = false) {
+  const cfg = ix.c.cardShop, w = first ? cfg.firstOdds : cfg.odds;
   const usedSup = new Set([...st.board.filter(b => b && ix.supports.has(b)), ...hand.filter(cd => cd.t === 'support').map(cd => cd.id)]);
   const usedTile = new Set([...st.tiles.filter(Boolean), ...hand.filter(cd => cd.t === 'tile').map(cd => cd.id)]);
-  const base = ix.data.shops.filter(s => s.tier === 1), fits = ix.data.fittings.map(f => f.id);
-  const built = () => st.board.filter(b => b && ix.shops.has(b));
+  const base = ix.data.shops.filter(s => s.tier === 1);
   const draw = kind => {
-    if (kind === 'shop') {   // 매장: builtShare의 몫으로 보드에 지은 매장 가운데 하나를 고르게 뽑아 그 업종의 1등급 매장 둘 가운데 하나를 낸다. 아니면 16곳에서 고르게
-      const ok = built(); if (ok.length && r() < cfg.builtShare) { const k = ix.shops.get(pick(r, ok)).kindKey; return { t: 'shop', id: pick(r, base.filter(x => x.kindKey === k)).id, built: true }; }
-      return { t: 'shop', id: pick(r, base).id };
-    }
-    if (kind === 'fitting') return { t: 'fitting', id: pick(r, fits) };
-    if (kind.startsWith('support')) {   // 지원 건물: 그 크기에서, 보드와 패와 이 상점에 없는 것 가운데 고르게. 남은 것이 없으면 설비가 된다
+    if (kind === 'shop') return { t: 'shop', id: pick(r, base).id };   // 매장: 1등급 16곳에서 고르게. 지은 매장이 더 잘 뜨는 보정은 없다
+    if (kind === 'fitpack') return { t: 'fitpack', id: 'fitpack' };
+    if (kind.startsWith('support')) {   // 지원 건물: 그 크기에서, 보드와 패와 이 상점에 없는 것 가운데 고르게. 남은 것이 없으면 설비 꾸러미가 된다
       const size = +kind.slice(-1); const left = ix.data.supports.filter(s => s.size === size && !usedSup.has(s.id)).map(s => s.id);
-      if (!left.length) return draw('fitting'); const id = pick(r, left); usedSup.add(id); return { t: 'support', id };
+      if (!left.length) return draw('fitpack'); const id = pick(r, left); usedSup.add(id); return { t: 'support', id };
     }
-    if (kind === 'tile') {   // 칸: 상점 2단계부터 specialShare의 몫으로 특수 칸(보드와 패와 이 상점에 없는 것). 아니면 빈 부지
+    if (kind === 'tile') {   // 칸: specialShare의 확률로 특수 칸(보드와 패와 이 상점에 없는 것). 아니면 빈 부지
       const left = ix.data.tiles.filter(t => t.special && !usedTile.has(t.id)).map(t => t.id);
-      if (left.length && level >= cfg.specialFromLevel && !first && r() < cfg.specialShare) { const id = pick(r, left); usedTile.add(id); return { t: 'tile', id }; }
+      if (left.length && r() < cfg.specialShare) { const id = pick(r, left); usedTile.add(id); return { t: 'tile', id }; }
       return { t: 'lot', id: 'empty_lot' };
     }
     throw new Error(kind);
@@ -49,8 +46,10 @@ export function genShop(ix, st, r, level, hand = [], first = false) {
   const kinds = Object.keys(w); const picks = []; for (let k = 0; k < cfg.slots; k++) picks.push(pickW(r, kinds, kinds.map(x => w[x])));
   return picks.map(kind => ({ card: draw(kind), sold: false }));
 }
+// 설비 꾸러미를 연다: 서로 다른 설비 packSize개
+export const openPack = (ix, r) => shuffle(r, ix.data.fittings.map(f => f.id)).slice(0, ix.c.cardShop.packSize);
 
-// 보드의 값: 덱에서 뽑은 표본 드워프의 평균 매출 × 보내는 횟수 + 다가오는 귀빈의 몫. 상품권을 내는 조각은 한 장을 매출의 worth로 친다
+// 보드의 값: 덱에서 뽑은 표본 드워프의 평균 매출 × 보내는 횟수 + 다가오는 귀빈의 매출. 상품권을 내는 조각은 한 장을 매출의 worth로 친다
 function evalBoard(ix, st, ctx) {
   let v = 0; const raw = { tip: 0, duty: 0, jars: {} };
   for (const d of ctx.sample) { const res = E.runDwarf(ix, st, d); v += res.sales; raw.tip += res.coupons.tip; raw.duty += res.coupons.duty; for (const [k, x] of Object.entries(res.coupons.jars)) raw.jars[k] = (raw.jars[k] || 0) + x; }
@@ -62,7 +61,7 @@ function evalBoard(ix, st, ctx) {
     const cps = e.tip + e.duty + e.jar + (has('lottery') ? ix.supports.get('lottery').effect.coupons : 0) + (has('bank') ? 1 : 0);
     v = (v + 1) * (1 + ctx.worth * cps);
   }
-  if (ctx.guest && ctx.guestW > 0) v += E.runDwarf(ix, st, { ...ix.guests.get(ctx.guest), guest: true }).sales * ctx.guestW;
+  if (ctx.guest && ctx.guestW > 0) v += E.runDwarf(ix, st, { ...ix.guests.get(ctx.guest), guest: true }).sales * ctx.guestW;   // 다가오는 귀빈의 매출
   return v;
 }
 const heads = st => st.board.map((b, i) => (b && b !== E.BODY ? i : -1)).filter(i => i >= 0);
@@ -100,9 +99,9 @@ function placeCard(ix, st, card, ctx, mode = 'smart') {
     const big = card.t === 'support' && ix.supports.get(card.id).size > 1;
     for (let i = 0; i < N; i++) {
       if (st.board[i] === E.BODY) continue;
-      if (big || st.board[i] === null) tryOp({ type: 'build', id: card.id, gap: i });   // 큰 지원 건물은 어느 틈에나 놓아 본다
-      else tryOp({ type: 'replace', tile: i, id: card.id });
-      if (card.t === 'shop' && !ctx.noMerge && st.board[i] && ix.shops.has(st.board[i]) && E.nextTier(ix, st.board[i], card.id)) tryOp({ type: 'merge', tile: i, id: card.id });
+      if (big || st.board[i] === null) tryOp({ type: 'build', id: card.id, gap: i, paid: card.paid });   // 큰 지원 건물은 어느 틈에나 놓아 본다
+      else tryOp({ type: 'replace', tile: i, id: card.id, paid: card.paid });
+      if (card.t === 'shop' && !ctx.noMerge && st.board[i] && ix.shops.has(st.board[i]) && E.nextTier(ix, st.board[i], card.id)) tryOp({ type: 'merge', tile: i, id: card.id, paid: card.paid });
     }
   }
   if (!opts.length) return { st, v: base, used: false };
@@ -118,15 +117,16 @@ export function playRun(ix, seed, opt = {}) {
   const guestIds = shuffle(r, ix.data.guests.map(g => g.id)).slice(0, c.guests.waves.length);
   const guestOf = w => { const k = c.guests.waves.indexOf(w); return k >= 0 ? guestIds[k] : null; };
   const nextGuest = w => { const k = c.guests.waves.findIndex(x => x >= w); return k >= 0 ? { id: guestIds[k], in: c.guests.waves[k] - w } : null; };
-  let st = E.emptyState(ix), level = 1, total = 0, alive = true; const log = [];
+  let st = E.emptyState(ix), total = 0, alive = true; const log = [];
   let hand = [];   // 처음에는 패가 없다. 첫 정비는 첫 구매 할인이다
-  const stat = { bought: 0, used: 0, discarded: 0, supSeen: new Set(), supGot: new Set(), donations: [], perks: [], rerolls: 0, interest: 0, back: 0, econ: { lottery: 0, stock: 0, wrecker: 0, tip: 0, duty: 0, jar: 0, exchange: 0 }, events: {} };
+  const stat = { sells: 0, packs: 0, packUsed: 0, fitSeen: 0, cardsSeen: 0, bought: 0, used: 0, discarded: 0, supSeen: new Set(), supGot: new Set(), donations: [], perks: [], rerolls: 0, interest: 0, back: 0, econ: { lottery: 0, stock: 0, wrecker: 0, tip: 0, duty: 0, jar: 0, exchange: 0 }, events: {} };
   const handCap = ix.sw.handCap ?? 0;
 
   for (let w = 1; w <= c.waves && alive; w++) {
     // 정비
     { const c0 = st.coupons; st = E.startPrep(ix, st, w); stat.interest += st.coupons - c0; }
-    const ng = nextGuest(w); const sample = shuffle(r, deck).slice(0, 6);
+    const day = d => E.dayDwarf(ix, guestOf(w), d);   // 귀빈의 날이면 이 웨이브의 드워프는 모두 귀빈의 버릇을 갖는다
+    const ng = nextGuest(w); const sample = shuffle(r, deck).slice(0, 6).map(day);
     const ctx = { sample, guest: ng ? ng.id : null, guestW: ng ? [1, 0.5, 0.25][ng.in] ?? 0 : 0, r, noMerge, worth };
     // 패의 카드를 놓아 본다. 놓지 못한(놓아서 나아지지 않는) 카드는 패에 남는다. 합치면서 돌아온 설비는 패로 온다
     const drain = () => { const b = st.back.map(id => ({ t: 'fitting', id })); if (b.length) { stat.back += b.length; st = { ...st, back: [] }; } return b; };
@@ -134,35 +134,53 @@ export function playRun(ix, seed, opt = {}) {
     const boardBefore = new Set(st.board);
     let held = tryCards(hand); hand = [];
     const first = w === 1;
-    let shop = genShop(ix, st, r, level, held, first);
-    const see = () => { for (const p of shop) if (p.card.t === 'support') stat.supSeen.add(p.card.id); }; see();
+    let shop = genShop(ix, st, r, held, first);
+    const see = () => { for (const p of shop) { if (p.card.t === 'support') stat.supSeen.add(p.card.id); if (p.card.t === 'fitpack') stat.fitSeen++; } stat.cardsSeen += shop.length; }; see();
+    const c0prep = st.coupons; const bigSeen = new Set(); let bigBought = 0;
     let bought = 0, rerolls = 0;
     for (;;) {
       if (first && o.firstMax && bought >= o.firstMax) break;
       const base = evalBoard(ix, st, ctx); let best = null;
       for (const p of shop) {
-        if (p.sold) continue; const price = E.cardPrice(ix, p.card, first); if (st.coupons < price) continue;
+        if (p.sold) continue; const price = E.cardPrice(ix, p.card, first); if (price >= 5) bigSeen.add(p); if (st.coupons < price) continue;
         let gain;
         if (o.buyer === 'random') gain = r();
         else if (p.card.t === 'lot') gain = st.board.includes(null) ? 0.03 : 0.3;
-        else { const res = placeCard(ix, st, p.card, ctx); gain = res.used ? (base > 0 ? res.v / base - 1 : 1) : 0; if (p.card.t === 'tile') gain += 0.1; }
+        else if (p.card.t === 'fitpack') { gain = 0; for (let z = 0; z < 2; z++) { let g = 0; for (const id of openPack(ix, r)) { const res = placeCard(ix, st, { t: 'fitting', id }, ctx); if (res.used && base > 0) g = Math.max(g, res.v / base - 1); } gain += g / 2; } }   // 꾸러미의 값은 두 번 열어 본 어림이다(실제로 열리는 것은 따로 뽑는다)
+        else { const res = placeCard(ix, st, { ...p.card, paid: price }, ctx); gain = res.used ? (base > 0 ? res.v / base - 1 : 1) : 0; if (p.card.t === 'tile') gain += 0.1; }
         if (best === null || gain / price > best.score) best = { p, price, score: gain / price, gain };
       }
       if (!best || (o.buyer !== 'random' && best.gain < 0.08)) {
+        // 살 수 없는 카드가 값을 한다면 건물 하나를 되팔아 산다
+        if (!first && o.buyer !== 'random' && o.sell !== false && base > 0) {
+          let pl = null;
+          for (const p of shop) {
+            if (p.sold || p.card.t === 'fitpack' || p.card.t === 'lot') continue; const price = E.cardPrice(ix, p.card, first); const need = price - st.coupons; if (need <= 0) continue;
+            for (const h of heads(st)) {
+              if (E.sellValue(ix, st, h) < need) continue;
+              const s2 = E.apply(ix, st, { type: 'demolish', tile: h }); if (s2.illegal) continue; const res = placeCard(ix, s2, { ...p.card, paid: price }, ctx); const g = res.used ? res.v / base - 1 : 0;
+              if (g >= (o.sellMin ?? 0.15) && (!pl || g > pl.g)) pl = { p, price, g, st: res.st };
+            }
+          }
+          if (pl) { stat.sells++; st = { ...pl.st, coupons: pl.st.coupons - pl.price }; pl.p.sold = true; bought++; stat.bought++; if (pl.price >= 5) bigBought++; held.push(...drain()); continue; }
+        }
         const rc = E.rerollPrice(ix, rerolls);
         if (!first && o.buyer !== 'random' && rerolls < (o.maxRerolls ?? 3) && st.coupons >= rc + (o.rerollReserve ?? 3)) {
           st = { ...st, coupons: st.coupons - rc }; rerolls++; stat.rerolls++;
-          shop = genShop(ix, st, r, level, held, first); see(); continue;
+          shop = genShop(ix, st, r, held, first); see(); continue;
         }
         break;
       }
-      st = { ...st, coupons: st.coupons - best.price }; best.p.sold = true; bought++; stat.bought++;
-      held.push(...tryCards([best.p.card]));
+      st = { ...st, coupons: st.coupons - best.price }; best.p.sold = true; bought++; stat.bought++; if (best.price >= 5) bigBought++;
+      if (best.p.card.t === 'fitpack') {   // 꾸러미: 설비 셋을 보고 하나를 고른다. 나머지는 사라진다. 달 곳이 없으면 고르지 않는다
+        stat.packs++; let bb = null; for (const id of openPack(ix, r)) { const res = placeCard(ix, st, { t: 'fitting', id }, ctx, o.buyer === 'random' ? 'random' : 'smart'); if (res.used && (!bb || res.v > bb.v)) bb = res; }
+        if (bb) { st = bb.st; stat.used++; stat.packUsed++; held.push(...drain()); }
+      } else held.push(...tryCards([{ ...best.p.card, paid: best.price }]));
     }
     held = tryCards(held);
     for (const b of st.board) if (b && ix.supports.has(b) && !boardBefore.has(b)) stat.supGot.add(b);
     // 정비를 마칠 때 패는 상한까지만 남긴다. 봇은 칸, 지원 건물, 설비, 매장의 차례로 남긴다
-    const pri = { tile: 0, lot: 0, support: 1, fitting: 2, shop: 3 }; held.sort((a, b) => pri[a.t] - pri[b.t]);
+    const pri = { tile: 0, lot: 0, support: 1, fitting: 2, shop: 3 };   // 꾸러미는 사는 자리에서 연다. 패에 들지 않는다 held.sort((a, b) => pri[a.t] - pri[b.t]);
     stat.discarded += Math.max(0, held.length - handCap); hand = held.slice(0, handCap);
     if (o.buyer !== 'random') { st = improve(ix, st, ctx); hand.push(...drain()); }
 
@@ -172,14 +190,14 @@ export function playRun(ix, seed, opt = {}) {
     const runOne = d => { const res = E.runDwarf(ix, st, d); st = { ...st, grow: res.grow }; raw.tip += res.coupons.tip; raw.duty += res.coupons.duty; for (const [k, x] of Object.entries(res.coupons.jars)) raw.jars[k] = (raw.jars[k] || 0) + x; res.salesByTile.forEach((v, i) => { salesByTile[i] += v; }); revenue += res.sales; return res; };
     for (let k = 0; k < E.sends(ix, st); k++) {
       const offer = pile.splice(0, E.offerSize(ix, st)); if (!offer.length) break;
-      let bd = null, bs = -1; for (const d of offer) { const s = E.runDwarf(ix, st, d).sales; if (s > bs) { bs = s; bd = d; } }
+      let bd = null, bs = -1; for (const d0 of offer) { const d = day(d0); const s = E.runDwarf(ix, st, d).sales; if (s > bs) { bs = s; bd = d; } }
       runOne(bd);
     }
     const gid = guestOf(w); if (gid) extra = runOne({ ...ix.guests.get(gid), guest: true }).extraLaps;
     total += revenue;
     // 웨이브의 끝
     const T = E.minExchange(ix, w);
-    const row = { wave: w, revenue, T, ratio: revenue / T, tiles: st.board.length, shops: st.board.filter(b => b && ix.shops.has(b)).length, maxTier: Math.max(1, ...st.board.map(b => (b && ix.shops.has(b) ? ix.shops.get(b).tier : 1))), bought, left: st.coupons, coupons: 0, donated: null };
+    const row = { wave: w, revenue, T, ratio: revenue / T, tiles: st.board.length, shops: st.board.filter(b => b && ix.shops.has(b)).length, maxTier: Math.max(1, ...st.board.map(b => (b && ix.shops.has(b) ? ix.shops.get(b).tier : 1))), bought, left: st.coupons, coupons: 0, donated: null, c0: c0prep, bigSeen: bigSeen.size, bigBought, firstBig: st.board.some(b => b && ix.supports.has(b) && ix.supports.get(b).size > 1) };
     if (revenue < T && o.eliminate) { alive = false; row.out = true; log.push(row); break; }
     { const c0 = st.coupons, wu = st.wreckerUsed; const ew = E.endWave(ix, st, E.capEarned(ix, st, raw)); st = ew.state;
       for (const ev of ew.events) { stat.events[ev.type] = (stat.events[ev.type] || 0) + 1; if (ev.type === 'lottery') stat.econ.lottery += ev.coupons; if (ev.type === 'stock') stat.econ.stock -= 1; if (ev.type === 'earned') { stat.econ.tip += ev.tip; stat.econ.duty += ev.duty; stat.econ.jar += ev.jar; } }
@@ -201,8 +219,7 @@ export function playRun(ix, seed, opt = {}) {
         const ctx2 = { sample: shuffle(r, deck).slice(0, 6), guest: null, guestW: 0, r, noMerge, worth }; let best = null;
         for (const id of left) { const res = placeCard(ix, st, { t: 'tile', id }, ctx2); if (res.used && (!best || res.v > best.v)) best = res; }
         if (best) st = best.st; }
-      if (c.guests.shopLevelUpWaves.includes(w)) level = Math.min(3, level + 1);
-    } else if (gid && !o.eliminate && c.guests.shopLevelUpWaves.includes(w)) level = Math.min(3, level + 1);
+    }
     log.push(row);
   }
   const isShop = b => b && ix.shops.has(b), isSup = b => b && ix.supports.has(b);

@@ -1,6 +1,6 @@
-// 검증 (데모 5.0). 쓰는 법: node test/all.test.mjs  (또는 npm test)
-// 1) yolodwarf5_testcases.json의 사례 1,030개  2) 참고 엔진과 무작위 보드로 맞대기  3) 상점과 덱의 몫
-// 4) 판의 흐름(상점, 다시 뽑기, 이자, 패, 합치기, 큰 건물 옮기기, 기부, 환전, 스위치, 기록)  5) 봇으로 한 판 끝까지(쉬움)  6) 데이터를 바꾸면 따라 바뀌는가
+// 검증 (데모 5.1). 쓰는 법: node test/all.test.mjs  (또는 npm test)
+// 1) yolodwarf5_testcases.json의 사례 1,152개  2) 참고 엔진과 무작위 보드로 맞대기  3) 상점의 확률, 설비 꾸러미, 덱
+// 4) 판의 흐름(상점, 다시 뽑기, 이자, 패, 합치기, 큰 건물 옮기기, 되팔기, 귀빈의 날, 기부, 환전, 스위치, 기록)  5) 봇으로 한 판 끝까지(쉬움)  6) 데이터를 바꾸면 따라 바뀌는가
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -38,15 +38,15 @@ const row = st => st.board.map(b => (b === null ? '_' : b === '#' ? '#' : b)).jo
 // ── 2. 참고 엔진과 맞대기 + 화면이 쓰는 기록이 결과와 맞는지 ───
 const tier1 = data.shops.filter(x => x.tier === 1).map(x => x.id);
 function randomOp(rng, st) {
-  const N = st.board.length, hs = E.heads(st), any = () => rng.int(N), head = () => (hs.length ? hs[rng.int(hs.length)] : 0), k = rng.int(12);
-  if (k < 3) return { type: 'build', id: rng.rand() < 0.6 ? tier1[rng.int(16)] : data.supports[rng.int(data.supports.length)].id, gap: rng.int(N + 1) };
-  if (k < 5) return rng.rand() < 0.6 ? { type: 'merge', tile: head(), id: tier1[rng.int(16)] } : { type: 'merge', tile: head(), from: head() };
+  const N = st.board.length, hs = E.heads(st), any = () => rng.int(N), head = () => (hs.length ? hs[rng.int(hs.length)] : 0), k = rng.int(12), paid = () => (rng.rand() < 0.4 ? { paid: rng.int(4) } : {});
+  if (k < 3) return { type: 'build', id: rng.rand() < 0.6 ? tier1[rng.int(16)] : data.supports[rng.int(data.supports.length)].id, gap: rng.int(N + 1), ...paid() };
+  if (k < 5) return rng.rand() < 0.6 ? { type: 'merge', tile: head(), id: tier1[rng.int(16)], ...paid() } : { type: 'merge', tile: head(), from: head() };
   if (k === 5) return { type: 'move', from: head(), gap: rng.int(N + 1) };
   if (k === 6) return { type: 'swap', a: any(), b: any() };
   if (k === 7) return { type: 'attach', tile: head(), fitting: data.fittings[rng.int(data.fittings.length)].id, ...(rng.rand() < 0.5 ? { drop: (st.fit[head()] || [])[0] } : {}) };
   if (k === 8) return { type: 'addTile', pos: 1 + rng.int(N), special: rng.rand() < 0.4 ? null : data.tiles[rng.int(data.tiles.length)].id };
   if (k === 9) return { type: 'demolish', tile: head(), ...(rng.rand() < 0.3 ? { transfer: { to: head(), fittings: (st.fit[head()] || []).slice(0, 1) } } : {}) };
-  if (k === 10) return { type: 'replace', tile: head(), id: rng.rand() < 0.5 ? tier1[rng.int(16)] : data.supports[rng.int(data.supports.length)].id };
+  if (k === 10) return { type: 'replace', tile: head(), id: rng.rand() < 0.5 ? tier1[rng.int(16)] : data.supports[rng.int(data.supports.length)].id, ...paid() };
   const h = head(), sh = ix.shops.get(st.board[h]);
   return { type: 'merge', tile: h, id: sh ? tier1.find(t => ix.shops.get(t).kindKey === sh.kindKey) : 'pub' };
 }
@@ -61,6 +61,7 @@ const randomDwarf = rng => { const d = data.dwarves[rng.int(data.dwarves.length)
       const op = randomOp(rng, a), p = E.apply(ix, a, op), q = ref.apply(rx, b, op);
       check(!!p.illegal === !!q.illegal && (p.illegal ? p.illegal === q.illegal : same(strip(p), q)), `${op.type}이 참고 엔진과 다르다 (${n}) ${JSON.stringify(op)}`);
       if (!p.illegal) { a = p; b = q; }
+      if (rng.rand() < 0.1) { a = E.startPrep(ix, a, 3); b = ref.startPrep(rx, b, 3); }   // 철거 업체가 다시 일하게
       if (!p.illegal) check(a.uid.every((u, i) => (u > 0) === (a.board[i] !== null && a.board[i] !== '#')) && new Set(a.uid.filter(Boolean)).size === a.uid.filter(Boolean).length, `건물의 표가 어긋난다 (${n}) ${op.type}`);
     }
     for (const i of E.heads(a)) if (ix.shops.has(a.board[i]) && rng.rand() < 0.4) { a.grow[i] = rng.int(60); b.grow[i] = a.grow[i]; }
@@ -80,6 +81,8 @@ const randomDwarf = rng => { const d = data.dwarves[rng.int(data.dwarves.length)
     check(same(strip(E.startPrep(ix, a, 3)), ref.startPrep(rx, b, 3)), `정비의 시작이 다르다 (${n})`);
     const pk = data.perks[rng.int(9)].id, g1 = E.grantPerk(ix, a, pk), g2 = ref.grantPerk(rx, b, pk);
     check(!!g1.illegal === !!g2.illegal && (g1.illegal || same(strip(g1.state), g2.state)), `특혜가 다르다 (${n})`);
+    for (const i of E.heads(a)) check(E.sellValue(ix, a, i) === ref.sellValue(rx, b, i), `되파는 값 (${n})`);
+    check(same(E.dayDwarf(ix, guest, dwarves[0]), ref.dayDwarf(rx, guest, dwarves[0])), `귀빈의 날의 드워프 (${n})`);
     for (const i of E.heads(a)) { const rc = E.reach(ix, a, i); check(Array.isArray(rc.hit) && rc.hit.every(j => ix.shops.has(a.board[j]) || a.board[j]), `겨냥 (${n})`); }
   }
   check(bigBoards > 600, `큰 건물이 있는 보드 ${bigBoards}`);
@@ -88,35 +91,46 @@ const randomDwarf = rng => { const d = data.dwarves[rng.int(data.dwarves.length)
 
 // ── 3. 상점과 덱 ─────────────────────────────────────────────
 {
-  const done = section('상점과 덱의 몫 (단계마다 10,000번)');
-  for (const level of [0, 1, 2, 3]) {   // 0은 첫 정비
-    const cnt = {}; let n = 0, dup = 0, onBoard = 0, spec = 0, tiles = 0, built = 0, shopsN = 0, dupTile = 0;
-    for (let k = 0; k < 2000; k++) {
-      const g = createGame(data, { seed: `S${level}-${k}` }), s = g.state, rng = makeRng(`sb${level}-${k}`);
+  const done = section('상점의 확률, 설비 꾸러미, 덱 (정비마다 15,000장)');
+  const packSeen = {};
+  for (const later of [0, 1]) {   // 0은 첫 정비
+    const cnt = {}; let n = 0, dup = 0, onBoard = 0, spec = 0, tiles = 0, dupTile = 0, big = 0; const shopSeen = {};
+    for (let k = 0; k < 3000; k++) {
+      const g = createGame(data, { seed: `S${later}-${k}` }), s = g.state, rng = makeRng(`sb${later}-${k}`);
       let st = s.st;
-      if (level > 0) {
+      if (later) {
         for (const id of rng.shuffle(data.supports.map(x => x.id)).slice(0, rng.int(5))) { const r = E.apply(ix, st, { type: 'build', id, gap: 0 }); if (!r.illegal) st = r; }
         st = E.apply(ix, st, { type: 'build', id: 'pub', gap: 0 }); st = E.apply(ix, st, { type: 'addTile', pos: 1, special: 'rotary' });
-        s.hand.push({ t: 'support', id: 'bank' }, { t: 'tile', id: 'lookout' }); s.wave = 1; s.level = level;
+        s.hand.push({ t: 'support', id: 'bank' }, { t: 'tile', id: 'lookout' }); s.wave = 1;
       }
       s.st = st; g.begin();
       check(s.shop.length === c.cardShop.slots, '카드 다섯 장');
       const seen = new Set(), seenT = new Set();
       for (const x of s.shop) {
         const cd = x.card, key = cd.t === 'support' ? 'support' + ix.supports.get(cd.id).size : cd.t === 'lot' || cd.t === 'tile' ? 'tile' : cd.t; cnt[key] = (cnt[key] || 0) + 1; n++;
-        if (cd.t === 'support') { if (seen.has(cd.id)) dup++; seen.add(cd.id); if (s.st.board.includes(cd.id) || (level > 0 && cd.id === 'bank')) onBoard++; }
+        if (cd.t === 'support') { if (seen.has(cd.id)) dup++; seen.add(cd.id); if (s.st.board.includes(cd.id) || (later && cd.id === 'bank')) onBoard++; if (ix.supports.get(cd.id).size > 1) big++; }
         if (cd.t === 'tile') { spec++; if (seenT.has(cd.id) || cd.id === 'rotary' || cd.id === 'lookout') dupTile++; seenT.add(cd.id); }
         if (key === 'tile') tiles++;
-        if (cd.t === 'shop') { shopsN++; if (cd.built) { built++; check(ix.shops.get(cd.id).kindKey === 'bar', '지은 매장의 업종에서 나온다'); } check(ix.shops.get(cd.id).tier === 1, '윗등급 매장은 뜨지 않는다'); }
-        check(g.priceOf(s.shop.indexOf(x)) === (level ? c.cardShop.prices : c.cardShop.firstPrices)[key], '카드의 값');
+        if (cd.t === 'shop') { shopSeen[cd.id] = (shopSeen[cd.id] || 0) + 1; check(ix.shops.get(cd.id).tier === 1, '윗등급 매장은 뜨지 않는다'); }
+        check(cd.t !== 'fitting', '설비는 낱장으로 뜨지 않는다');
+        check(g.priceOf(s.shop.indexOf(x)) === (later ? c.cardShop.prices : c.cardShop.firstPrices)[key], '카드의 값');
       }
+      if (later && k < 400) { const i = s.shop.findIndex(x => x.card.t === 'fitpack'); if (i >= 0) { s.st.coupons = 9; const r = g.buy(i);
+        check(r.ok && s.pack && s.pack.offer.length === c.cardShop.packSize && new Set(s.pack.offer).size === c.cardShop.packSize && s.pack.offer.every(f => ix.fittings.has(f)), '꾸러미: 서로 다른 설비 셋');
+        check(g.buy(0).illegal && g.reroll().illegal && !g.startWave() && g.choosePack('nope').illegal, '고르기 전에는 다른 일을 못 한다');
+        for (const f of s.pack.offer) packSeen[f] = (packSeen[f] || 0) + 1;
+        const pick = s.pack.offer[1], h0 = s.hand.length; check(g.choosePack(pick).ok && !s.pack && s.hand.length === h0 + 1 && s.hand[h0].id === pick && s.hand[h0].t === 'fitting' && s.log[1].packs.length === 1 && s.log[1].packs[0].shown.length === 3, '하나만 패에 든다. 기록에 남는다'); } }
     }
-    const w = level ? c.cardShop.weights[level] : c.cardShop.firstWeights;
-    for (const key of ['shop', 'support1', 'support2', 'support3', 'fitting', 'tile']) near(100 * (cnt[key] || 0) / n, w[key] || 0, key === 'fitting' || key.startsWith('support') ? 2.5 : 1.8, `${level || '첫 정비'}단계 ${key}`);
+    const w = later ? c.cardShop.odds : c.cardShop.firstOdds;
+    for (const key of ['shop', 'support1', 'support2', 'support3', 'fitpack', 'tile']) near(100 * (cnt[key] || 0) / n, w[key] || 0, 1.5, `${later ? '그 뒤' : '첫 정비'} ${key}`);
     check(dup === 0, `같은 상점에 같은 지원 건물이 두 번 (${dup})`); check(onBoard === 0, `보드나 패에 있는 지원 건물이 상점에 (${onBoard})`); check(dupTile === 0, `보드나 패에 있는 특수 칸이 상점에 (${dupTile})`);
-    if (level < 2) check(spec === 0, '상점 1단계에 특수 칸'); else near(100 * spec / tiles, 100 * c.cardShop.specialShare, 6, `${level}단계 칸 가운데 특수 칸`);
-    if (level > 0) near(100 * built / shopsN, 100 * c.cardShop.builtShare, 3, `${level}단계 매장 셋에 하나는 지은 업종`);
+    if (!later) check(spec === 0 && tiles === 0 && big === 0, '첫 정비에는 칸과 큰 지원 건물이 없다');
+    else { near(100 * spec / tiles, 100 * c.cardShop.specialShare, 5, '칸 가운데 특수 칸'); check(big > 0 && spec > 0, '둘째 정비부터 큰 지원 건물과 특수 칸이 뜬다'); }
+    const sv = Object.values(shopSeen); check(sv.length === 16 && Math.max(...sv) / Math.min(...sv) < 1.4, `매장은 16곳에서 고르게 (${Math.min(...sv)}~${Math.max(...sv)})`);
   }
+  check(Object.keys(packSeen).length === data.fittings.length, `꾸러미에 설비 18가지가 모두 나온다 (${Object.keys(packSeen).length})`);
+  { const a = createGame(data, { seed: 'pk' }), b = createGame(data, { seed: 'pk' }); const open = g => { g.begin(); g.state.shop[0] = { card: { t: 'fitpack', id: 'fitpack' }, sold: false }; g.state.shop[1] = { card: { t: 'fitpack', id: 'fitpack' }, sold: false }; g.buy(0); const x = [...g.state.pack.offer]; g.choosePack(x[0]); g.buy(1); return [x, [...g.state.pack.offer]]; };
+    const A = open(a), B = open(b); check(same(A, B) && !same(A[0], A[1]), '같은 씨앗에서 같은 순서로 사면 같은 셋'); }
   const likes = {};
   for (let k = 0; k < 300; k++) {
     const s = createGame(data, { seed: `D${k}` }).state;
@@ -176,7 +190,7 @@ function endWith(g, sales, guestExtra = null) {
   // 설비: 합칠 때 겹치는 설비는 패로 돌아온다
   const g4 = fresh('fit'), s4 = g4.state; give(g4, 'gift_shop', 'gift_shop', 'jumbo', 'jumbo', 'neon_sign');
   play(g4, 'gift_shop', { tile: 0 }); play(g4, 'gift_shop', { tile: 3 }); play(g4, 'jumbo', { tile: 0 }); play(g4, 'jumbo', { tile: 3 });
-  check(play(g4, 'neon_sign', { tile: 0 }).ok && same(s4.st.fit[0], ['neon_sign']), '자리가 하나면 덮는다');
+  check(g4.needsDrop(0, 'neon_sign') && play(g4, 'neon_sign', { tile: 0 }, { drop: 'jumbo' }).ok && same(s4.st.fit[0], ['neon_sign']), '자리가 하나여도 찼으면 묻는다(덮을 설비를 넘긴다)');
   give(g4, 'jumbo'); play(g4, 'jumbo', { tile: 0 }); s4.st.fit[0] = ['jumbo'];
   const m4 = g4.boardPlay(3, { tile: 0 }); check(m4.ok && same(m4.back, ['jumbo']) && s4.hand.some(cd => cd.id === 'jumbo') && same(s4.st.fit[0], ['jumbo']) && s4.st.back.length === 0, '겹치는 설비는 패로 돌아온다');
   give(g4, 'famous', 'open_run'); play(g4, 'famous', { tile: 0 });
@@ -210,18 +224,59 @@ function endWith(g, sales, guestExtra = null) {
   check(s6.phase === 'donate' && same(s6.end.options.map(o => o.affordable), [true, true, false]) && !g6.donate('patron'), '둘째 웨이브에는 기부를 청한다');
   const c0 = s6.st.coupons; check(g6.donate('sponsor') && s6.phase === 'perk' && s6.st.perks.length === 1 && ix.perks.get(s6.st.perks[0]).grade === 2, '후원 → 큰 특혜'); g6.proceed();
   check(s6.phase === 'exchange' && s6.end.exchange.donated === T(1) * 2 && s6.st.coupons === c0 + c.exchange.base + 1, '기부한 돈을 뺀 나머지를 환전한다'); g6.proceed();
-  endWith(g6, T(2), 2); g6.proceed(); check(s6.phase === 'exchange' && s6.level === 2 && s6.end.levelUp, '귀빈 웨이브를 넘기면 상점의 단계가 오른다'); g6.proceed();
-  check(s6.phase === 'reward' && s6.end.reward.offer.length === 2, '추가 바퀴 2번이면 특수 칸 후보 둘');
+  endWith(g6, T(2), 1); g6.proceed(); check(s6.phase === 'exchange', '귀빈 웨이브의 환전'); g6.proceed();
+  check(s6.phase === 'reward' && s6.end.reward.offer.length === 2, '추가 바퀴 1번이면 특수 칸 후보 둘(늘 하나 + 하나)');
   const N6 = s6.st.board.length; check(g6.chooseReward(s6.end.reward.offer[0], N6).ok && s6.st.board.length === N6 + 1 && s6.st.tiles[N6] && s6.phase === 'prep', '보상을 끼워 넣으면 다음 정비');
   const rec = JSON.parse(JSON.stringify(g6.record()));
   check(rec.seed === 'eco' && rec.waves.length === 4 && rec.waves[1].donation.startsWith('후원') && rec.waves[0].couponsReceived.exchange === 6 && rec.waves[1].couponsReceived.interest === 2 && Array.isArray(rec.waves[0].boardAtEndOfPrep) && rec.waves[2].reward.chosen && rec.result.outcome.startsWith('진행 중'), '판의 기록(판 도중에도)');
+  check(rec.version === 'demo5.1' && rec.waves[1].couponsBeforeInterest === 12 && rec.waves[1].couponsAfterInterest === 14 && rec.waves[2].guestDay && rec.waves[2].guestDay.quirk && Array.isArray(rec.waves[0].sold) && Array.isArray(rec.waves[0].fittingPacks) && rec.waves[0].sends.every(x => 'trait' in x && x.offered.length === 3) && rec.boardNow.every(b => 'paid' in b), '기록: version, 이자 앞뒤의 상품권, 귀빈의 날, 되판 것, 꾸러미, 드워프의 특성, 낸 값');
+  { const gz = fresh('rw0'); endWith(gz, gz.minOf(0)); gz.proceed(); gz.proceed(); endWith(gz, gz.minOf(1)); gz.proceed(); if (gz.state.phase === 'donate') gz.donate(null); gz.proceed(); endWith(gz, gz.minOf(2), 0); gz.proceed(); gz.proceed();
+    check(gz.state.phase === 'reward' && gz.state.end.reward.offer.length === 1, '귀빈이 추가 바퀴를 못 돌아도 후보 하나'); }
 
   // 웨이브 끝에 일하는 건물과 상품권을 내는 조각
   const g7 = fresh('end'), s7 = g7.state; give(g7, 'gift_shop', 'conglomerate_tower', 'pub', 'lottery', 'wrecker', 'tip_box');
   ['gift_shop', 'conglomerate_tower', 'pub', 'lottery', 'wrecker', 'tip_box'].forEach((id, k) => play(g7, id, { tile: k }));
   s7.st.coupons = 0; endWith(g7, T(0));
   check(s7.end.events.some(e => e.type === 'merger' && e.demolished === '기념품 가게') && !s7.st.board.includes('gift_shop') && s7.st.grow[s7.st.board.indexOf('pub')] === 30, '대기업 사옥: 이전 매장을 헐고 다음 매장의 배율 +3.0');
-  check(s7.log[0].coupons.lottery === 2 && s7.log[0].coupons.wrecker === 1 && s7.st.coupons === 3 + s7.log[0].coupons.tip, '복권 판매점 2장, 철거 업체 1장이 내역에 남는다');
+  check(s7.log[0].coupons.lottery === 2 && s7.log[0].coupons.resale === 0 && s7.st.coupons === 2 + s7.log[0].coupons.tip && !s7.st.wreckerUsed, '복권 판매점 2장. 대기업 사옥이 허는 것은 되파는 것이 아니다(철거 업체도 일하지 않는다)');
+
+  // 되팔기 (규칙 3.5절): 산 카드가 낸 값을 기억한다
+  const nonBar = tier1.filter(id => ix.shops.get(id).kindKey !== 'bar'), otherA = nonBar[0], otherB = nonBar.find(id => ix.shops.get(id).kindKey !== ix.shops.get(otherA).kindKey);
+  const gr = createGame(data, { seed: 'resale' }), sr = gr.state; gr.begin();
+  const buyKind = (g, t, size) => { const s = g.state; for (let n = 0; n < 60; n++) { const i = s.shop.findIndex(x => !x.sold && x.card.t === t && (t !== 'support' || ix.supports.get(x.card.id).size === size) && !(t === 'support' && ['wrecker', 'relocation_office', 'recycling_center'].includes(x.card.id))); if (i >= 0) { s.st.coupons = 20; g.buy(i); return s.hand[s.hand.length - 1]; } s.st.coupons = 99; g.reroll(); } return null; };
+  const c1 = buyKind(gr, 'shop'); check(c1 && c1.paid === P.firstPrices.shop, '첫 구매 할인으로 산 카드는 반값을 기억한다');
+  check(gr.playCard(sr.hand.indexOf(c1), { tile: 0 }).ok && sr.st.paid[0] === 1 && gr.sellValue(0) === 0, '첫 정비에 1장에 산 매장을 되팔면 0장');
+  { const cp = sr.st.coupons, r = gr.demolish(0); check(r.ok && r.sell === 0 && sr.st.coupons === cp && sr.log[0].sold.length === 1 && sr.log[0].sold[0].coupons === 0, '되판 것이 기록된다(0장)'); }
+  const s1 = buyKind(gr, 'support', 1); check(s1 && s1.paid === P.firstPrices.support1 && gr.playCard(sr.hand.indexOf(s1), { tile: 3 }).ok && gr.sellValue(3) === 1, '첫 구매 할인으로 산 지원 건물 1칸(2장)은 1장');
+  sr.hand = []; sr.st.coupons = 0; endWith(gr, gr.minOf(0)); gr.proceed(); gr.proceed();
+  const c2 = buyKind(gr, 'shop'); check(c2.paid === P.prices.shop && gr.playCard(sr.hand.indexOf(c2), { tile: 0 }).ok && gr.sellValue(0) === 1, '둘째 정비에 2장에 산 매장을 되팔면 1장');
+  const c3 = { t: 'shop', id: c2.id, paid: 2 }; sr.hand.push(c3); gr.playCard(sr.hand.indexOf(c3), { tile: 0 });
+  check(sr.st.paid[0] === 4 && gr.sellValue(0) === 2 && E.sizeAt(sr.st, 0) === 2, '합친 매장은 들어간 카드의 값을 더한다(4 → 2장)');
+  check(gr.boardPlay(0, { gap: sr.st.board.length }).ok && sr.st.paid[sr.st.board.length - 2] === 4, '낸 값은 건물을 따라간다');
+  give(gr, { t: 'support', id: 'wrecker', paid: 3 }, { t: 'shop', id: 'pub', paid: 2 }, { t: 'shop', id: otherA, paid: 2 }); play(gr, 'wrecker', { tile: 5 }); play(gr, 'pub', { tile: 6 }); play(gr, otherA, { tile: 7 });
+  check(gr.wreckerWorks(6) && gr.sellValue(6) === 2 && gr.sellValue(5) === 1, '철거 업체: 정비의 첫 되팔기는 낸 값을 모두(철거 업체 자신은 절반)');
+  { const cp = sr.st.coupons; gr.demolish(6); check(sr.st.coupons === cp + 2 && sr.st.wreckerUsed && gr.sellValue(7) === 1 && !gr.wreckerWorks(7) && sr.log[1].sold.slice(-1)[0].wrecker, '그다음부터는 절반'); }
+  { give(gr, { t: 'shop', id: otherB, paid: 2 }); const cp = sr.st.coupons, r = play(gr, otherB, { tile: 7 }); check(r.ok && r.op.type === 'replace' && sr.st.coupons === cp + 1 && sr.st.paid[7] === 2 && sr.log[1].coupons.resale === 3, '바꿔 짓기로 헐린 건물도 되판 것이다'); }
+  const gn = fresh('nors', { switches: { resale: false } }); give(gn, { t: 'shop', id: 'pub', paid: 2 }); play(gn, 'pub', { tile: 0 });
+  { const cp = gn.state.st.coupons; check(gn.sellValue(0) === 0 && gn.demolish(0).ok && gn.state.st.coupons === cp, '되팔기 스위치를 끄면 돌려받지 못한다'); }
+  // 야간 조명: 곱 꼬리표가 있는 건물에만
+  const gl = fresh('nl'); give(gl, 'hall_of_fame', 'bank', 'pub', 'night_light', 'night_light'); play(gl, 'hall_of_fame', { tile: 0 }); play(gl, 'bank', { tile: 1 }); play(gl, 'pub', { tile: 2 });
+  check(play(gl, 'night_light', { tile: 1 }).illegal === '달 수 없는 건물' && play(gl, 'night_light', { tile: 2 }).illegal === '달 수 없는 건물' && play(gl, 'night_light', { tile: 0 }).ok, '야간 조명은 명예의 전당에 달리고 은행과 매장에는 안 달린다');
+  check(data.supports.filter(x => x.mult).length === 12 && data.supports.filter(x => x.aim).length === 12 && data.supports.filter(x => x.passing).length === 8 && data.fittings.every(f => f.where) && Object.keys(c.tags).length === 3, '꼬리표: 겨냥 12, 지날 때 8, 곱 12');
+
+  // 귀빈의 날: 무뚝뚝이의 날에 공연 매장 뒤의 쇼핑 매장이 요금만 낸다. 드워프 카드의 예상이 그 값이다
+  const gdy = createGame(data, { seed: 'day' }), sdy = gdy.state; sdy.guests = ['stoic', 'gourmet', 'auditor']; gdy.begin();
+  const perf = tier1.find(id => ix.shops.get(id).give.hype > 0), shopp = tier1.find(id => ix.shops.get(id).read.some(r => r.stack === 'hype'));
+  give(gdy, perf, shopp); play(gdy, perf, { tile: 0 }); play(gdy, shopp, { tile: 1 });
+  sdy.wave = 2; sdy.log[2] = sdy.log[0]; gdy.startWave();
+  check(gdy.guestDay() && gdy.guestDay().id === 'stoic', '웨이브 3은 무뚝뚝이의 날');
+  const d0 = sdy.hand3[0], dayRun = E.runDwarf(ix, sdy.st, E.dayDwarf(ix, 'stoic', d0)), plain = E.runDwarf(ix, sdy.st, d0);
+  const usesShop = dayRun.events.filter(e => e.type === 'use' && e.tile === 1);
+  check(usesShop.length > 0 && usesShop.every(e => e.add === 0 && e.pay === Math.floor(e.fee * e.x)) && plain.sales > dayRun.sales, '흥을 받지 않아 쇼핑 매장이 요금만 낸다');
+  check(gdy.previewSend(0).sales === dayRun.sales && gdy.previewSend(0).laps === dayRun.laps, '예상 매출은 버릇이 걸린 값');
+  { const out = gdy.send(0); check(out.sales === dayRun.sales && out.day && out.day.id === 'stoic', '보낸 결과도 같다'); }
+  const gno = createGame(data, { seed: 'day', switches: { guestDay: false } }); gno.state.guests = ['stoic', 'gourmet', 'auditor']; gno.begin(); give(gno, perf, shopp); play(gno, perf, { tile: 0 }); play(gno, shopp, { tile: 1 }); gno.state.wave = 2; gno.state.log[2] = gno.state.log[0]; gno.startWave();
+  check(!gno.guestDay() && gno.previewSend(0).sales === E.runDwarf(ix, gno.state.st, gno.state.hand3[0]).sales, '귀빈의 날 스위치를 끄면 버릇이 드워프에게 걸리지 않는다');
 
   // 스위치
   const gd = fresh('sw', { switches: { donation: false, exchange: 'linear', difficulty: 0.7, handCap: 0 }, tilesStart: 9 }), sd = gd.state;
@@ -240,7 +295,9 @@ function endWith(g, sales, guestExtra = null) {
   const kept = s8.shop[2].card; s8.st.coupons = 0; endWith(g8, g8.minOf(0));
   check(s8.results[0].sends.length === 4, '버스 노선: 4번 보낸다'); g8.proceed(); g8.proceed();
   check(s8.shop.length === 6 && s8.shop[5].carried && same(s8.shop[5].card, kept) && !g8.canPin(5), '남긴 카드는 여섯째로 깔린다. 다시 남길 수 없다');
-  s8.st.coupons = 5; g8.reroll(); check(s8.shop.length === 6 && s8.shop[5].carried && same(s8.shop[5].card, kept), '다시 뽑아도 남는다');
+  s8.st.coupons = 9; g8.reroll(); check(s8.shop.length === 6 && s8.shop[5].carried && same(s8.shop[5].card, kept), '다음 정비에 다시 뽑아도 남는다');
+  const again = s8.shop[1].card; check(g8.pin(1) && g8.reroll().ok && s8.shop.length === 7 && s8.pin >= 5 && same(s8.shop[s8.pin].card, again) && s8.shop.filter(x => x.carried).length === 1 && same(s8.shop.find(x => x.carried).card, kept), '남긴 정비에 다시 뽑아도 남는다(남겨 온 카드도 그대로)');
+  check(g8.reroll().ok && s8.shop.length === 7 && same(s8.shop[s8.pin].card, again), '또 뽑아도 남는다');
   g8.startWave(); check(s8.hand3.length === 4, '관광객 유치: 넷 가운데서');
   endWith(g8, g8.minOf(1) * 9); g8.proceed(); s8.st.perks.push('far_bonus', 'road_widening'); g8.donate('patron');
   check(s8.end.perk.chosen === 'green_belt' && s8.hand.filter(cd => cd.t === 'lot').length === 2, '그린벨트 해제: 빈 부지 둘이 패로 온다');
@@ -255,7 +312,7 @@ function botRun(seed, opt = {}, d = data, smart = true) {
   const g = createGame(d, { seed, ...opt }), s = g.state, rng = makeRng('bot' + seed), X = g.ix;
   g.begin();
   let sample = [];
-  const value = st => { let v = 0; for (const dw of sample) v += E.runDwarf(X, st, dw, { events: false }).sales; const ng = g.nextGuest(); if (ng) v += E.runDwarf(X, st, { ...ng.guest, guest: true }, { events: false }).sales / 2; return v; };
+  const value = st => { let v = 0; for (const dw of sample) v += E.runDwarf(X, st, g.dayOf(dw), { events: false }).sales; const ng = g.nextGuest(); if (ng) v += E.runDwarf(X, st, { ...ng.guest, guest: true }, { events: false }).sales / 2; return v; };
   // 카드 한 장의 가장 좋은 자리. { where, extra, v }
   const bestSpot = cd => {
     const N = s.st.board.length; let best = null;
@@ -286,9 +343,11 @@ function botRun(seed, opt = {}, d = data, smart = true) {
       for (let round = 0, buys = 0; round < 4 && buys < 30; ) {
         let pickIdx = -1, score = 0; const base = smart ? value(s.st) : 0;
         s.shop.forEach((x, i) => { const price = g.priceOf(i); if (x.sold || s.st.coupons < price) return;
-          let gain; if (!smart) gain = rng.rand() - 0.3; else if (g.isLand(x.card)) gain = s.st.board.includes(null) ? 0 : base * 0.1; else { const b = bestSpot(x.card); gain = b ? (base > 0 ? b.v - base : b.v + 1) : 0; if (x.card.t === 'shop' && gain <= 0 && base > 0 && E.heads(s.st).some(h => X.shops.has(s.st.board[h]) && E.nextTier(X, s.st.board[h], x.card.id))) gain = base * 0.02; }
+          let gain; if (!smart) gain = rng.rand() - 0.3; else if (x.card.t === 'fitpack') gain = E.heads(s.st).length ? base * 0.04 : 0; else if (g.isLand(x.card)) gain = s.st.board.includes(null) ? 0 : base * 0.1; else { const b = bestSpot(x.card); gain = b ? (base > 0 ? b.v - base : b.v + 1) : 0; if (x.card.t === 'shop' && gain <= 0 && base > 0 && E.heads(s.st).some(h => X.shops.has(s.st.board[h]) && E.nextTier(X, s.st.board[h], x.card.id))) gain = base * 0.02; }
           if (gain / price > score) { score = gain / price; pickIdx = i; } });
-        if (pickIdx >= 0) { g.buy(pickIdx); buys++; placeAll(); continue; }
+        if (pickIdx >= 0) { g.buy(pickIdx); buys++;
+          if (s.pack) { let bf = s.pack.offer[0], bv = -1; for (const f of s.pack.offer) { const b = smart ? bestSpot({ t: 'fitting', id: f }) : { v: rng.rand() }; if (b && b.v > bv) { bv = b.v; bf = f; } } check(g.choosePack(bf).ok, '꾸러미에서 고른다'); }
+          placeAll(); continue; }
         if (s.st.coupons >= g.rerollCost() + (smart ? 2 : 0) && (smart || rng.rand() < 0.5)) { g.reroll(); round++; } else break;
       }
       if (smart) improve();
@@ -309,7 +368,7 @@ function botRun(seed, opt = {}, d = data, smart = true) {
 }
 {
   const done = section('봇으로 한 판 끝까지 (쉬움, 씨앗 30개)');
-  let cleared = 0, don3 = 0, rew2 = 0, lvl3 = 0, carried = 0, big = 0; const reach = [];
+  let cleared = 0, don3 = 0, rew2 = 0, packs = 0, sold = 0, carried = 0, big = 0; const reach = [];
   for (let k = 0; k < 30; k++) {
     const g = botRun('E' + k, { switches: { difficulty: 0.7 } }), s = g.state;
     check(s.phase === 'over', '판이 끝난다'); reach.push(s.results.length);
@@ -321,12 +380,14 @@ function botRun(seed, opt = {}, d = data, smart = true) {
     check(s.log.every(l => l.keptCards.length <= c.hand.cap), '패의 상한');
     if (s.log.some((l, w) => w % 3 === 2 && s.log[w + 1] && l.keptCards.length)) carried++;
     if (s.st.board.includes('#')) big++;
-    if (s.outcome === 'clear') { cleared++; if (s.results.filter(r => r.tier).length === 3) don3++; if (s.log.filter(l => l.reward && l.reward.chosen).length === 2) rew2++; if (s.level === 3) lvl3++; check(s.results.length === 9, '아홉 웨이브'); }
+    packs += s.log.reduce((a, l) => a + l.packs.length, 0); sold += s.log.reduce((a, l) => a + l.sold.length, 0);
+    check(E.heads(s.st).every(i => Number.isInteger(s.st.paid[i]) && s.st.paid[i] >= 0) && s.st.paid.every((v, i) => v === 0 || (s.st.board[i] && s.st.board[i] !== '#')), '낸 값은 건물의 첫 칸에만');
+    if (s.outcome === 'clear') { cleared++; if (s.results.filter(r => r.tier).length === 3) don3++; if (s.log.filter(l => l.reward && l.reward.chosen).length === 2) rew2++; check(s.results.length === 9, '아홉 웨이브'); }
     if (k < 4) check(same(botRun('E' + k, { switches: { difficulty: 0.7 } }).record(), g.record()), '같은 씨앗이면 같은 판');
     check(typeof JSON.stringify(g.record()) === 'string', '기록은 JSON이 된다');
   }
-  console.log(`    완주 ${cleared} / 30 · 그 가운데 기부 세 번 ${don3}, 귀빈의 보상 두 번 ${rew2}, 상점 3단계 ${lvl3} · 패가 분기를 넘은 판 ${carried} · 큰 건물을 만든 판 ${big} · 닿은 웨이브 ${reach.join(' ')}`);
-  check(cleared > 0 && lvl3 === cleared, '쉬움으로 아홉 웨이브를 넘긴 판이 있고 상점은 3단계까지 간다'); check(don3 > 0, '기부 세 번이 나온 판이 있다'); check(rew2 > 0, '귀빈의 보상 두 번이 나온 판이 있다'); check(carried > 0, '패가 분기를 넘어 이어진 판이 있다');
+  console.log(`    완주 ${cleared} / 30 · 그 가운데 기부 세 번 ${don3}, 귀빈의 보상 두 번 ${rew2} · 연 꾸러미 ${packs} · 패가 분기를 넘은 판 ${carried} · 큰 건물을 만든 판 ${big} · 닿은 웨이브 ${reach.join(' ')}`);
+  check(cleared > 0, '쉬움으로 아홉 웨이브를 넘긴 판이 있다'); check(packs > 0, '꾸러미를 연 판이 있다'); check(don3 > 0, '기부 세 번이 나온 판이 있다'); check(rew2 > 0, '귀빈의 보상 두 번이 나온 판이 있다'); check(carried > 0, '패가 분기를 넘어 이어진 판이 있다');
   for (let k = 0; k < 20; k++) { const s = botRun('R' + k, { switches: { difficulty: 0.01, perkPick: 1 + (k % 2), handCap: k % 3 ? 5 : 0, exchange: k % 4 ? 'log' : 'linear' }, tilesStart: k % 2 ? 12 : 9 }, data, false).state; check(s.phase === 'over' && s.results.length >= 1, '아무 데나 놓는 봇'); }
   done();
 }
@@ -334,10 +395,12 @@ function botRun(seed, opt = {}, d = data, smart = true) {
 // ── 6. 데이터를 바꾸면 따라 바뀐다 ────────────────────────────
 {
   const done = section('데이터를 바꾼다');
-  const d2 = JSON.parse(JSON.stringify(data)); d2.constants.cardShop.firstPrices.shop = 3; d2.constants.cardShop.firstWeights = { shop: 100 }; d2.waves[0].minExchange = 999; d2.constants.startCoupons = 11; d2.constants.reroll.base = 4;
+  const d2 = JSON.parse(JSON.stringify(data)); d2.constants.cardShop.firstPrices.shop = 3; d2.constants.cardShop.firstOdds = { shop: 100 }; d2.constants.resale = { num: 1, den: 1 }; d2.constants.cardShop.packSize = 5; d2.waves[0].minExchange = 999; d2.constants.startCoupons = 11; d2.constants.reroll.base = 4;
   d2.shops.find(x => x.id === 'pub').fee = 60; d2.supports.find(x => x.id === 'terminus').effect.mult = 100;
   const g = createGame(d2, { seed: 'chg' }); g.begin();
   check(g.priceOf(0) === 3 && g.minOf(0) === 999 && g.state.st.coupons === 11 && g.rerollCost() === 4, '카드의 값, 최소 환전액, 시작하는 상품권, 다시 뽑기의 값');
+  g.buy(0); g.playCard(0, { tile: 0 }); check(g.sellValue(0) === 3, '되파는 값의 비');
+  g.state.shop[1] = { card: { t: 'fitpack', id: 'fitpack' }, sold: false }; g.buy(1); check(g.state.pack.offer.length === 5, '꾸러미에서 보이는 수');
   let st = E.emptyState(g.ix, 4); st = E.apply(g.ix, st, { type: 'build', id: 'pub', gap: 0 });
   check(E.runDwarf(g.ix, st, { likes: [], dislike: null }).sales === 120, '매장의 요금');
   st = E.apply(g.ix, st, { type: 'build', id: 'terminus', gap: 1 }); check(E.runDwarf(g.ix, st, { likes: [], dislike: null }).sales === 12000, '종점의 곱');

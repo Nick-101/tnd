@@ -475,3 +475,22 @@ h3.pg { color: var(--pg); }
 #modal.peek { display: block; position: fixed; right: 20px; bottom: 20px; z-index: 20; } .peekback { font-size: 15px; padding: 10px 18px; box-shadow: 0 4px 18px rgba(0, 0, 0, .6); }
 .oddst td { text-align: center; }
 #top { gap: 5px; padding: 7px 12px; } #top .stat { padding: 2px 7px; } #top button { padding: 5px 9px; }
+
+/* ── 데모 5.1: 꼬리표, 설비 꾸러미, 되팔기, 귀빈의 날 ── */
+.tagc { display: inline-block; font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 9px; border: 1px solid #5d6675; background: #262c38; color: #e6e9ef; white-space: nowrap; margin: 0 2px; line-height: 1.5; }
+.tagc.t-aim { border-color: #e8807a; color: #ffb9b3; } .tagc.t-passing { border-color: #7fc8a0; color: #b8ecd0; } .tagc.t-mult { border-color: #e3bf3a; color: #f6dc7e; }
+.tagrow { margin: 2px 0 3px; } .tagrow .tagc { margin-left: 0; }
+.mk.tagm { font-size: 11px; opacity: .95; }
+.wh { color: #9fd0f0; font-weight: 700; }
+.tile.fitno .bld { opacity: .32; filter: grayscale(.6); }
+#modal.open.dock { background: none; align-items: flex-end; pointer-events: none; padding-bottom: 10px; }
+#modal.open.dock .sheet { pointer-events: auto; width: 980px; padding: 12px 18px; border: 2px solid #9fd0f0; box-shadow: 0 -6px 30px rgba(0, 0, 0, .7); max-height: 46%; }
+.packrow { display: flex; gap: 12px; } .packcard { flex: 1; min-height: 0; padding-bottom: 8px; cursor: default; display: flex; flex-direction: column; gap: 4px; }
+.packcard .pwhere { font-size: 12.5px; padding: 0 8px; } .packcard .ctext { flex: 1; } .packcard button { margin: 4px 8px 0; }
+.packcard:hover { border-color: #9fd0f0; }
+.dayflag { margin-left: 8px; font-size: 12px; font-weight: 700; color: #10131a; background: var(--gold); border-radius: 9px; padding: 1px 8px; }
+.dayline { margin-top: 6px; font-weight: 700; color: var(--gold); } .daytxt { color: var(--gold); }
+.daybox { border: 1px solid var(--gold); border-radius: 8px; padding: 8px 10px; background: rgba(227, 191, 58, .08); }
+.trait.dayb { background: #7c6a2c; white-space: normal; }
+.paidl { font-size: 12.5px; margin: 4px 0; }
+.gt tr.cur td { color: var(--gold); }

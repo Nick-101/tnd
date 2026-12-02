@@ -1,13 +1,13 @@
-// 욜로드워프 데모 5.0: 손으로 셈한 값과 참고 엔진을 맞춰 본다.
+// 욜로드워프 데모 5.1: 손으로 셈한 값과 참고 엔진을 맞춰 본다.
 // 쓰는 법: node yolodwarf5_hand_check.mjs   (같은 폴더에 yolodwarf5_data.json, reference_engine5.mjs)
 // 기대값은 규칙 문서를 보고 손으로 셈했다. 엔진으로 만든 값이 아니다.
 import { readFileSync } from 'node:fs';
-import { index, runDwarf, runWave, apply, endWave, exchange, donationOptions, grantPerk, startPrep, emptyState, sends, offerSize, cardPrice, rerollPrice, interest, nextTier } from './reference_engine5.mjs';
+import { index, runDwarf, runWave, apply, endWave, exchange, donationOptions, grantPerk, startPrep, emptyState, sends, offerSize, cardPrice, rerollPrice, interest, nextTier, sellValue, guestReward, stdPaid } from './reference_engine5.mjs';
 const data = JSON.parse(readFileSync('yolodwarf5_data.json', 'utf8')); const ix = index(data);
 let pass = 0, fail = 0;
 const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (ok) pass++; else { fail++; console.log('다르다:', name, '\n   엔진  ', JSON.stringify(got), '\n   기대값', JSON.stringify(want)); } };
-// 상태를 만든다. 큰 건물은 첫 칸에 id, 나머지 칸에 '#'. o: { grow, fit, tiles, coupons, perks, kept }
-const S = (board, o = {}) => { const st = emptyState(ix, board.length); st.board = [...board];
+// 상태를 만든다. 큰 건물은 첫 칸에 id, 나머지 칸에 '#'. o: { grow, fit, tiles, coupons, perks, kept, paid }. 낸 값(paid)은 안 적으면 보통 값이다
+const S = (board, o = {}) => { const st = emptyState(ix, board.length); st.board = [...board]; st.paid = board.map(b => (b && b !== '#' ? stdPaid(ix, b) : 0)); if (o.paid) o.paid.forEach((v, i) => { if (v !== undefined && v !== null) st.paid[i] = v; });
   for (const k of ['grow', 'tiles']) if (o[k]) o[k].forEach((v, i) => { if (v !== undefined && v !== null) st[k][i] = v; });
   if (o.fit) o.fit.forEach((v, i) => { if (v) st.fit[i] = [].concat(v); });
   st.coupons = o.coupons ?? 0; st.perks = o.perks ?? []; st.kept = o.kept ?? 0; return st; };
@@ -203,18 +203,20 @@ eq('같은 설비는 하나', !!apply(ix, f0, { type: 'attach', tile: 0, fitting
 // 지원 건물용 설비: 확성기는 겨냥하는 건물에, 비상 발전기는 지나갈 때 일하는 건물에, 야간 조명은 매출에 곱을 거는 건물에
 eq('지원 건물용 설비', [3, 4, 7, 9].map(t => ['megaphone', 'generator', 'night_light'].map(f => (apply(ix, f0, { type: 'attach', tile: t, fitting: f }).illegal ? 0 : 1)).join('')), ['001', '000', '001', '101']);
 eq('칸은 건물 사이에 끼워 넣지 못한다', [ok(apply(ix, S(['bar_A2', '#', null]), { type: 'addTile', pos: 1, special: null })), ok(apply(ix, S(['bar_A2', '#', null]), { type: 'addTile', pos: 2, special: 'rotary' }))], ['illegal', ['bar_A2', '#', null, null]]);
-// 철거: 재활용 센터(다른 모든 매장 배율 +0.5), 철거 업체(매장이면 1장, 정비마다 한 번), 이전 등록소(설비를 옮긴다)
+// 철거(되팔기): 재활용 센터(다른 모든 매장 배율 +0.5), 철거 업체(정비마다 처음 되파는 건물은 낸 값을 모두), 이전 등록소(설비를 옮긴다)
+// 기념품 가게에 낸 값 2. 철거 업체가 있어 2장을 모두 돌려받는다
 const b0 = S(['gift_shop', 'plaza', 'wrecker', 'recycling_center', 'relocation_office', 'pub', null], { fit: ['jumbo'] });
-eq('철거', (() => { const r = apply(ix, b0, { type: 'demolish', tile: 0, transfer: { to: 5, fittings: ['jumbo'] } }); return [r.board[0], r.fit[5], r.grow[5], r.coupons, r.wreckerUsed]; })(), [null, ['jumbo'], 5, 1, true]);
-eq('지원 건물의 철거', (() => { const r = apply(ix, b0, { type: 'demolish', tile: 1 }); return [r.grow[0], r.grow[5], r.coupons]; })(), [5, 5, 0]);
+eq('철거', (() => { const r = apply(ix, b0, { type: 'demolish', tile: 0, transfer: { to: 5, fittings: ['jumbo'] } }); return [r.board[0], r.fit[5], r.grow[5], r.coupons, r.wreckerUsed]; })(), [null, ['jumbo'], 5, 2, true]);
+// 광장에 낸 값 3. 철거 업체가 있어 3장
+eq('지원 건물의 철거', (() => { const r = apply(ix, b0, { type: 'demolish', tile: 1 }); return [r.grow[0], r.grow[5], r.coupons]; })(), [5, 5, 3]);
 eq('재활용 센터 자신의 철거', (() => { const r = apply(ix, b0, { type: 'demolish', tile: 3 }); return [r.grow[0], r.grow[5]]; })(), [0, 0]);
-eq('철거 업체는 정비마다 한 번', (() => { let r = apply(ix, b0, { type: 'demolish', tile: 0 }); r = apply(ix, r, { type: 'demolish', tile: 5 }); const a = r.coupons; r = startPrep(ix, r, 1); r = apply(ix, r, { type: 'build', id: 'pub', gap: 0 }); r = apply(ix, r, { type: 'demolish', tile: 0 }); return [a, r.coupons]; })(), [1, 2]);
+eq('철거 업체는 정비마다 한 번', (() => { let r = apply(ix, b0, { type: 'demolish', tile: 0 }); r = apply(ix, r, { type: 'demolish', tile: 5 }); const a = r.coupons; r = startPrep(ix, r, 1); r = apply(ix, r, { type: 'build', id: 'pub', gap: 0 }); r = apply(ix, r, { type: 'demolish', tile: 0 }); return [a, r.coupons]; })(), [3, 5]);   // 2(모두) + 1(절반) = 3. 다음 정비에 다시 2(모두)
 eq('옮길 자리가 없으면', !!apply(ix, S(['gift_shop', 'relocation_office', 'pub'], { fit: ['jumbo', null, 'neon_sign'] }), { type: 'demolish', tile: 0, transfer: { to: 2, fittings: ['jumbo'] } }).illegal, true);
 eq('빈 부지', ok(apply(ix, S(['gift_shop', 'pub']), { type: 'addTile', pos: 1, special: 'empty_lot' })), ['gift_shop', null, 'pub']);
 
 // ── 웨이브의 끝과 시장 ──
-// 대기업 사옥: 이전 매장(1등급)을 철거하고 다음 매장 배율 +3.0. 재활용 센터 +0.5, 철거 업체 1장
-eq('대기업 사옥', (() => { const r = endWave(ix, S(['gift_shop', 'conglomerate_tower', 'pub', 'wrecker', 'recycling_center'])).state; return [r.board[0], r.grow[2], r.coupons]; })(), [null, 35, 1]);
+// 대기업 사옥: 이전 매장(1등급)을 철거하고 다음 매장 배율 +3.0. 재활용 센터 +0.5. 대기업 사옥이 허는 것은 되파는 것이 아니다(상품권 0)
+eq('대기업 사옥', (() => { const r = endWave(ix, S(['gift_shop', 'conglomerate_tower', 'pub', 'wrecker', 'recycling_center'])).state; return [r.board[0], r.grow[2], r.coupons]; })(), [null, 35, 0]);
 eq('대기업 사옥 큰 매장은 헐지 않는다', endWave(ix, S(['mall_A2', '#', 'conglomerate_tower', 'pub'])).state.board, ['mall_A2', '#', 'conglomerate_tower', 'pub']);
 // 증권 거래소: 상품권 1장을 내고 가장 큰 매장의 키운 배율을 두 배
 eq('증권 거래소', (() => { const r = endWave(ix, S(['mall_A2', '#', 'stock_exchange', '#', '#'], { grow: [12], coupons: 3 })).state; return [r.grow[0], r.coupons]; })(), [24, 2]);
@@ -232,12 +234,56 @@ eq('기부를 청하지 않는 웨이브', donationOptions(ix, 3, 1e15).map(o =>
 eq('쫓겨난다', exchange(ix, S([]), 2, T2 - 1).pass, false);
 eq('지역 화폐 우대', exchange(ix, S([], { perks: ['local_currency'] }), 2, T2).coupons, 5);
 eq('그린벨트 해제', grantPerk(ix, S(['gift_shop']), 'green_belt').cards, ['empty_lot', 'empty_lot']);
-// 카드의 값: 매장과 설비 2, 지원 건물 3, 5, 7, 칸 5. 첫 정비는 반값(올림). 다시 뽑기는 1장부터 +1
-const cards = [{ t: 'shop', id: 'pub' }, { t: 'fitting', id: 'jumbo' }, { t: 'support', id: 'plaza' }, { t: 'support', id: 'terminus' }, { t: 'support', id: 'overpass' }, { t: 'lot', id: 'empty_lot' }, { t: 'tile', id: 'rotary' }];
+// 카드의 값: 매장과 설비 꾸러미 2, 지원 건물 3, 5, 7, 칸 5. 첫 정비는 반값(올림). 다시 뽑기는 1장부터 +1
+const cards = [{ t: 'shop', id: 'pub' }, { t: 'fitpack', id: 'fitpack' }, { t: 'support', id: 'plaza' }, { t: 'support', id: 'terminus' }, { t: 'support', id: 'overpass' }, { t: 'lot', id: 'empty_lot' }, { t: 'tile', id: 'rotary' }];
 eq('카드의 값', [cards.map(c => cardPrice(ix, c)), cards.map(c => cardPrice(ix, c, true)), [0, 1, 2].map(n => rerollPrice(ix, n)), emptyState(ix).coupons, emptyState(ix).board.length], [[2, 2, 3, 5, 7, 5, 5], [1, 1, 2, 3, 4, 3, 3], [1, 2, 3], 5, 12]);
 eq('버스 노선과 관광객 유치', [sends(ix, S([], { perks: ['bus_route'] })), offerSize(ix, S([], { perks: ['tourism'] })), sends(ix, S([])), offerSize(ix, S([]))], [4, 4, 3, 3]);
 // 웨이브: 키운 배율이 다음 드워프에게 이어진다. 10, 15 / 20, 25 (단골 명부 +0.5씩)
 eq('웨이브', (() => { const r = runWave(ix, S(['gift_shop', 'regular_ledger']), [SHOPPER, SHOPPER]); return [r.perDwarf.map(x => x.sales), r.growAfter[0]]; })(), [[25, 45], 20]);
+
+// ── 5.1: 되팔기 ──
+// 낸 값의 절반(내림). 매장 2 → 1, 지원 건물 3 → 1, 5 → 2, 7 → 3
+const r0 = S(['gift_shop', 'plaza', 'terminus', '#', 'overpass', '#', '#', null]);
+eq('되팔기', [0, 1, 2, 4].map(t => apply(ix, r0, { type: 'demolish', tile: t }).coupons), [1, 1, 2, 3]);
+eq('되파는 값', [0, 1, 2, 4].map(t => sellValue(ix, r0, t)), [1, 1, 2, 3]);
+// 첫 구매 할인으로 1장에 산 매장은 0장. 3장에 산 2칸 지원 건물은 1장
+eq('첫 구매 할인으로 산 건물', (() => { let r = apply(ix, S([null, null, null]), { type: 'build', id: 'pub', gap: 0, paid: 1 }); r = apply(ix, r, { type: 'build', id: 'terminus', gap: 1, paid: 3 }); return [r.paid, apply(ix, r, { type: 'demolish', tile: 0 }).coupons, apply(ix, r, { type: 'demolish', tile: 1 }).coupons]; })(), [[1, 3, 0], 0, 1]);
+// 합친 매장은 들어간 카드의 값을 모두 더한다. 2 + 2 + 2 = 6 → 3장. 첫 구매 할인의 1 + 보통 2 = 3 → 1장
+eq('합친 매장을 되판다', (() => { let r = apply(ix, S([null, null, null, null]), { type: 'build', id: 'pub', gap: 0 }); r = apply(ix, r, { type: 'merge', tile: 0, id: 'pub' }); r = apply(ix, r, { type: 'merge', tile: 0, id: 'dive_bar' }); return [r.board[0], r.paid[0], apply(ix, r, { type: 'demolish', tile: 0 }).coupons]; })(), ['bar_B3', 6, 3]);
+eq('합친 매장의 낸 값', (() => { let r = apply(ix, S([null, null, null]), { type: 'build', id: 'pub', gap: 0, paid: 1 }); r = apply(ix, r, { type: 'merge', tile: 0, id: 'pub' }); return [r.paid[0], apply(ix, r, { type: 'demolish', tile: 0 }).coupons]; })(), [3, 1]);
+eq('보드의 매장끼리 합치면', (() => { const r = apply(ix, S(['pub', 'pub', null], { paid: [1, 2] }), { type: 'merge', tile: 0, from: 1 }); return [r.board, r.paid[0]]; })(), [['bar_B2', '#', null], 3]);
+// 바꿔 짓기도 되파는 것이다. 기념품 가게 2 → 1장
+eq('바꿔 지으면', (() => { const r = apply(ix, S(['gift_shop', null]), { type: 'replace', tile: 0, id: 'pub' }); return [r.board[0], r.coupons, r.paid[0]]; })(), ['pub', 1, 2]);
+// 철거 업체 자신은 절반이고, 철거 업체의 한 번을 쓰지 않는다
+eq('철거 업체 자신', (() => { const r = apply(ix, S(['wrecker', 'gift_shop']), { type: 'demolish', tile: 0 }); return [r.coupons, r.wreckerUsed]; })(), [1, false]);
+eq('되팔기 스위치를 끄면', apply(index(data, { resale: false }), S(['gift_shop', 'wrecker']), { type: 'demolish', tile: 0 }).coupons, 0);
+// 옮겨도 낸 값은 건물을 따라간다
+eq('옮기면 낸 값도', apply(ix, S(['terminus', '#', null, 'pub'], { paid: [3, null, null, 1] }), { type: 'swap', a: 0, b: 3 }).paid, [1, 0, 3, 0]);
+
+// ── 5.1: 귀빈의 날 ──
+// 무뚝뚝이의 날: 모든 드워프가 흥을 받지 않는다. 야외무대 4 + 기념품 가게 10 = 14, 두 바퀴 28. 귀빈은 3배라 84
+eq('무뚝뚝이의 날', (() => { const r = runWave(ix, S(['outdoor_stage', 'gift_shop']), [PLAIN], 'stoic'); return [r.perDwarf.map(x => x.sales), r.guest.sales, r.waveSales]; })(), [[28], 84, 112]);
+eq('귀빈이 없는 웨이브', runWave(ix, S(['outdoor_stage', 'gift_shop']), [PLAIN]).waveSales, 40);
+eq('귀빈의 날 스위치를 끄면', runWave(index(data, { guestDay: false }), S(['outdoor_stage', 'gift_shop']), [PLAIN], 'stoic').perDwarf[0].sales, 40);
+// 순례자의 날: 모든 드워프가 기본으로 1바퀴만 돈다. 느긋함도 1바퀴다
+eq('순례자의 날', (() => { const r = runWave(ix, S(['gift_shop']), [SHOPPER, D(['쇼핑', '카페'], '운동', 'easygoing')], 'pilgrim'); return [r.perDwarf.map(x => [x.sales, x.laps]), r.guest.sales]; })(), [[[10, 1], [10, 1]], 30]);
+// 미식가의 날: 모든 드워프가 좋아하지 않는 매장을 지나친다. 기념품 가게는 지나치고 펍 6 × 3 = 18, 두 바퀴 36
+eq('미식가의 날', runWave(ix, S(['gift_shop', 'pub']), [DRINKER], 'gourmet').perDwarf[0].sales, 36);
+// 감사관의 날: 모든 드워프가 가장 큰 매장을 지나친다. 기념품 가게 10씩 두 바퀴
+eq('감사관의 날', runWave(ix, S(['mall_A2', '#', 'gift_shop']), [NEUTRAL], 'auditor').perDwarf[0].sales, 20);
+// 귀빈의 보상: 넘기면 후보 하나는 늘, 귀빈의 추가 바퀴마다 하나 더, 셋까지. 아홉째 웨이브에는 없다
+eq('귀빈의 보상', [[3, 0], [3, 1], [6, 2], [6, 5], [9, 2], [2, 3]].map(([w, x]) => guestReward(ix, w, x)), [1, 2, 3, 3, 0, 0]);
+
+// ── 5.1: 야간 조명이 듣는 곱 건물 넷 ──
+eq('곱 건물에는 야간 조명이 달린다', ['hall_of_fame', 'event_booth', 'night_opening', 'stamp_tour', 'convention', 'bank'].map(id => (apply(ix, S(['gift_shop', id, id === 'stamp_tour' || id === 'convention' ? '#' : null, id === 'convention' ? '#' : null]), { type: 'attach', tile: 1, fitting: 'night_light' }).illegal ? 0 : 1)), [1, 1, 1, 1, 0, 0]);
+// 명예의 전당: 기념품 가게 II 40 × 2 = 80. 놀이방으로 만족도 +2씩, 셋째 바퀴(추가)에 ×2가 ×4 = 160
+eq('야간 조명과 명예의 전당', run(S(['mall_A2', '#', 'hall_of_fame'], { fit: ['playroom', null, 'night_light'] }), SHOPPER), [320, 3, 3]);
+// 이벤트 부스: 3번째 이용마다 ×4. 단골 손님으로 두 번씩. 10, 10 / 40, 10 / 10, 80(추가 바퀴라 ×8)
+eq('야간 조명과 이벤트 부스', run(S(['regular_customer', 'gift_shop', 'event_booth'], { fit: [null, null, 'night_light'] }), SHOPPER), [160, 3, 3]);
+// 야간 개장: 추가 바퀴에만 열고 ×3이 ×6. 앞의 가게 20씩 세 바퀴, 뒤의 가게는 셋째 바퀴에 60을 두 번
+eq('야간 조명과 야간 개장', run(S(['regular_customer', 'gift_shop', 'night_opening', 'gift_shop'], { fit: [null, null, 'night_light'] }), SHOPPER), [180, 3, 5]);
+// 스탬프 투어: 업종 넷(운동, 술집, 공연, 카페)을 이용하고 지나면 ×6. 6 + 2 + 4 + 6 = 18, 기념품 가게 16 × 6 = 96. 셋째 바퀴(추가)는 ×12라 192
+eq('야간 조명과 스탬프 투어', run(S(['swimming_pool', 'dive_bar', 'outdoor_stage', 'coffee_shop', 'stamp_tour', '#', 'gift_shop'], { fit: [null, null, null, null, 'night_light'] }), D(['쇼핑', '공연'], '식당')), [438, 3, 3]);
 
 console.log(`손으로 셈한 사례: 통과 ${pass} / ${pass + fail}`);
 if (fail) process.exit(1);
