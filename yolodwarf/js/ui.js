@@ -190,7 +190,7 @@ function bldHTML(i, pos) {
   }
   return `<div class="bld support${link}" data-uid="${st.uid[i]}" style="--kc:#70757f"><div class="kbar"><i></i></div>
     <div class="tname"><span class="nm">${def.name}</span>${tagsOf(def).map(k => `<em class="mk tagm" title="${TAGS[k].name}: ${TAG_MEAN[k] || ''}">${TAGS[k].icon}</em>`).join('')}${def.size > 1 ? `<em class="mk">${def.size}칸</em>` : ''}</div>${fitLine(i)}
-    <div class="ttext">${rich(def.text)}</div></div>`;
+    <div class="ttext">${rich(def.text)}${nowText(def, i)}</div></div>`;
 }
 function bodyHTML(i, pos) {
   const st = game.state.st, h = headOf(i), def = bldDef(st.board[h]), last = i === h + sizeAt(h) - 1, kc = def.kinds ? kindColor(def.kinds[0]) : '#70757f';
@@ -342,7 +342,7 @@ function cardInner(cd, extra = '') {
     return `<div class="kbar">${def.kinds.map(k => `<i style="background:${kindColor(k)}"></i>`).join('')}</div>
       <div class="cname">${def.name} <small>${def.kinds.map(k => ICONS[k] + k).join(' + ')} · 요금 <b>${def.fee}</b></small>${extra}</div><div class="ctext">${rich(def.text)}</div>
       ${mt.length ? `<div class="cmerge">⊕ 보드의 ${[...new Set(mt.map(j => bldName(game.state.st.board[j])))].join(', ')}와 합칠 수 있음</div>` : ''}`; }
-  return `<div class="kbar"><i></i></div><div class="cname">${def.name} <small>지원 건물 · ${def.size}칸</small>${extra}</div>${tagsOf(def).length ? `<div class="tagrow">${tagChips(def)}</div>` : ''}<div class="ctext">${rich(def.text)}</div>`;
+  return `<div class="kbar"><i></i></div><div class="cname">${def.name} <small>지원 건물 · ${def.size}칸</small>${extra}</div>${tagsOf(def).length ? `<div class="tagrow">${tagChips(def)}</div>` : ''}<div class="ctext">${rich(def.text)}${nowText(def)}</div>`;
 }
 function dwarfCard(d, i, extra = '') {
   return `<div class="dwarf ${extra}" data-dwarf="${i}">
@@ -397,6 +397,19 @@ function renderTray() {
 
 // ── 살펴보기 창 ──────────────────────────────────────────────
 const PART = { support: '지원 건물과 칸', guest: '귀빈', fan: '단골', regulars_book: '단골 장부', famous: '맛집 인증', open_run: '오픈런', booth: '이벤트 부스', hall: '명예의 전당', night: '야간 개장', bonus: '매장의 덤', stamp: '스탬프 투어', night_light: '야간 조명' };
+// 광장, 금고, 쇼룸: 문구 뒤에 지금의 값을 셈해서 붙인다. "(지금 ×3)". 숫자는 데이터의 effect에서 읽는다(엔진의 셈과 같다)
+// tile: 보드에 놓인 건물의 첫 칸(카드면 null). 쇼룸은 보드에 놓였고 겨냥한 매장이 있을 때만 붙인다
+const x1 = v => String(Math.round(v * 10) / 10);
+function nowText(def, tile = null) {
+  const e = def.effect, st = game.state.st; if (!e) return '';
+  const val = n => (e.den + e.num * n) / e.den; let vals;
+  if (e.type === 'plaza') vals = [val(st.board.filter(b => b === null).length)];
+  else if (e.type === 'vault') vals = [val(st.coupons)];
+  else if (e.type === 'showroom') { if (tile == null || st.board[tile] !== def.id) return ''; vals = E.reach(ix, st, tile).hit.map(j => val(st.fit[j].length)); if (!vals.length) return ''; }
+  else return '';
+  const lo = x1(Math.min(...vals)), hi = x1(Math.max(...vals));
+  return ` <span class="nowx">(지금 ×${lo}${hi !== lo ? ` ~ ×${hi}` : ''})</span>`;
+}
 const sellLabel = i => (game.sw.resale ? `되팔기 🎟 ${game.sellValue(i)}장` : '철거');
 // 이 지원 건물에 달 수 있는 지원 건물용 설비
 const tagNote = def => { const fs = data.fittings.filter(f => f.on !== 'shop'), ok = fs.filter(f => def[f.needs]); return `<p class="dim">${ok.length ? `달 수 있는 설비: ${ok.map(f => `<b>${f.name}</b>`).join(', ')}` : '꼬리표가 없어요. 지원 건물용 설비를 달 수 없어요.'}</p>`; };
@@ -418,7 +431,7 @@ function detailTile(t) {
   const paidLine = game.sw.resale ? `<p class="dim paidl">낸 값 🎟 ${st.paid[i]}장 · 되파는 값 🎟 ${game.sellValue(i)}장${game.wreckerWorks(i) ? ' <b class="good">(철거 업체: 낸 값을 모두)</b>' : ''}</p>` : '';
   if (!isShop(id)) {
     const r = E.reach(ix, st, i, p), names = a => a.map(j => `<b>${bldName(st.board[j])}</b>`).join(', ');
-    return `<h3>${def.name} <small>${span} · 지원 건물 ${def.size}칸</small> ${tagChips(def)}</h3><p>${rich(def.text)}</p>${tagNote(def)}${fits}${spLine}${spOther}${paidLine}${acts}
+    return `<h3>${def.name} <small>${span} · 지원 건물 ${def.size}칸</small> ${tagChips(def)}</h3><p>${rich(def.text)}${nowText(def, i)}</p>${tagNote(def)}${fits}${spLine}${spOther}${paidLine}${acts}
       <p>${r.hit.length ? `겨냥하는 건물: ${names(r.hit)}` : r.zero.length ? '' : '<span class="dim">지금 겨냥하는 매장이 없어요.</span>'}${r.zero.length ? ` <span class="bad">매출을 내지 않게 되는 매장: ${names(r.zero)}</span>` : ''}</p>`;
   }
   const kinds = p.kindsAt[i], g = viewGrow()[i], md = p.mods[i], by = E.aimedBy(ix, st, i, p);
@@ -442,7 +455,7 @@ function cardDetail(cd, from) {
   if (cd.t === 'fitting') { const f = fitDef(cd.id); return `<h3>🔧 ${f.name} <small>${from} · 설비</small></h3><p>${rich(f.text)}</p><p><b class="wh">${whereOf(f)}</b>에 달아요.${f.needs ? ` <span class="dim">${tagChip(f.needs)} 꼬리표가 있는 지원 건물이에요. 집으면 달 수 있는 건물이 빛나요.</span>` : ''}</p><p class="dim">설비 자리는 건물의 등급만큼이에요. 자리가 찼으면 덮을 설비를 골라요. 한 건물에 같은 설비는 하나예요.</p>`; }
   if (game.isLand(cd)) { const t = tileDef(cd.id); return `<h3>${SP_ICON[cd.id] || '✦'} ${t.name} <small>${from} · ${t.special ? '특수 칸' : '칸'}</small></h3><p>${rich(t.text)}</p><p class="dim">칸 사이의 틈에 끼워 넣어요(0번 칸의 앞과 건물이 걸친 칸 사이는 안 돼요). 한 번 놓으면 옮기지 못해요. 건물은 걸친 칸의 능력을 모두 얻어요.</p>`; }
   const def = bldDef(cd.id);
-  if (cd.t !== 'shop') return `<h3>${def.name} <small>${from} · 지원 건물 ${def.size}칸</small> ${tagChips(def)}</h3><p>${rich(def.text)}</p>${tagNote(def)}<p class="dim">같은 지원 건물은 한 채만 지을 수 있어요. 빈 칸이 이어져 있지 않아도 돼요(사이의 건물이 밀려요).</p>`;
+  if (cd.t !== 'shop') return `<h3>${def.name} <small>${from} · 지원 건물 ${def.size}칸</small> ${tagChips(def)}</h3><p>${rich(def.text)}${nowText(def)}</p>${tagNote(def)}<p class="dim">같은 지원 건물은 한 채만 지을 수 있어요. 빈 칸이 이어져 있지 않아도 돼요(사이의 건물이 밀려요).</p>`;
   const mt = mergeTargets(cd.id), line = k => { const x = shopDef(`${def.kindKey}_${k}2`); return x ? `<li><b>${x.name}</b> <small>요금 ${x.fee}</small> ${rich(x.text)}</li>` : ''; };
   return `<h3>${def.name} <small>${from} · 매장 · 요금 ${def.fee}</small> ${def.kinds.map(k => chip(k)).join('')}</h3><p>${rich(def.text)}</p>
     ${mt.length ? `<p class="good">⊕ 보드의 ${mt.map(j => `${bldName(st.board[j])} → <b>${bldName(E.nextTier(ix, st.board[j], cd.id))}</b>`).join(', ')}</p>` : ''}

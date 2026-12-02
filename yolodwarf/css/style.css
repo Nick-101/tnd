@@ -494,3 +494,4 @@ h3.pg { color: var(--pg); }
 .trait.dayb { background: #7c6a2c; white-space: normal; }
 .paidl { font-size: 12.5px; margin: 4px 0; }
 .gt tr.cur td { color: var(--gold); }
+.nowx { color: var(--gold); font-weight: 700; white-space: nowrap; }
