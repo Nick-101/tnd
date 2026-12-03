@@ -1,4 +1,4 @@
-// 욜로드워프 데모 5.1: 한 판을 처음부터 끝까지 굴리는 봇. 난수, 덱, 상점의 카드 뽑기, 사는 손, 놓는 손이 여기에 있다.
+// 욜로드워프 데모 5.2: 한 판을 처음부터 끝까지 굴리는 봇. 난수, 덱, 상점의 카드 뽑기, 사는 손, 놓는 손이 여기에 있다.
 // 쓰는 법: node yolodwarf5_bot.mjs <판 수> [씨앗] [스위치 JSON] [옵션 JSON]
 //   옵션: { "eliminate": true(최소 환전액에 못 미치면 끝낸다) | false(끝까지 돌려 매출만 본다), "donate": "max" | "none" | "low", "buyer": "smart" | "random", "couponWorth": 0.1 }
 // 봇은 구조만 잰다. 사람은 봇보다 잘한다. 숫자는 비로만 읽는다.
@@ -28,9 +28,9 @@ export function genShop(ix, st, r, hand = [], first = false) {
   const cfg = ix.c.cardShop, w = first ? cfg.firstOdds : cfg.odds;
   const usedSup = new Set([...st.board.filter(b => b && ix.supports.has(b)), ...hand.filter(cd => cd.t === 'support').map(cd => cd.id)]);
   const usedTile = new Set([...st.tiles.filter(Boolean), ...hand.filter(cd => cd.t === 'tile').map(cd => cd.id)]);
-  const base = ix.data.shops.filter(s => s.tier === 1);
+  const base = ix.data.shops.filter(s => s.tier === 1), baseW = base.map(s => (s.kindKey === 'rest' ? cfg.restWeight : 1));   // 여관은 다른 매장의 절반 확률
   const draw = kind => {
-    if (kind === 'shop') return { t: 'shop', id: pick(r, base).id };   // 매장: 1등급 16곳에서 고르게. 지은 매장이 더 잘 뜨는 보정은 없다
+    if (kind === 'shop') return { t: 'shop', id: pickW(r, base, baseW).id };   // 매장: 1칸 매장 여섯에서. 지은 매장이 더 잘 뜨는 보정은 없다
     if (kind === 'fitpack') return { t: 'fitpack', id: 'fitpack' };
     if (kind.startsWith('support')) {   // 지원 건물: 그 크기에서, 보드와 패와 이 상점에 없는 것 가운데 고르게. 남은 것이 없으면 설비 꾸러미가 된다
       const size = +kind.slice(-1); const left = ix.data.supports.filter(s => s.size === size && !usedSup.has(s.id)).map(s => s.id);
@@ -137,12 +137,16 @@ export function playRun(ix, seed, opt = {}) {
     let shop = genShop(ix, st, r, held, first);
     const see = () => { for (const p of shop) { if (p.card.t === 'support') stat.supSeen.add(p.card.id); if (p.card.t === 'fitpack') stat.fitSeen++; } stat.cardsSeen += shop.length; }; see();
     const c0prep = st.coupons; const bigSeen = new Set(); let bigBought = 0;
+    // 랜드마크: 서로 다른 업종의 III 둘이 보드에 있으면 인허가료를 모은다(그동안 카드를 사지 않는다). 모였으면 세운다
+    const lmPairs = s0 => { const hs = []; s0.board.forEach((id, i) => { if (id && id !== E.BODY && ix.shops.has(id) && ix.shops.get(id).tier === 3) hs.push(i); }); const out = []; for (const a of hs) for (const b2 of hs) if (a < b2 && E.nextTier(ix, s0.board[a], s0.board[b2])) out.push([a, b2]); return out; };
+    for (;;) { const ps = lmPairs(st); if (!ps.length || st.coupons < ix.c.landmark.permit) break; let bl = null; for (const [a, b2] of ps) { const nx = E.apply(ix, st, { type: 'merge', tile: a, from: b2 }); if (nx.illegal) continue; const im = improve(ix, nx, ctx); const v = evalBoard(ix, im, ctx); if (!bl || v > bl.v) bl = { v, st: im }; } if (!bl || bl.v <= evalBoard(ix, st, ctx)) break; st = bl.st; stat.landmarks = (stat.landmarks || 0) + 1; }
+    const lmReserve = () => (o.noSave ? 0 : lmPairs(st).length ? ix.c.landmark.permit : 0);
     let bought = 0, rerolls = 0;
     for (;;) {
       if (first && o.firstMax && bought >= o.firstMax) break;
       const base = evalBoard(ix, st, ctx); let best = null;
       for (const p of shop) {
-        if (p.sold) continue; const price = E.cardPrice(ix, p.card, first); if (price >= 5) bigSeen.add(p); if (st.coupons < price) continue;
+        if (p.sold) continue; const price = E.cardPrice(ix, p.card, first); if (price >= 5) bigSeen.add(p); if (st.coupons < price || st.coupons - price < lmReserve()) continue;
         let gain;
         if (o.buyer === 'random') gain = r();
         else if (p.card.t === 'lot') gain = st.board.includes(null) ? 0.03 : 0.3;
@@ -165,7 +169,7 @@ export function playRun(ix, seed, opt = {}) {
           if (pl) { stat.sells++; st = { ...pl.st, coupons: pl.st.coupons - pl.price }; pl.p.sold = true; bought++; stat.bought++; if (pl.price >= 5) bigBought++; held.push(...drain()); continue; }
         }
         const rc = E.rerollPrice(ix, rerolls);
-        if (!first && o.buyer !== 'random' && rerolls < (o.maxRerolls ?? 3) && st.coupons >= rc + (o.rerollReserve ?? 3)) {
+        if (!first && o.buyer !== 'random' && rerolls < (o.maxRerolls ?? 3) && st.coupons >= rc + (o.rerollReserve ?? 3) + lmReserve()) {
           st = { ...st, coupons: st.coupons - rc }; rerolls++; stat.rerolls++;
           shop = genShop(ix, st, r, held, first); see(); continue;
         }

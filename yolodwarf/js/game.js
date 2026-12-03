@@ -1,4 +1,4 @@
-// 한 판의 진행 (데모 5.1 규칙 문서의 1~4절, 12~13절). DOM을 쓰지 않는다. 계산과 보드에 손대는 일은 engine.js에 맡긴다.
+// 한 판의 진행 (데모 5.2. 규칙 문서의 1~4절, 12~13절). DOM을 쓰지 않는다. 계산과 보드에 손대는 일은 engine.js에 맡긴다.
 // 단계(phase): intro → prep(정비: 상점과 패) → pick(드워프 고르기) … → guest(귀빈이 돌 차례) → judge(판정, 웨이브 끝에 일하는 건물)
 //   → donate(기부) → perk(특혜가 나온다) → exchange(환전) → reward(귀빈의 보상) → prep … → over
 import * as E from './engine.js';
@@ -49,9 +49,9 @@ export function createGame(data0, { seed, switches = {}, tilesStart = null } = {
     const cfg = c.cardShop, w = first ? cfg.firstOdds : cfg.odds;
     const usedSup = new Set([...st.board.filter(b => b && isSup(b)), ...held.filter(cd => cd.t === 'support').map(cd => cd.id)]);
     const usedTile = new Set([...st.tiles.filter(Boolean), ...held.filter(cd => cd.t === 'tile').map(cd => cd.id)]);
-    const base = data.shops.filter(x => x.tier === 1);
+    const base = data.shops.filter(x => x.tier === 1), wOf = x => (x.kindKey === 'rest' ? cfg.restWeight ?? 1 : 1);   // 여관은 다른 매장의 절반 확률
     const draw = kind => {
-      if (kind === 'shop') return { t: 'shop', id: pick(r, base).id };   // 16곳에서 고르게
+      if (kind === 'shop') return { t: 'shop', id: r.weighted(base, wOf).id };   // 1칸 매장 여섯에서
       if (kind === 'fitpack') return { t: 'fitpack', id: 'fitpack' };
       if (kind.startsWith('support')) {
         const size = +kind.slice(-1), left = data.supports.filter(x => x.size === size && !usedSup.has(x.id)).map(x => x.id);
@@ -125,8 +125,8 @@ export function createGame(data0, { seed, switches = {}, tilesStart = null } = {
     s.phase = 'prep'; s.end = null; s.guestRun = null;
     const before = s.st.coupons;
     s.st = E.startPrep(ix, s.st, waveNo());                       // 이자, 철거 업체
-    s.log[s.wave] = { wave: waveNo(), couponsBeforeInterest: before, couponsAfterInterest: s.st.coupons, interest: s.st.coupons - before, shown: [], bought: [], rerolls: 0, used: [], merged: [], discarded: [], returned: [], demolished: [], sold: [], packs: [], keptCards: [],
-      coupons: { exchange: 0, interest: s.st.coupons - before, lottery: 0, tip: 0, duty: 0, jar: 0, resale: 0 }, donation: null, perk: null, endEvents: [], reward: null, board: null, tiles: null };
+    s.log[s.wave] = { wave: waveNo(), couponsBeforeInterest: before, couponsAfterInterest: s.st.coupons, interest: s.st.coupons - before, shown: [], bought: [], rerolls: 0, used: [], merged: [], discarded: [], returned: [], demolished: [], sold: [], packs: [], landmarks: [], keptCards: [],
+      coupons: { exchange: 0, interest: s.st.coupons - before, lottery: 0, tip: 0, duty: 0, jar: 0, resale: 0, permit: 0 }, donation: null, perk: null, endEvents: [], reward: null, board: null, tiles: null };
     s.shopRng = makeRng(`${s.seed}/shop/${s.wave}`); s.packRng = makeRng(`${s.seed}/pack/${s.wave}`); s.pack = null;
     s.shop = s.carry ? [{ card: s.carry, sold: false, carried: true, extra: true }] : []; s.carry = null;
     s.rerolls = 0; s.pin = null;
@@ -259,7 +259,9 @@ export function createGame(data0, { seed, switches = {}, tilesStart = null } = {
       const a = s.st.board[from], z = op.type === 'merge' || op.type === 'swap' ? s.st.board[where.tile] : null;
       const r = applyOp(op); if (r.illegal) return r;
       let text;
-      if (op.type === 'merge') { const now = bname(E.nextTier(ix, z, a)); text = `합치기: ${bname(z)} + ${bname(a)}(보드) → ${now}`; noteLog().merged.push(`${bname(z)} + ${bname(a)}(보드) → ${now}`); }
+      if (op.type === 'merge') { const nid = E.nextTier(ix, z, a), now = bname(nid);
+        if (E.isLandmark(ix, nid)) { const permit = c.landmark.permit, l = noteLog(); l.coupons.permit -= permit; l.landmarks.push({ landmark: now, materials: [bname(z), bname(a)], permit }); l.merged.push(`${bname(z)} + ${bname(a)}(보드) → 랜드마크 ${now} · 인허가료 ${permit}장`); text = `랜드마크: ${bname(z)} + ${bname(a)} → ${now} · 시장의 인허가 🎟 −${permit}장`; }
+        else { text = `합치기: ${bname(z)} + ${bname(a)}(보드) → ${now}`; noteLog().merged.push(`${bname(z)} + ${bname(a)}(보드) → ${now}`); } }
       else if (op.type === 'swap') text = `자리 바꾸기: ${bname(a)} ↔ ${z ? bname(z) : '빈 칸'}`;
       else text = `옮기기: ${bname(a)} ${from}번 → 틈 ${op.gap}`;
       return { ok: true, op, back: r.back, text };
@@ -295,7 +297,7 @@ export function createGame(data0, { seed, switches = {}, tilesStart = null } = {
       if (s.phase !== 'pick' || !dwarf) return null;
       const offered = s.hand3.map(d => ({ name: d.name, trait: d.trait ? ix.traits.get(d.trait).name : null }));
       const out = commitRun(E.runDwarf(ix, s.st, dayOf(dwarf)), dwarf);
-      s.waveSends.push({ name: dwarf.name, trait: dwarf.trait ? ix.traits.get(dwarf.trait).name : null, likes: dwarf.likes, dislike: dwarf.dislike, sales: out.sales, laps: out.laps, offered });
+      s.waveSends.push({ name: dwarf.name, trait: dwarf.trait ? ix.traits.get(dwarf.trait).name : null, likes: dwarf.likes, dislike: dwarf.dislike, sales: out.sales, laps: out.laps, days: out.laps, happyByDay: out.happyByDay, offered });
       s.sendIndex += 1;
       if (s.sendIndex < sendsNow()) nextHand();
       else if (api.isGuestWave()) { s.hand3 = []; s.phase = 'guest'; }
@@ -306,7 +308,7 @@ export function createGame(data0, { seed, switches = {}, tilesStart = null } = {
       if (s.phase !== 'guest') return null;
       const g = { ...guestOfWave(), guest: true };
       const out = commitRun(E.runDwarf(ix, s.st, g), g);
-      s.guestRun = { id: g.id, name: g.name, sales: out.sales, laps: out.laps, extraLaps: out.extraLaps };
+      s.guestRun = { id: g.id, name: g.name, sales: out.sales, laps: out.laps, extraLaps: out.extraLaps, happyByDay: out.happyByDay };
       finishWave();
       return out;
     },
@@ -371,15 +373,15 @@ export function createGame(data0, { seed, switches = {}, tilesStart = null } = {
     record() {
       const st = s.st;
       return {
-        game: '욜로드워프 데모 5.1', version: data.version || 'demo5.1', data: `${data.version || ''} ${data.date || ''}`.trim(), seed: s.seed,
+        game: '욜로드워프 데모 5.2', version: data.version || 'demo5.2', data: `${data.version || ''} ${data.date || ''}`.trim(), seed: s.seed,
         switches: { ...sw, tilesStart: c.tilesStart },
         guests: s.guests.map((id, k) => ({ wave: c.guests.waves[k], name: ix.guests.get(id).name })),
         result: { outcome: s.outcome === 'clear' ? '완주' : s.outcome === 'fail' ? `웨이브 ${waveNo()}에서 쫓겨남` : `진행 중(웨이브 ${waveNo()}, ${s.phase})`, wave: waveNo(), totalSales: s.total, coupons: st.coupons,
-          perks: st.perks.map(id => ix.perks.get(id).name), bestPay: s.bestPay ? s.bestPay.pay : 0, maxLaps: s.maxLaps, finite: Number.isFinite(s.total) },
+          perks: st.perks.map(id => ix.perks.get(id).name), bestPay: s.bestPay ? s.bestPay.pay : 0, maxDays: s.maxLaps, landmarks: s.log.flatMap(l => l.landmarks.map(x => x.landmark)), permitPaid: s.log.reduce((a, l) => a + l.landmarks.reduce((b, x) => b + x.permit, 0), 0), finite: Number.isFinite(s.total) },
         waves: s.log.map((l, w) => { const r = s.results[w]; return { wave: w + 1, sales: r ? r.sales : null, minExchange: minOf(w), passed: r ? r.passed : null,
           couponsBeforeInterest: l.couponsBeforeInterest, couponsAfterInterest: l.couponsAfterInterest, guestDay: l.guestDay || null, couponsReceived: l.coupons, cardsShown: l.shown, cardsBought: l.bought, rerolls: l.rerolls, cardKeptInShop: l.keptInShop || null,
-          cardsPlaced: l.used, merged: l.merged, fittingsReturned: l.returned, cardsDiscarded: l.discarded, cardsKeptInHand: l.keptCards, fittingPacks: l.packs, sold: l.sold, demolished: l.demolished,
-          sends: r ? r.sends : s.waveSends, guest: r && r.guest ? { name: r.guest.name, sales: r.guest.sales, laps: r.guest.laps, extraLaps: r.guest.extraLaps } : null,
+          cardsPlaced: l.used, merged: l.merged, fittingsReturned: l.returned, cardsDiscarded: l.discarded, cardsKeptInHand: l.keptCards, fittingPacks: l.packs, landmarks: l.landmarks, sold: l.sold, demolished: l.demolished,
+          sends: (r ? r.sends : s.waveSends).map(({ laps, ...x }) => x), guest: r && r.guest ? { name: r.guest.name, sales: r.guest.sales, days: r.guest.laps, extraDays: r.guest.extraLaps, happyByDay: r.guest.happyByDay } : null,
           donation: l.donation, perk: l.perk, endOfWave: l.endEvents, reward: l.reward, boardAtEndOfPrep: l.board, specialTiles: l.tiles }; }),
         boardNow: boardSnap(), specialTilesNow: tilesSnap(), tiles: st.board.length, hand: s.hand.map(cardName),
       };

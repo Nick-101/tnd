@@ -495,3 +495,20 @@ h3.pg { color: var(--pg); }
 .paidl { font-size: 12.5px; margin: 4px 0; }
 .gt tr.cur td { color: var(--gold); }
 .nowx { color: var(--gold); font-weight: 700; white-space: nowrap; }
+
+/* ── 데모 5.2: 랜드마크, 기운, 행복, 상태 ── */
+.tile .bld.landmark { background: linear-gradient(135deg, color-mix(in srgb, #f5c84b 30%, var(--panel2)), color-mix(in srgb, var(--kc) 22%, var(--panel2))) !important; border: 2px solid #f5c84b !important; box-shadow: inset 0 0 0 1px #7a5c10, 0 0 8px rgba(245, 200, 75, .35); }
+.tile .bld.landmark .nm { color: #ffe59a; } .tile .bld.landmark .tkind { color: #ffe59a; font-weight: 700; }
+.mk.lmk { color: #ffd766; font-size: 10px; font-weight: 800; white-space: nowrap; }
+.mb.lmnow { border-color: #f5c84b; background: color-mix(in srgb, #f5c84b 12%, var(--panel2)); } .lmbox .arrowbig { font-size: 22px; }
+.permit { font-size: 15px; padding: 6px 10px; border: 1px dashed #f5c84b; border-radius: 8px; } .permit.bad { border-color: var(--bad); }
+.cxitem.lmitem { border-color: #7a5c10; } .cx td.got { outline: 2px solid var(--good); }
+.epips { display: inline-flex; gap: 2px; vertical-align: middle; } .epips i { font-style: normal; font-size: 17px; line-height: 1; color: #3a4150; } .epips i.on { color: #ffd23f; text-shadow: 0 0 6px rgba(255, 210, 63, .6); }
+.st.happy { display: inline-flex; align-items: center; gap: 5px; } .st.happy em { font-style: normal; font-weight: 800; color: var(--fever, #ff8a3c); font-size: 12px; }
+.hbar { display: inline-block; width: 70px; height: 9px; border-radius: 5px; background: #3a4150; overflow: hidden; } .hbar i { display: block; height: 100%; background: #ff7fa5; transition: width .2s; } .st.happy.over .hbar i { background: #ffb13c; }
+.states { display: inline-flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
+.sico { font-size: 11.5px; font-weight: 700; padding: 1px 7px; border-radius: 10px; background: #262b36; color: #5b6373; white-space: nowrap; filter: grayscale(1); opacity: .55; }
+.sico.on { filter: none; opacity: 1; color: #fff; background: #8a4b1f; box-shadow: 0 0 0 1px #ffb13c; }
+.pop .s.en { color: #ffd23f; } .pop .s.pre { color: #ffcf8a; }
+.pop.soberpop { border-color: #a078e8; padding: 1px 7px; } .pop.soberpop b { color: #c9b8ff; font-size: 11.5px; } .pop.soberpop small { color: #c9b8ff; }
+.line.sober { opacity: .7; }

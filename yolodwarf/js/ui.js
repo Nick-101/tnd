@@ -1,4 +1,4 @@
-// 화면 (데모 5.0). 엔진이 돌려준 기록을 재생만 한다. 규칙 계산은 하지 않는다.
+// 화면 (데모 5.2). 엔진이 돌려준 기록을 재생만 한다. 규칙 계산은 하지 않는다.
 // 보드에 손대는 일의 미리 보기는 game.simulate(엔진의 apply)를 실제로 불러 본 결과로 그린다. 놓는 것과 같은 함수다.
 import { createGame } from './game.js';
 import * as E from './engine.js';
@@ -19,10 +19,13 @@ try {
 }
 const c = data.constants;
 const WAVES = data.waves.length;
-const COLORS = { 운동: '#4fb873', 식당: '#f0923b', 카페: '#c0946a', 술집: '#a078e8', 오락: '#e8574e', 공연: '#f083b8', 쇼핑: '#e3bf3a', 휴식: '#559fec' };
-const ICONS = { 운동: '🏋️', 식당: '🍜', 카페: '☕', 술집: '🍺', 오락: '🕹️', 공연: '🎤', 쇼핑: '🛍️', 휴식: '🛏️' };
+const COLORS = { 운동: '#4fb873', 식당: '#f0923b', 술집: '#a078e8', 오락: '#e8574e', 쇼핑: '#e3bf3a', 휴식: '#559fec' };
+const ICONS = { 운동: '🏋️', 식당: '🍜', 술집: '🍺', 오락: '🕹️', 쇼핑: '🛍️', 휴식: '🛏️' };
 const SP_ICON = { empty_lot: '🟫', rotary: '🔄', station_front: '🚉', old_site: '🏚️', back_door: '🚪', stall_spot: '🏮', lookout: '🔭' };
-const SN = { hunger: '허기', fullness: '포만감', tipsy: '취기', hype: '흥', tired: '피로', fatigue: '피로', all: '스택의 합' };
+const SN = { hunger: '허기', fullness: '포만감', tipsy: '취기', hype: '행복', tired: '쓴 기운', all: '스택의 합' };   // 데이터와 엔진의 hype는 행복, tired는 쓴 기운이다
+const ENERGY = c.energy;
+const isLm = id => E.isLandmark(ix, id);
+const tierLabel = def => (def.landmark ? '랜드마크' : `${ROMAN[def.tier]}등급`);
 const PERK_GRADE = { 1: '작은 특혜', 2: '큰 특혜', 3: '특급 특혜' };
 const KIND = { shop: '매장', support1: '지원 건물 1칸', support2: '지원 건물 2칸', support3: '지원 건물 3칸', fitpack: '설비 꾸러미', tile: '칸' };
 // 꼬리표 (규칙 8.0절). 이름과 그림은 데이터의 constants.tags에서 읽는다. 뜻과 읽는 것은 규칙 문서의 표다
@@ -49,7 +52,8 @@ const shopDef = id => find(data.shops, id), supDef = id => find(data.supports, i
 const bldDef = id => shopDef(id) || supDef(id);
 const bldName = id => (bldDef(id) ? bldDef(id).name : id);
 const fitDef = id => find(data.fittings, id), tileDef = id => find(data.tiles, id), perkDef = id => find(data.perks, id);
-const josa = (word, a, b) => { const code = word.charCodeAt(word.length - 1) - 0xac00; return word + (code >= 0 && code <= 11171 ? (code % 28 ? a : b) : b); };   // 받침에 따라 이/가, 을/를
+const josa = (word, a, b) => { if (/I$/.test(word)) return word + (/III$/.test(word) ? a : b);   // II는 '이', III은 '삼'으로 읽는다
+  const code = word.charCodeAt(word.length - 1) - 0xac00; return word + (code >= 0 && code <= 11171 ? (code % 28 ? a : b) : b); };   // 받침에 따라 이/가, 을/를
 const mayor = (text, cls = '') => `<div class="mayor ${cls}"><span class="face" title="시장">🎩</span><div class="bubble"><b>시장</b> “${text}”</div></div>`;
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
@@ -58,15 +62,15 @@ function rich(text) {
   return text.replace(/(매출 [×+][\d.½%]+)/g, '<span class="cmult">$1</span>')
     .replace(/(배율 \+[\d.]+)/g, '<span class="cmult">$1</span>')
     .replace(/(요금 \+\d+|요금 두 배)/g, '<span class="cfee">$1</span>')
-    .replace(/(만족도 [+×]\d+|상품권 \d+장)/g, '<span class="csat">$1</span>')
-    .replace(/((?:허기|포만감|취기|흥|피로|스택) \+\d+%?)/g, '<span class="cstack">$1</span>')
+    .replace(/(상품권 \d+장)/g, '<span class="csat">$1</span>')
+    .replace(/((?:허기|포만감|취기|행복|스택) \+\d+%?)/g, '<span class="cstack">$1</span>')
     .replace(/\[([^\]]+)\]/g, (m, name) => { const k = tagByName(name); return k ? tagChip(k) : m; });
 }
 
 // ── 저장되는 것: 시험용 스위치와 재생 속도뿐이다. 판의 결과는 남기지 않는다 ──
 const store = {
-  get(key, fallback) { try { const v = localStorage.getItem('yolodwarf51.' + key); return v == null ? fallback : JSON.parse(v); } catch { return fallback; } },
-  set(key, v) { try { localStorage.setItem('yolodwarf51.' + key, JSON.stringify(v)); } catch { /* 저장이 막힌 브라우저 */ } },
+  get(key, fallback) { try { const v = localStorage.getItem('yolodwarf52.' + key); return v == null ? fallback : JSON.parse(v); } catch { return fallback; } },
+  set(key, v) { try { localStorage.setItem('yolodwarf52.' + key, JSON.stringify(v)); } catch { /* 저장이 막힌 브라우저 */ } },
 };
 // 시험용 스위치 (규칙 15절). 기본값은 데이터에서 읽는다. 다른 쪽의 값은 요청서의 표 그대로다
 const DEFAULTS = { ...c.switches, tilesStart: c.tilesStart };
@@ -135,7 +139,7 @@ function renderTop() {
   const total = P ? P.out.totalBefore + P.total : s.total;
   const pct = Math.min(100, (sales / target) * 100), next = wave + 1 < WAVES ? game.minOf(wave + 1) : null, int = game.interestNext();
   $('top').innerHTML = `
-    <div class="brand">욜로드워프 <small>데모 5.1</small></div>
+    <div class="brand">욜로드워프 <small>데모 5.2</small></div>
     <div class="stat"><b class="sw">${waveLabel(wave)}</b></div>
     <div class="stat money ${sales >= target ? 'hit' : ''}"><label>웨이브 매출</label><b id="money">${big(sales)}</b><label>최소 환전액</label><b class="tg">${big(target)}</b>
       <div class="bar"><i style="width:${pct}%"></i></div></div>
@@ -152,7 +156,7 @@ function renderTop() {
     <button data-act="restart">새 판</button>`;
 }
 // 귀빈의 날: 버릇이 그 웨이브의 모든 드워프에게 걸린다
-const DAY_TEXT = { skipUnliked: '좋아하지 않는 매장을 지나쳐요', oneLap: '기본으로 1바퀴만 돌아요', noTipsy: '취기를 받지 않아요', noHunger: '허기를 받지 않아요', noHype: '흥을 받지 않아요', skipTop: '가장 큰 매장을 지나쳐요' };
+const DAY_TEXT = { skipUnliked: '좋아하지 않는 매장을 지나쳐요', oneLap: '기본으로 하루만 묵어요', noTipsy: '취기를 받지 않아요', noHunger: '허기를 받지 않아요', noHype: '행복을 받지 않아요(아무도 하루를 더 묵지 못해요)', skipTop: '가장 큰 매장을 지나쳐요' };
 const dayLine = g => `오늘은 모든 드워프가 ${DAY_TEXT[g.quirk] || g.text}`;
 const DAY_SAY = '오늘은 귀빈께서 오시는 날이네. 거리 전체가 그분 취향에 맞춰야지.';
 const dayNow = () => { const s = game.state; return ['pick', 'guest', 'judge'].includes(s.phase) || ui.playing ? game.guestDay() : null; };
@@ -175,17 +179,20 @@ function tileStats(i) {
 }
 const fitLine = i => { const st = game.state.st, cap = E.fitCapAt(ix, st, i); return `<div class="tfit"><span class="slots" title="달린 설비 / 설비 자리">🔧${st.fit[i].length}/${cap}</span>${st.fit[i].map(f => `<em class="fit" title="${fitDef(f).name}: ${fitDef(f).text}">${fitDef(f).name}</em>`).join('')}</div>`; };
 // 보드의 매장끼리 합칠 수 있는가
-const boardMergeable = j => { const st = game.state.st, id = st.board[j]; return isShop(id) && E.heads(st).some(k => k !== j && isShop(st.board[k]) && (E.nextTier(ix, id, st.board[k]) || E.nextTier(ix, st.board[k], id))); };
+const boardMergeable = j => { const st = game.state.st, id = st.board[j]; return isShop(id) && E.heads(st).some(k => { if (k === j || !isShop(st.board[k])) return false; const a = E.nextTier(ix, id, st.board[k]), b = E.nextTier(ix, st.board[k], id); return (a && !isLm(a)) || (b && !isLm(b)); }); };
+// 이 III과 랜드마크로 합칠 수 있는 보드의 다른 III들
+const lmPartners = j => { const st = game.state.st, id = st.board[j]; return isShop(id) ? E.heads(st).filter(k => k !== j && isShop(st.board[k]) && isLm(E.nextTier(ix, id, st.board[k]))) : []; };
 
 function bldHTML(i, pos) {
   const st = game.state.st, p = ui.info, id = st.board[i], def = bldDef(id), size = sizeAt(i), link = size > 1 ? ` link-${pos.dir}` : '';
   if (isShop(id)) {
     const kinds = p.kindsAt[i] || def.kinds, md = p.mods[i];
     const marks = (p.top === i ? '<em class="mk top" title="가장 큰 매장">👑</em>' : '') + (md.noPay ? '<em class="mk zero" title="이 매장은 매출을 내지 않아요(면세점이나 고가도로)">매출 0</em>' : '')
-      + (md.night ? '<em class="mk night" title="야간 개장: 기본 바퀴에는 닫아요">🌙 닫힘</em>' : '') + (boardMergeable(i) ? '<em class="mk merge" title="보드의 같은 업종 매장과 합칠 수 있어요">⊕</em>' : '');
-    return `<div class="bld shop t${def.tier}${link}" data-uid="${st.uid[i]}" style="--kc:${kindColor(def.kinds[0])}"><div class="kbar">${kinds.map(k => `<i style="background:${kindColor(k)}"></i>`).join('')}</div>
+      + (md.night ? '<em class="mk night" title="야간 개장: 기본 날수에는 닫아요">🌙 닫힘</em>' : '') + (boardMergeable(i) ? '<em class="mk merge" title="보드의 같은 매장과 합칠 수 있어요">⊕</em>' : '')
+      + (lmPartners(i).length ? `<em class="mk lmk" title="서로 다른 업종의 III 둘: ${lmPartners(i).map(k => `${bldName(st.board[k])}에 끌어다 놓으면 랜드마크 ${bldName(E.nextTier(ix, st.board[k], id))}`).join(', ')} (인허가 🎟 ${c.landmark.permit}장)">🏛 랜드마크</em>` : '');
+    return `<div class="bld shop t${def.tier}${def.landmark ? ' landmark' : ''}${link}" data-uid="${st.uid[i]}" style="--kc:${kindColor(def.kinds[0])}"><div class="kbar">${kinds.map(k => `<i style="background:${kindColor(k)}"></i>`).join('')}</div>
       <div class="tname"><span class="nm">${def.name}</span>${marks}</div>
-      <div class="tkind">${kinds.map(k => ICONS[k]).join('')} ${ROMAN[def.tier]}등급${size > 1 ? ` · ${size}칸` : ''}</div>
+      <div class="tkind">${def.landmark ? '🏛 ' : ''}${kinds.map(k => ICONS[k]).join(def.landmark ? '＋' : '')} ${tierLabel(def)}${size > 1 ? ` · ${size}칸` : ''}</div>
       ${fitLine(i)}<div class="tstats">${tileStats(i)}</div></div>`;
   }
   return `<div class="bld support${link}" data-uid="${st.uid[i]}" style="--kc:#70757f"><div class="kbar"><i></i></div>
@@ -194,7 +201,7 @@ function bldHTML(i, pos) {
 }
 function bodyHTML(i, pos) {
   const st = game.state.st, h = headOf(i), def = bldDef(st.board[h]), last = i === h + sizeAt(h) - 1, kc = def.kinds ? kindColor(def.kinds[0]) : '#70757f';
-  return `<div class="bld body ${isShop(st.board[h]) ? 'shop' : 'support'}${last ? '' : ` link-${pos.dir}`}" data-body="${h}" style="--kc:${kc}"><div class="kbar"><i style="background:${kc}"></i></div><div class="bname">↳ ${def.name}</div></div>`;
+  return `<div class="bld body ${isShop(st.board[h]) ? 'shop' : 'support'}${def.landmark ? ' landmark' : ''}${last ? '' : ` link-${pos.dir}`}" data-body="${h}" style="--kc:${kc}"><div class="kbar"><i style="background:${kc}"></i></div><div class="bname">↳ ${def.name}</div></div>`;
 }
 
 function renderBoard() {
@@ -256,7 +263,7 @@ function renderCenter() {
   const s = game.state, P = ui.play, el = $('center');
   if (!el) return;
   if (P) {
-    el.innerHTML = `<div class="cbox"><div class="ctitle">${P.out.dwarf.guest ? '귀빈 ' : ''}${P.out.dwarf.name} <small>${P.fever ? `🔥 추가 바퀴 ${P.fever}` : `바퀴 ${P.lap}`}${P.out.dwarf.guest ? ` · 매출 ×${c.guests.payMult}` : ''}</small></div>
+    el.innerHTML = `<div class="cbox"><div class="ctitle">${P.out.dwarf.guest ? '귀빈 ' : ''}${P.out.dwarf.name} <small>${P.lap}일째${P.fever ? ` · 🔥 더 묵는 날 ${P.fever}` : ''}${P.out.dwarf.guest ? ` · 매출 ×${c.guests.payMult}` : ''}</small></div>
       <div class="cbig">+${fmtBig(P.total)}</div>${P.banner ? `<div class="banner ${P.banner.cls}">${P.banner.html}</div>` : ''}</div>`;
   } else if (s.phase === 'judge') {
     const j = s.end;
@@ -267,7 +274,7 @@ function renderCenter() {
   } else if (s.phase === 'reward') {
     el.innerHTML = '<div class="cbox"><div class="ctitle">귀빈의 보상</div><div class="csub">특수 칸을 하나 골라 칸 사이의 틈(●)에 끼워 넣으세요.</div></div>';
   } else if (s.phase === 'prep') {
-    el.innerHTML = `<div class="cbox"><div class="ctitle">정비 <small>${wavePlain()}</small></div><div class="csub">상점에서 카드를 사고, 패의 카드를 보드에 놓으세요.<br>같은 업종의 매장은 겹쳐 놓으면 합쳐져요.</div></div>`;
+    el.innerHTML = `<div class="cbox"><div class="ctitle">정비 <small>${wavePlain()}</small></div><div class="csub">상점에서 카드를 사고, 패의 카드를 보드에 놓으세요.<br>같은 매장은 겹쳐 놓으면 합쳐져요(III까지). 서로 다른 업종의 III 둘은 랜드마크가 돼요.</div></div>`;
   } else if (s.phase === 'pick') {
     el.innerHTML = `<div class="cbox"><div class="ctitle">웨이브 <small>보내기 ${s.sendIndex + 1} / ${game.sendsNow()}</small></div><div class="csub">${E.offerSize(ix, s.st) === 3 ? '셋' : '넷'} 가운데 하나를 골라 보내세요.</div>${game.guestDay() ? `<div class="dayline">👑 귀빈의 날 · ${dayLine(game.guestDay())}</div>` : ''}</div>`;
   } else el.innerHTML = '';
@@ -286,25 +293,25 @@ function renderHud() {
   const s = game.state, P = ui.play, el = $('hud');
   if (P) {
     const d = P.out.dwarf, st = P.st;
-    const drunkOn = st.d >= c.thresholds.drunk, fullOn = -st.h >= c.thresholds.full;
-    const pos = Math.max(-6, Math.min(6, st.h));
+    const left = Math.max(0, ENERGY - st.tired), pos = Math.max(-6, Math.min(6, st.h));
+    const STATES = [['🍽', '허기짐', st.h > 0, '허기가 있어요. 술집에서 취기를 두 배로 받아요'], ['🫃', '배부름', st.h < 0, '포만감이 있어요. 식당을 지나쳐요'], ['🥴', '취함', st.d > 0, '취기가 있어요. 운동 매장을 지나쳐요. 좋아하는 매장의 행복이 두 배예요'], ['😩', '피곤함', st.tired >= ENERGY, '기운을 다 썼어요. 여관 말고는 모두 지나쳐요']];
+    const need = P.cost, hp = Math.min(100, (st.y / need) * 100);
     el.innerHTML = `<div class="hud ${P.fever ? 'fever' : ''}">
       <div class="hud-head"><b>${d.guest ? '👑' : '🧔'} ${d.name}</b>${d.likes.map(k => chip(k, '♥')).join('')}${d.dislike ? chip(d.dislike, '✕') : ''}${traitBadge(d)}
-        <span class="lapno">${P.fever ? `🔥 추가 바퀴 ${P.fever}` : `바퀴 ${P.lap} / 기본 ${P.out.baseLaps}`}</span></div>
+        <span class="lapno">${P.lap}일째 / 기본 ${P.out.baseLaps}일${P.fever ? ` · 🔥 더 묵는 날 ${P.fever}` : ''}</span></div>
       ${d.guest ? `<div class="hud-row"><span class="gq">버릇: ${d.text}</span><span class="state guest">매출 ×${c.guests.payMult}</span></div>` : P.out.day ? `<div class="hud-row"><span class="gq">👑 귀빈의 날 · ${dayLine(P.out.day)}</span></div>` : ''}
+      <div class="hud-row"><span class="st energy" title="기운 ${ENERGY}칸. 매장을 이용할 때마다 한 칸이 꺼지고, 여관에서 다 켜져요">⚡ 기운 <span class="epips">${Array.from({ length: ENERGY }, (_, k) => `<i class="${k < left ? 'on' : ''}">●</i>`).join('')}</span></span>
+        <span class="st happy ${st.y >= need ? 'over' : ''}" title="하루를 마칠 때 행복이 문턱 이상이면 하루 더 묵어요. 행복은 내지 않아요">😊 행복 <b>${st.y}</b> / ${need}<span class="hbar"><i style="width:${hp}%"></i></span>${st.y >= need ? '<em>하루 더!</em>' : ''}</span>
+        <span class="states">${STATES.map(([ic, nm, on, tip]) => `<span class="sico ${on ? 'on' : ''}" title="${nm}: ${tip}">${ic} ${nm}</span>`).join('')}</span></div>
       <div class="hud-row"><span class="gauge" title="허기와 포만감은 한 눈금의 양 끝이에요">
         <i class="gl">포만감</i><span class="gtrack"><em style="left:${50 + pos * (50 / 6)}%"></em></span><i class="gr">허기</i></span>
-        <b class="${st.h > 0 ? 'hungry' : st.h < 0 ? 'fullv' : ''}">${gaugeText(st.h)}</b>${fullOn ? '<span class="state full">포만 상태</span>' : ''}
-        <span class="st">🍺 ${SN.tipsy} <b>${st.d}</b></span>${drunkOn ? '<span class="state drunk">만취 상태</span>' : ''}
-        <span class="st">🎵 ${SN.hype} <b>${st.y}</b></span><span class="st">💤 ${SN.fatigue} <b>${st.tired}</b></span>${P.flags.map(f => `<span class="state flag2">${f}</span>`).join('')}</div>
-      <div class="hud-row sat"><span class="st">😊 만족도 <b class="${P.sat < 0 ? 'neg' : ''}">${P.sat}</b></span>
-        <span class="st">다음 추가 바퀴의 값 <b>${P.cost}</b></span>
-        <span class="pips">${Array.from({ length: Math.min(P.cost, 12) }, (_, k) => `<i class="${k < P.sat ? 'on' : ''}"></i>`).join('')}</span></div>
+        <b class="${st.h > 0 ? 'hungry' : st.h < 0 ? 'fullv' : ''}">${gaugeText(st.h)}</b>
+        <span class="st" title="취기는 건물을 하나 지날 때마다 1씩 깨요">🍺 ${SN.tipsy} <b>${st.d}</b></span>${P.flags.map(f => `<span class="state flag2">${f}</span>`).join('')}</div>
       <div class="hud-row sums"><span>이 ${d.guest ? '귀빈' : '드워프'}의 매출 <b>${fmtBig(P.total)}</b></span><span>이번 웨이브의 매출 <b>${fmtBig(P.waveSales)}</b> / ${fmtBig(P.out.target)}</span>${P.cps ? `<span class="tk">🎟 +${P.cps}</span>` : ''}</div></div>`;
     return;
   }
   const sends = [...s.waveSends, ...(s.guestRun ? [{ name: `귀빈 ${s.guestRun.name}`, sales: s.guestRun.sales, laps: s.guestRun.laps }] : [])]
-    .map((x, i) => `<li>${i + 1}. ${x.name} <b>${fmtBig(x.sales)}</b> <small>${x.laps}바퀴</small></li>`).join('');
+    .map((x, i) => `<li>${i + 1}. ${x.name} <b>${fmtBig(x.sales)}</b> <small>${x.laps}일</small></li>`).join('');
   const g = game.guestOfWave();
   const guestNote = g ? `<p class="gnote">${game.guestDay() ? `<b class="daytxt">👑 귀빈의 날(${g.name}): ${dayLine(g)}.</b> ` : '이번 웨이브에 귀빈이 와요. '}귀빈은 드워프를 다 보낸 뒤에 마지막으로 돌고, 매출이 ${c.guests.payMult}배예요.</p>` : '';
   const min = game.minOf(s.wave);
@@ -312,7 +319,7 @@ function renderHud() {
     const l = s.log[s.wave];
     el.innerHTML = `<h3>정비 <small>${wavePlain()} · ${s.st.board.length}칸 · 보낼 횟수 ${game.sendsNow()} · 최소 환전액 ${fmtBig(min)}</small></h3>
       ${guestNote}${s.wave >= c.interest.fromWave - 1 ? `<p class="${l.interest ? 'good' : 'dim'}">이자: 상품권 ${l.couponsBeforeInterest}장 → ${l.interest ? `이자 ${l.interest}장을 받았어요.` : `이자 없음(쥔 ${c.interest.per}장마다 1장).`}</p>` : ''}
-      <p class="dim">카드를 끌거나 누른 뒤 놓을 곳을 누르세요. 빈 칸과 틈(●)에는 짓고, 같은 업종의 매장 위에는 합치고, 다른 건물 위에는 바꿔 지어요. 설비는 건물 위에, 칸은 틈에 놓아요. 보드의 건물도 끌어서 옮기고 바꾸고 합칠 수 있어요. 모두 값이 없어요. 규칙이 헷갈리면 위의 <b>📖 가이드</b>를 누르세요.</p>`;
+      <p class="dim">카드를 끌거나 누른 뒤 놓을 곳을 누르세요. 빈 칸과 틈(●)에는 짓고, 같은 매장 위에는 합치고, 다른 건물 위에는 바꿔 지어요. 설비는 건물 위에, 칸은 틈에 놓아요. 보드의 건물도 끌어서 옮기고 바꾸고 합칠 수 있어요. 모두 값이 없어요. 규칙이 헷갈리면 위의 <b>📖 가이드</b>를 누르세요.</p>`;
   } else if (s.phase === 'pick' || s.phase === 'guest') {
     el.innerHTML = `<h3>웨이브 <small>${wavePlain()} · 보내기 ${Math.min(s.sendIndex + 1, game.sendsNow())} / ${game.sendsNow()}</small></h3>
       <ul class="sends">${sends}</ul>
@@ -395,7 +402,7 @@ function renderTray() {
 }
 
 // ── 살펴보기 창 ──────────────────────────────────────────────
-const PART = { support: '지원 건물과 칸', guest: '귀빈', fan: '단골', regulars_book: '단골 장부', famous: '맛집 인증', open_run: '오픈런', booth: '이벤트 부스', hall: '명예의 전당', night: '야간 개장', bonus: '매장의 덤', stamp: '스탬프 투어', night_light: '야간 조명' };
+const PART = { support: '지원 건물과 칸', guest: '귀빈', regulars_book: '단골 장부', famous: '맛집 인증', open_run: '오픈런', booth: '이벤트 부스', hall: '명예의 전당', night: '야간 개장', stamp: '스탬프 투어', night_light: '야간 조명' };
 // 광장, 금고, 쇼룸: 문구 뒤에 지금의 값을 셈해서 붙인다. "(지금 ×3)". 숫자는 데이터의 effect에서 읽는다(엔진의 셈과 같다)
 // tile: 보드에 놓인 건물의 첫 칸(카드면 null). 쇼룸은 보드에 놓였고 겨냥한 매장이 있을 때만 붙인다
 const x1 = v => String(Math.round(v * 10) / 10);
@@ -437,14 +444,18 @@ function detailTile(t) {
   const tags = [];
   if (p.top === i) tags.push('👑 가장 큰 매장');
   if (kinds.length > def.kinds.length) tags.push(`구름다리: 업종 ${kinds.slice(def.kinds.length).join(', ')}도 가져요`);
-  if (md.noPay) tags.push('<span class="bad">매출을 내지 않아요(이용은 해요)</span>'); if (md.vip) tags.push('VIP 라운지: 이 매장을 좋아하지 않는 드워프는 지나쳐요'); if (md.night) tags.push(`야간 개장: 기본 바퀴에는 닫아요. 추가 바퀴에서 매출 ×${md.night}`);
+  if (md.noPay) tags.push('<span class="bad">매출을 내지 않아요(이용은 해요)</span>'); if (md.vip) tags.push('VIP 라운지: 이 매장을 좋아하지 않는 드워프는 지나쳐요'); if (md.night) tags.push(`야간 개장: 기본 날수에는 닫아요. 더 묵는 날에 매출 ×${md.night}`);
   if (md.booth) tags.push(`이벤트 부스: 한 드워프가 ${md.booth.every}번째 이용할 때마다 매출 ×${md.booth.mult}`); if (md.hall) tags.push(`명예의 전당: 매출 ×${md.hall}`);
   if (md.repeat) tags.push('단골 손님: 이 매장을 좋아하는 드워프는 한 번 더 이용해요'); if (md.readAll) tags.push('종합 메뉴판: 모든 스택의 합을 읽어요'); if (md.giveMult !== 1) tags.push(`대학교: 주는 스택 ×${md.giveMult}`);
-  const mt = E.heads(st).filter(k => k !== i && isShop(st.board[k]) && E.nextTier(ix, id, st.board[k]));
+  const mt = E.heads(st).filter(k => k !== i && isShop(st.board[k]) && E.nextTier(ix, id, st.board[k]) && !isLm(E.nextTier(ix, id, st.board[k])));
   if (mt.length) tags.push(`⊕ 보드의 ${josa(mt.map(k => bldName(st.board[k])).join(', '), '을', '를')} 이 매장 위에 끌어다 놓으면 합쳐져요 → ${bldName(E.nextTier(ix, id, st.board[mt[0]]))}`);
-  return `<h3>${def.name} <small>${span} · ${ROMAN[def.tier]}등급</small> ${kinds.map(k => chip(k)).join('')}</h3><p>${rich(def.text)}</p>${fits}${spLine}${spOther}${paidLine}${acts}
+  for (const k of lmPartners(i)) tags.push(`🏛 ${josa(bldName(st.board[k]), '을', '를')} 이 매장 위에 끌어다 놓으면 랜드마크 <b>${bldName(E.nextTier(ix, id, st.board[k]))}</b>${josa(bldName(E.nextTier(ix, id, st.board[k])), '이', '가').slice(-1)} 서요 (시장의 인허가 🎟 ${c.landmark.permit}장)`);
+  if (def.landmark) tags.push('🏛 랜드마크: 더 합치지 못해요. 피곤할 때만 지나쳐요. 되팔면 재료에 낸 값의 절반을 받고 인허가료는 돌아오지 않아요');
+  else if (def.kindKey === 'rest') tags.push('여관은 합쳐지지 않아요. 기운을 쓰지 않아요');
+  else if (def.tier >= c.maxTier && !lmPartners(i).length) tags.push(`${ROMAN[c.maxTier]}에는 더 합치지 못해요. 다른 업종의 ${ROMAN[c.maxTier]}이 보드에 있으면 랜드마크로 합칠 수 있어요`);
+  return `<h3>${def.name} <small>${span} · ${tierLabel(def)}</small> ${kinds.map(k => chip(k)).join('')}</h3><p>${rich(def.text)}</p>${fits}${spLine}${spOther}${paidLine}${acts}
     <table class="calc"><tr><th>배율</th><td>(1 + 키운 배율 <span class="cmult">${fmtMult(g)}</span>)${md.num !== 1 || md.den !== 1 ? ` × <small>지원 건물과 칸</small> ${fmtX(md.num / md.den)}` : ''}${md.noPay ? ' × 0' : ''} = <b>×${fmtX(multAt(i))}</b></td></tr>
-    <tr><th>요금</th><td>${def.fee}${def.fanMult ? ` <small>· 이 매장을 좋아하는 드워프는 매출 ×${def.fanMult}</small>` : ''}</td></tr>
+    <tr><th>요금</th><td>${def.fee}</td></tr>
     ${by.length ? `<tr><th>겨냥하는 건물</th><td>${by.map(k => bldName(st.board[k])).join(', ')}</td></tr>` : ''}</table>
     ${tags.length ? `<p class="good">${tags.join('<br>')}</p>` : ''}`;
 }
@@ -455,10 +466,10 @@ function cardDetail(cd, from) {
   if (game.isLand(cd)) { const t = tileDef(cd.id); return `<h3>${SP_ICON[cd.id] || '✦'} ${t.name} <small>${from} · ${t.special ? '특수 칸' : '칸'}</small></h3><p>${rich(t.text)}</p><p class="dim">칸 사이의 틈에 끼워 넣어요(0번 칸의 앞과 건물이 걸친 칸 사이는 안 돼요). 한 번 놓으면 옮기지 못해요. 건물은 걸친 칸의 능력을 모두 얻어요.</p>`; }
   const def = bldDef(cd.id);
   if (cd.t !== 'shop') return `<h3>${def.name} <small>${from} · 지원 건물 ${def.size}칸</small> ${tagChips(def)}</h3><p>${rich(def.text)}${nowText(def)}</p>${tagNote(def)}<p class="dim">같은 지원 건물은 한 채만 지을 수 있어요. 빈 칸이 이어져 있지 않아도 돼요(사이의 건물이 밀려요).</p>`;
-  const mt = mergeTargets(cd.id), line = k => { const x = shopDef(`${def.kindKey}_${k}2`); return x ? `<li><b>${x.name}</b> <small>요금 ${x.fee}</small> ${rich(x.text)}</li>` : ''; };
+  const mt = mergeTargets(cd.id), line = t => { const x = shopDef(`${def.kindKey}_${t}`); return x ? `<li><b>${x.name}</b> <small>${t}칸 · 요금 ${x.fee}</small> ${rich(x.text)}</li>` : ''; };
   return `<h3>${def.name} <small>${from} · 매장 · 요금 ${def.fee}</small> ${def.kinds.map(k => chip(k)).join('')}</h3><p>${rich(def.text)}</p>
     ${mt.length ? `<p class="good">⊕ 보드의 ${mt.map(j => `${bldName(st.board[j])} → <b>${bldName(E.nextTier(ix, st.board[j], cd.id))}</b>`).join(', ')}</p>` : ''}
-    <p class="dim">같은 업종의 매장 위에 놓으면 합쳐져요. 같은 매장이면 그 매장의 길(4등급까지), 다른 매장이면 섞는 길(3등급까지).</p><ul class="lines">${line(def.line)}${line('M')}</ul>`;
+    ${def.kindKey === 'rest' ? '<p class="dim">여관은 합쳐지지 않아요. 기운을 쓰지 않아요.</p>' : `<p class="dim">같은 매장 위에 놓으면 합쳐져요(${ROMAN[c.maxTier]}까지). 서로 다른 업종의 ${ROMAN[c.maxTier]} 둘은 랜드마크로 합칠 수 있어요.</p><ul class="lines">${[2, 3].map(line).join('')}</ul>`}`;
 }
 function renderDetail() {
   const s = game.state, h = ui.hover || (ui.sel?.type === 'tile' ? { type: 'tile', i: ui.sel.i } : ui.sel?.type === 'card' ? { type: 'hand', h: ui.sel.h } : ui.sel?.type === 'reward' ? { type: 'reward', id: ui.sel.id } : null);
@@ -476,7 +487,7 @@ function renderDetail() {
       html = `<h3>${d.guest ? '👑' : '🧔'} ${d.name} ${traitBadge(d)}</h3><p>${d.likes.map(k => chip(k, '♥')).join('')} ${d.dislike ? chip(d.dislike, '✕') : ''}</p>
         ${d.trait ? `<p>${rich(traitOf(d.trait).text)}</p>` : d.guest ? `<p>${d.text}</p>` : ''}
         <p>보드에 좋아하는 매장 <b>${t.liked.filter(Boolean).length}곳</b>, 싫어하는 매장 <b>${t.disliked.filter(Boolean).length}곳</b></p>
-        <p class="dim">좋아하는 매장을 이용하면 만족도 +1과 피로 +1, 싫어하는 매장이면 만족도가 1 내려요. 기본 바퀴를 다 돈 뒤 만족도가 추가 바퀴의 값(3, 6, 12, 24…) 이상이면 그만큼 내고 한 바퀴를 더 돌아요.</p>`;
+        <p class="dim">좋아하는 매장을 이용하면 행복 +${c.happy.like}(취해 있으면 두 배), 싫어하는 매장이면 행복 ${c.happy.dislike}. 기본 날수를 채운 뒤로는 하루를 마칠 때 행복이 문턱(${[0, 1, 2].map(k => c.stay.first * Math.pow(c.stay.multiplier, k)).join(', ')}…) 이상이면 하루 더 묵어요. 행복은 내지 않아요.</p>`;
     }
   }
   if (!html) html = '<h3>살펴보기</h3><p class="dim">건물, 카드, 드워프, 귀빈에 마우스를 올리면 여기에 풀이가 나와요. 지원 건물을 올리거나 누르면 겨냥하는 매장이, 매장을 누르면 그 매장을 겨냥하는 지원 건물이 켜져요. 색이 다른 칸은 특수 칸이에요.</p>';
@@ -508,7 +519,7 @@ function applyHighlights() {
   }
   // 매장 카드나 보드의 1등급 매장을 들면 합칠 수 있는 매장이 켜진다. 설비를 들면 달 수 있는 건물이 켜진다
   const card = heldCard(), w = held(), m = mode();
-  if (m === 'bld') { const id = card ? card.id : st.board[w.i]; if (isShop(id)) for (const j of E.heads(st)) if (!(w.type === 'tile' && j === w.i) && isShop(st.board[j]) && E.nextTier(ix, st.board[j], id)) add(j, 'mergeable'); }
+  if (m === 'bld') { const id = card ? card.id : st.board[w.i]; if (isShop(id)) for (const j of E.heads(st)) if (!(w.type === 'tile' && j === w.i) && isShop(st.board[j]) && E.nextTier(ix, st.board[j], id) && (w.type === 'tile' || !isLm(E.nextTier(ix, st.board[j], id)))) add(j, 'mergeable'); }
   const fitId = m === 'fit' ? card.id : h?.type === 'packfit' ? h.id : null;   // 설비를 집거나 꾸러미의 설비에 올리면: 달 수 있는 건물은 빛나고 나머지는 어두워진다
   if (fitId) for (const j of E.heads(st)) add(j, game.simulate({ type: 'attach', tile: j, fitting: fitId, drop: st.fit[j][0] }).illegal ? 'fitno' : 'fitok');
   if (ui.sel?.type === 'tile' && st.board[ui.sel.i]) add(ui.sel.i, 'sel');
@@ -524,8 +535,9 @@ function applyHighlights() {
 // ── 놓으면 무슨 일이 되는가 (미리 보기와 실제로 놓는 것이 함께 쓴다) ──
 const ILLEGAL = { '빈 칸이 모자란다': '빈 칸이 모자라요.', '건물이 걸친 칸 사이': '건물이 걸친 칸 사이에는 놓을 수 없어요.', '같은 지원 건물은 한 채': '같은 지원 건물은 한 채만 지을 수 있어요.', '달 수 없는 건물': '이 건물에는 달 수 없는 설비예요.',
   '같은 설비가 이미 있다': '같은 설비가 이미 달려 있어요.', '빈 칸이다': '설비는 건물에 달아요.', '건물의 첫 칸에 단다': '설비는 건물에 달아요.', '끼워 넣을 수 없는 자리': '0번 칸의 앞에는 칸을 넣을 수 없어요.', '같은 특수 칸은 한 판에 한 번': '같은 특수 칸은 한 판에 한 번이에요.',
-  '합칠 수 없다': '합칠 수 없어요.', '맞바꿀 수 없다': '맞바꿀 수 없어요.', '덮을 설비를 골라야 한다': '설비 자리가 찼어요. 놓으면 덮을 설비를 골라요.', '설비 자리가 없다': '받는 건물에 설비 자리가 없어요.', '상품권이 모자라다': '상품권이 모자라요.', '같은 건물이다': '같은 건물이에요.' };
-const why = r => ILLEGAL[r.illegal] || r.illegal || '여기에는 놓을 수 없어요.';
+  '합칠 수 없다': '합칠 수 없어요.', '맞바꿀 수 없다': '맞바꿀 수 없어요.', '덮을 설비를 골라야 한다': '설비 자리가 찼어요. 놓으면 덮을 설비를 골라요.', '설비 자리가 없다': '받는 건물에 설비 자리가 없어요.', '상품권이 모자라다': '상품권이 모자라요.', '같은 건물이다': '같은 건물이에요.',
+  '인허가료가 모자란다': `인허가료가 모자랍니다. ${c.landmark.permit}장이 필요합니다.`, '랜드마크의 재료는 보드의 III 둘이다': '랜드마크의 재료는 보드의 III 둘이에요.' };
+const why = (r, op = null) => (op && r.illegal === '같은 건물이다' && shopDef(op.id)?.kindKey === 'rest' ? '여관은 합쳐지지 않아요.' : ILLEGAL[r.illegal] || r.illegal || '여기에는 놓을 수 없어요.');
 // 설비를 달 수 없는 까닭을 한 줄로: "곱 건물에만 달려요", "매장에만 달려요", "같은 설비가 이미 있어요"
 const attachWhy = (r, fitting) => (r.illegal === '달 수 없는 건물' ? `${whereOf(fitDef(fitting))}에만 달려요.` : r.illegal === '같은 설비가 이미 있다' ? '같은 설비가 이미 있어요.' : why(r));
 // where: { gap } | { tile }(아무 칸. 건물의 몸통이면 첫 칸으로 본다). 돌려주는 것: { op, to } 또는 { bad: 까닭 }. to는 game에 넘길 자리다
@@ -565,7 +577,7 @@ function previewAt(where) {
     el.classList.add('over');
     return game.needsDrop(op.tile, op.fitting) ? hint(el, `설비 자리가 찼어요(${st.fit[op.tile].map(f => fitDef(f).name).join(', ')}). 놓으면 덮을 설비를 골라요.`, 'warn') : hint(el, `${bldName(st.board[op.tile])}에 달기`, 'good');
   }
-  if (r.illegal) return hint(el, why(r), 'bad');
+  if (r.illegal) return hint(el, why(r, op), 'bad');
   el.classList.add(where.gap != null ? 'hot' : 'over');
   if (op.type === 'addTile') { for (let j = op.pos; j < st.board.length; j++) tileEl(j)?.classList.add('willshift'); return hint(el, `새 칸 ${tileDef(heldCard().id).name}: ${op.pos === st.board.length ? '맨 뒤' : `${op.pos - 1}번과 ${op.pos}번의 사이`}. 놓으면 옮기지 못해요.`, 'warn'); }
   // 밀리는 건물들: 표(uid)로 예전 자리와 새 자리를 잇는다
@@ -585,7 +597,7 @@ function previewAt(where) {
     else { const rc = E.reach(ix, r, dest, info2); for (const j of rc.hit) mark(j, 'pv-target'); for (const j of rc.zero) mark(j, 'pv-zero'); }
   }
   const z = dest >= 0 ? E.sizeAt(r, dest) : 1, at = dest >= 0 ? (z > 1 ? `${dest}~${dest + z - 1}번 칸` : `${dest}번 칸`) : '';
-  const text = op.type === 'build' ? `짓기 → ${at}` : op.type === 'move' ? `옮기기 → ${at}` : op.type === 'swap' ? '자리 바꾸기' : op.type === 'merge' ? `합치기 → ${bldName(newId)} (${at})` : `바꿔 짓기: ${josa(bldName(st.board[op.tile]), '을', '를')} ${game.sw.resale ? `되팔아요(🎟 +${game.sellValue(op.tile)}장)` : '철거해요'}.${lossText(op.tile)}`;
+  const text = op.type === 'build' ? `짓기 → ${at}` : op.type === 'move' ? `옮기기 → ${at}` : op.type === 'swap' ? '자리 바꾸기' : op.type === 'merge' ? (isLm(newId) ? `🏛 랜드마크 → ${bldName(newId)} (${at}) · 시장의 인허가 🎟 ${c.landmark.permit}장` : `합치기 → ${bldName(newId)} (${at})`) : `바꿔 짓기: ${josa(bldName(st.board[op.tile]), '을', '를')} ${game.sw.resale ? `되팔아요(🎟 +${game.sellValue(op.tile)}장)` : '철거해요'}.${lossText(op.tile)}`;
   hint(el, text, op.type === 'merge' ? 'good' : op.type === 'replace' ? 'warn' : '');
 }
 // 놓은 뒤: 밀린 건물들이 제자리로 미끄러져 들어간다
@@ -609,7 +621,7 @@ function runInfoHTML() {
       <td class="barcell"><span class="mark hate">✕</span><i class="b hate" style="width:${hates * 13}px"></i> ${hates}</td></tr>`;
   }).join('');
   return `<h3>귀빈</h3><ul class="guests">${s.guests.map((id, k) => `<li>${guestLine(ix.guests.get(id), c.guests.waves[k])}</li>`).join('')}</ul>
-    <p class="dim">귀빈은 그 웨이브의 드워프를 다 보낸 뒤에 마지막으로 돌아요. 매출이 ${c.guests.payMult}배예요. 웨이브 ${c.guests.rewardWaves.join(', ')}의 판정을 통과하면 특수 칸 후보가 ${c.guests.rewardBase}장은 늘 나오고, 귀빈이 추가 바퀴를 돌 때마다 하나 더 나와요(${c.guests.rewardMax}장까지).</p>
+    <p class="dim">귀빈은 그 웨이브의 드워프를 다 보낸 뒤에 마지막으로 돌아요. 매출이 ${c.guests.payMult}배예요. 웨이브 ${c.guests.rewardWaves.join(', ')}의 판정을 통과하면 특수 칸 후보가 ${c.guests.rewardBase}장은 늘 나오고, 귀빈이 하루를 더 묵을 때마다 하나 더 나와요(${c.guests.rewardMax}장까지).</p>
     ${game.sw.guestDay ? `<p class="daybox">👑 <b>귀빈의 날에는 버릇이 그 웨이브의 모든 드워프에게 걸려요.</b> 누가 몇째 웨이브에 오는지 지금 보고 거리를 짜 두세요.<br>${s.guests.map((id, k) => { const g = ix.guests.get(id); return `웨이브 ${c.guests.waves[k]}: 모든 드워프가 ${DAY_TEXT[g.quirk] || g.text}`; }).join(' · ')}</p>` : ''}
     <table class="targets"><tr><th>웨이브</th>${data.waves.map((x, w) => `<td class="${cur(w)}">${w + 1}${c.guests.waves.includes(w + 1) ? '👑' : ''}</td>`).join('')}</tr>
       <tr><th>최소 환전액</th>${data.waves.map((_, w) => `<td class="${cur(w)}">${fmtBig(game.minOf(w))}</td>`).join('')}</tr>
@@ -630,25 +642,50 @@ function oddsTable() {
 }
 // 가이드: 규칙을 한 장에. 표는 데이터에서 만든다
 function guideHTML() {
-  const t1 = data.shops.filter(x => x.tier === 1), kindsOf = f => [...new Set(t1.filter(f).flatMap(x => x.kinds))].map(k => chip(k)).join('') || '-';
-  const stackRow = st => `<tr><td><b>${SN[st]}</b></td><td>${kindsOf(x => x.give[st] > 0)}</td><td>${kindsOf(x => x.read.some(r => r.stack === st))}</td></tr>`;
-  const costs = [0, 1, 2, 3].map(k => c.extraLapCost.first * Math.pow(c.extraLapCost.multiplier, k)).join(', ');
+  const t1 = data.shops.filter(x => x.tier === 1), lms = data.shops.filter(x => x.landmark);
+  const stays = [0, 1, 2, 3].map(k => c.stay.first * Math.pow(c.stay.multiplier, k)).join(', ');
   const P = c.cardShop.prices;
   return `<h2>📖 가이드 <small>어느 화면에서든 위의 단추로 열 수 있어요</small></h2>
     <div class="guide">
-    <h3>스택</h3>
-    <table class="gt"><tr><th>스택</th><th>주는 곳</th><th>읽는 곳</th></tr>${['hunger', 'fullness', 'tipsy', 'hype'].map(stackRow).join('')}
-      <tr><td><b>피로</b></td><td>좋아하는 매장을 이용할 때 +${c.fatigue.perLikedUse}</td><td>${chip('휴식')} (만족도로 바꾼다)</td></tr></table>
-    <ul><li>허기와 포만감은 한 눈금의 양쪽이에요. 하나가 오르면 다른 하나가 깎여요.</li>
-      <li>취기 ${c.thresholds.drunk} 이상이면 운동 매장을, 포만감 ${c.thresholds.full} 이상이면 식당을 지나쳐요.</li>
+    <h3>매장 여섯과 합치기</h3>
+    <table class="gt"><tr><th>매장</th><th>업종</th><th>요금</th><th>하는 일</th><th>II · III</th></tr>${t1.map(x => { const up = [2, 3].map(t => shopDef(`${x.kindKey}_${t}`)).filter(Boolean);
+      return `<tr><td><b>${x.name}</b></td><td>${x.kinds.map(k => chip(k)).join('')}</td><td>${x.fee}</td><td>${rich(x.text)}</td><td>${up.length ? up.map(u => `요금 ${u.fee} · ${rich(u.text)}`).join('<br>') : '합쳐지지 않아요'}</td></tr>`; }).join('')}</table>
+    <ul><li><b>같은 매장끼리만</b> 합쳐져요. 보드의 매장에 같은 매장의 1칸 매장(패의 카드나 보드의 매장)을 합치면 등급이 하나 오르고 칸을 하나 더 차지해요. <b>${ROMAN[c.maxTier]}(${c.maxTier}칸)까지</b> 자라요.</li>
+      <li>다른 매장끼리는 합쳐지지 않아요. 여관은 합쳐지지 않아요. 상점에서 여관은 다른 매장의 절반 확률로 떠요.</li>
+      <li>키운 배율은 더하고 설비는 모두 가져요. 설비 자리는 등급만큼이에요. 합친 매장은 가르지 못해요. 보드에 빈 칸이 없으면 패의 카드는 합칠 수 없지만, 보드의 매장끼리는 합칠 수 있어요.</li>
       <li>스택은 드워프가 들고 다녀요. <b>주는 매장이 읽는 매장보다 앞에 있어야 해요.</b></li></ul>
+    <h3>랜드마크와 인허가</h3>
+    <p>보드에 지어 둔 <b>서로 다른 업종의 ${ROMAN[c.maxTier]} 둘</b>을 합치면 4칸의 <b>🏛 랜드마크</b>가 돼요. 한쪽을 다른 쪽에 끌어다 놓으면 확인 창이 뜨고, 받는 쪽(끌어다 놓인 쪽)의 자리에 서요. 3칸 둘이 4칸 하나가 되어 두 칸이 비어요. <b>시장의 인허가로 상품권 ${c.landmark.permit}장</b>을 내요. 모자라면 세우지 못해요.</p>
+    <table class="gt"><tr><th>랜드마크</th><th>재료</th><th>요금</th><th>하는 일</th></tr>${lms.map(x => `<tr class="${game.state.st.board.includes(x.id) ? 'cur' : ''}"><td><b>🏛 ${x.name}</b></td><td>${x.kinds.map(k => chip(k)).join(' + ')}</td><td>${x.fee}</td><td>${rich(x.text)}</td></tr>`).join('')}</table>
+    <ul><li>글에 적힌 일을 차례대로 해요. 먼저 주는 것은 주고 나서 읽어요.</li>
+      <li>배부름과 취함에 닫히지 않아요. 피곤하면 지나쳐요. 기운은 한 칸을 써요. 설비 자리는 넷이에요.</li>
+      <li>두 업종을 가져요. 하나를 좋아하면 좋아하는 매장이고, 하나를 좋아하고 하나를 싫어하면 어느 쪽도 아니에요.</li>
+      <li>더 합치지 못해요. 되팔면 재료에 낸 값의 절반을 받고 인허가료는 돌아오지 않아요.</li></ul>
+    <h3>드워프의 몸</h3>
+    <table class="gt"><tr><th>무엇</th><th>생기는 곳</th><th>성질</th></tr>
+      <tr><td><b>허기 ↔ 포만감</b></td><td>${chip('운동')}이 허기를 줘요. ${chip('식당')}이 허기를 포만감으로 뒤집어요(허기가 없어도 먹으면 포만감 1)</td><td>한 눈금의 양쪽이에요</td></tr>
+      <tr><td><b>🍺 취기</b></td><td>${chip('술집')}</td><td><b>건물을 하나 지날 때마다 1씩 깨요</b>(빈 칸은 세지 않아요. 그 건물에서 취기가 늘었으면 깨지 않아요). ${chip('오락')}이 읽어요</td></tr>
+      <tr><td><b>😊 행복</b></td><td>좋아하는 매장 +${c.happy.like}, 싫어하는 매장 ${c.happy.dislike}(0 아래로는 안 내려가요), 여관 +${c.happy.rest}</td><td>쌓여요. 하루를 마쳐도 남아요. ${chip('쇼핑')}이 읽고 모두 써요</td></tr>
+      <tr><td><b>⚡ 기운</b></td><td>${ENERGY}칸으로 하루를 시작해요</td><td>매장을 이용할 때마다 한 칸을 써요</td></tr></table>
+    <h3>상태 넷</h3><p><b>문턱이 없어요.</b> 스택이 1이라도 있으면 그 상태예요. 닫혔는가는 매장에 들어설 때 봐요.</p>
+    <table class="gt"><tr><th>상태</th><th>언제</th><th>하는 일</th></tr>
+      <tr><td>🍽 <b>허기짐</b></td><td>허기가 있다</td><td>술집에서 취기를 두 배로 받아요(빈속의 술)</td></tr>
+      <tr><td>🫃 <b>배부름</b></td><td>포만감이 있다</td><td>식당을 지나쳐요(“배불러서”)</td></tr>
+      <tr><td>🥴 <b>취함</b></td><td>취기가 있다</td><td>운동 매장을 지나쳐요(“취해서”). 좋아하는 매장에서 행복을 두 배로 받아요</td></tr>
+      <tr><td>😩 <b>피곤함</b></td><td>기운을 다 썼다</td><td>여관 말고는 모두 지나쳐요(“피곤해서”). 랜드마크도 지나쳐요</td></tr></table>
+    <h3>기운과 여관</h3>
+    <ul><li>기운은 ${ENERGY}칸(●●●)이에요. 좋아하는 매장이든 아니든 이용할 때마다 한 칸이 꺼져요. 지나친 매장은 쓰지 않아요.</li>
+      <li><b>여관</b>은 기운을 쓰지 않아요. 기운을 다 채우고, 취기와 포만감을 풀고(허기는 그대로), 행복 +${c.happy.rest}을 줘요.</li>
+      <li>2호점과 대관람차의 이용은 기운을 쓰지 않아요. 회전교차로, 단골 손님, 역 앞으로 한 번 더 이용하면 그때마다 한 칸을 써요.</li>
+      <li>맛집 인증을 단 매장은 한 칸을 더 써요. 야외 축제장을 지난 날에는 매장마다 두 칸씩 써요.</li></ul>
+    <h3>행복과 하루 더 묵기</h3>
+    <p>드워프가 거리를 한 번 도는 것이 <b>하루</b>예요. 기본으로 ${c.baseLaps}일을 묵어요. 기본 날수를 채운 뒤로는 <b>하루를 마칠 때 행복이 문턱 이상이면 하루 더 묵어요.</b> 행복은 내지 않아요. 문턱은 ${stays}…로 묵을 때마다 ${c.stay.multiplier}배가 돼요. 모자라면 떠나요. 취향은 매출을 바꾸지 않아요. 큰 매장도 지나갈 때 한 번만 이용해요(첫 칸에서).</p>
     <h3>언제 사라지는가</h3>
     <table class="gt"><tr><th>때</th><th>사라지는 것</th><th>남는 것</th></tr>
-      <tr><td>바퀴를 마칠 때</td><td>스택 전부(허기, 포만감, 취기, 흥, 피로). 가이드 투어, 야외 축제장, 스탬프 투어의 효과</td><td>만족도, 이벤트 부스의 횟수. 4등급 매장과 대형 전광판이 남기는 스택</td></tr>
-      <tr><td>드워프가 떠날 때</td><td>그 드워프의 만족도, 남아 있던 스택, 이벤트 부스의 횟수</td><td>매장의 키운 배율</td></tr>
+      <tr><td>하루를 마칠 때</td><td>허기, 포만감, 취기. 가이드 투어, 야외 축제장, 스탬프 투어의 효과</td><td>행복. 기운은 다 차요. 이벤트 부스의 횟수. 대형 전광판이 남기는 절반</td></tr>
+      <tr><td>드워프가 떠날 때</td><td>그 드워프의 행복, 남아 있던 스택, 이벤트 부스의 횟수</td><td>매장의 키운 배율</td></tr>
       <tr><td>웨이브가 끝날 때</td><td>이번 웨이브의 매출(상품권으로 바뀐다). 팁 상자, 면세점, 팁 항아리의 한도</td><td>보드, 키운 배율, 설비, 패, 상품권, 특혜</td></tr>
       <tr><td>판이 끝날 때까지</td><td></td><td>위의 모두. 보드는 초기화되지 않아요</td></tr></table>
-    <h3>바퀴</h3><p>기본 ${c.baseLaps}바퀴. 바퀴를 마칠 때 만족도가 값(${costs}…) 이상이면 내고 한 바퀴 더 돌아요. 좋아하는 매장을 이용하면 만족도 +${c.satisfaction.like}, 싫어하는 매장은 ${c.satisfaction.dislike}. 큰 매장도 지나갈 때 한 번만 이용해요(첫 칸에서).</p>
     <h3>꼬리표</h3><p>지원 건물 카드에 꼬리표가 그려져 있어요. 설비, 칸, 특혜는 <b>꼬리표로만</b> 건물을 갈라요. 꼬리표가 있으면 되고 없으면 안 돼요. 문구의 낱말로 따지지 않아요.</p>
     <table class="gt"><tr><th>꼬리표</th><th>뜻</th><th>이 꼬리표를 읽는 것</th><th>건물</th></tr>${TAG_KEYS.map(k => {
       const readers = [...data.fittings.filter(f => f.needs === k).map(f => `${f.name}(설비)`), ...data.tiles.filter(t => t.text.includes(`[${TAGS[k].name}]`)).map(t => `${t.name}(칸)`), ...data.perks.filter(q => q.text.includes(`[${TAGS[k].name}]`)).map(q => `${q.name}(특혜)`)];
@@ -656,7 +693,7 @@ function guideHTML() {
     <ul><li>한 건물이 꼬리표를 둘 가질 수 있어요. 꼬리표가 하나도 없는 건물(${data.supports.filter(x => !tagsOf(x).length).length}채)에는 지원 건물용 설비를 달 수 없어요.</li>
       <li>설비를 집으면 달 수 있는 건물이 빛나고 달 수 없는 건물은 어두워져요.</li></ul>
     <h3>겨냥</h3><p>지원 건물은 칸이 아니라 차례로 매장을 겨냥해요. <b>이전 매장</b>은 앞에서 가장 가까운 매장, <b>다음 매장</b>은 뒤에서 가장 가까운 매장이에요. 사이의 지원 건물과 빈 칸은 건너뛰어요. 거리는 고리라서 맨 앞과 맨 뒤가 이어져요. 건물을 누르면 지금 겨냥하는 매장이 켜져요.</p>
-    <h3>합치기</h3><p>같은 업종의 1등급 매장을 합치면 윗등급 매장이 돼요. 같은 매장 둘이면 그 매장의 길(${c.maxTier}등급까지), 다른 둘이면 섞는 길(${c.mixedMaxTier}등급까지). 합칠 때마다 칸을 하나 더 차지하고 설비 자리가 하나 늘어요. 키운 배율은 더하고 설비는 모두 가져요. 합친 매장은 가르지 못해요. 보드에 빈 칸이 없으면 패의 카드는 합칠 수 없지만, 보드의 매장끼리는 합칠 수 있어요.</p>
+
     <h3>매출</h3><p class="formula">(요금 + 스택으로 붙는 더하기) × (1 + 키운 배율) × 곱들 <small>(소수점 아래는 버려요)</small></p>
     <h3>상점</h3><p>카드 ${c.cardShop.slots}장이 깔리고 낱장으로 사요. 장마다 아래 확률로 갈래를 뽑아요. <b>확률은 판 내내 같아요.</b> 첫 정비만 달라요. 큰 지원 건물도 특수 칸도 둘째 정비부터 떠요.</p>
     ${oddsTable()}
@@ -667,22 +704,21 @@ function guideHTML() {
     <table class="gt"><tr><th>건물</th><th>낸 값</th><th>되파는 값</th></tr>
       <tr><td>1등급 매장</td><td>${P.shop}</td><td>${sellOf(P.shop)}</td></tr><tr><td>첫 구매 할인으로 산 1등급 매장</td><td>${c.cardShop.firstPrices.shop}</td><td>${sellOf(c.cardShop.firstPrices.shop)}</td></tr>
       <tr><td>지원 건물 1칸, 2칸, 3칸</td><td>${P.support1}, ${P.support2}, ${P.support3}</td><td>${sellOf(P.support1)}, ${sellOf(P.support2)}, ${sellOf(P.support3)}</td></tr>
-      <tr><td>합친 매장</td><td>들어간 카드에 낸 값을 모두 더한 것</td><td>그 절반(내림). ${P.shop}장짜리 넷이 든 4등급 매장은 ${sellOf(P.shop * 4)}</td></tr></table>
-    <h3>귀빈의 날</h3><p>웨이브 ${c.guests.waves.join(', ')}에 귀빈이 와요. ${game.sw.guestDay ? '<b>그 웨이브에는 귀빈의 버릇이 모든 드워프에게 걸려요.</b> 드워프의 취향과 특성은 그대로예요.' : '시험용 스위치로 귀빈의 날이 꺼져 있어요. 버릇은 귀빈에게만 걸려요.'} 귀빈은 마지막에 돌고 매출이 ${c.guests.payMult}배예요. 웨이브 ${c.guests.rewardWaves.join(', ')}의 판정을 통과하면 특수 칸 후보가 하나는 늘 나오고, 귀빈의 추가 바퀴마다 하나 더 나와요(${c.guests.rewardMax}장까지).</p>
+      <tr><td>합친 매장</td><td>들어간 카드에 낸 값을 모두 더한 것</td><td>그 절반(내림). ${P.shop}장짜리 셋이 든 ${ROMAN[c.maxTier]}은 ${sellOf(P.shop * c.maxTier)}</td></tr>
+      <tr><td>랜드마크</td><td>재료 둘에 낸 값을 더한 것(인허가료 ${c.landmark.permit}장은 넣지 않아요)</td><td>그 절반(내림). ${P.shop}장짜리 여섯이면 ${sellOf(P.shop * 6)}</td></tr></table>
+    <h3>귀빈의 날</h3><p>웨이브 ${c.guests.waves.join(', ')}에 귀빈이 와요. ${game.sw.guestDay ? '<b>그 웨이브에는 귀빈의 버릇이 모든 드워프에게 걸려요.</b> 드워프의 취향과 특성은 그대로예요.' : '시험용 스위치로 귀빈의 날이 꺼져 있어요. 버릇은 귀빈에게만 걸려요.'} 귀빈은 마지막에 돌고 매출이 ${c.guests.payMult}배예요. 웨이브 ${c.guests.rewardWaves.join(', ')}의 판정을 통과하면 특수 칸 후보가 하나는 늘 나오고, 귀빈이 하루를 더 묵을 때마다 하나 더 나와요(${c.guests.rewardMax}장까지).</p>
     <table class="gt"><tr><th>귀빈</th><th>좋아하는 업종</th><th>귀빈의 날에</th></tr>${data.guests.map(g => `<tr class="${game.state.guests.includes(g.id) ? 'cur' : ''}"><td><b>${g.name}</b>${game.state.guests.includes(g.id) ? ` <small>웨이브 ${c.guests.waves[game.state.guests.indexOf(g.id)]}</small>` : ''}</td><td>${g.likes.map(k => chip(k)).join('')}</td><td>모든 드워프가 ${DAY_TEXT[g.quirk] || g.text}</td></tr>`).join('')}</table>
     <h3>환전</h3><p>웨이브의 매출이 최소 환전액 이상이면 통과예요. 최소 환전액을 채우면 상품권 ${c.exchange.base}장, 두 배마다 +${c.exchange.bonusPerDoubling}장이에요.</p>
     </div><div class="mfoot"><button data-act="codex">도감 보기</button><button class="primary" data-act="close">닫기</button></div>`;
 }
-// 도감: 매장(업종마다 세 갈래의 1~4등급), 지원 건물, 설비, 칸, 특혜, 귀빈
+// 도감: 매장(여섯 매장의 I~III과 랜드마크 열 곳), 지원 건물, 설비, 칸, 특혜, 귀빈
 function codexHTML() {
   const s = game.state, tabs = [['shops', '매장'], ['supports', '지원 건물'], ['fittings', '설비'], ['tiles', '칸'], ['perks', '특혜'], ['guests', '귀빈']];
   let body = '';
   if (ui.tab === 'shops') {
-    const keys = [...new Set(data.shops.map(x => x.kindKey))];
-    body = keys.map(k => { const base = data.shops.filter(x => x.kindKey === k && x.tier === 1), kind = base[0].kinds[0];
-      const cell = x => (x ? `<td><b>${x.name}</b> <small>요금 ${x.fee}</small><br>${rich(x.text)}</td>` : '<td class="dim">-</td>');
-      const rowOf = line => `<tr><th>${line === 'M' ? '섞는 길' : `${base.find(x => x.line === line).name}의 길`}</th>${[1, 2, 3, 4].map(t => cell(t === 1 ? (line === 'M' ? null : base.find(x => x.line === line)) : shopDef(`${k}_${line}${t}`))).join('')}</tr>`;
-      return `<h3>${chip(kind)}</h3><table class="cx"><tr><th></th><th>I (1칸)</th><th>II (2칸)</th><th>III (3칸)</th><th>IV (4칸)</th></tr>${['A', 'B', 'M'].map(rowOf).join('')}</table>`; }).join('');
+    const cell = x => (x ? `<td class="${s.st.board.includes(x.id) ? 'got' : ''}"><b>${x.name}</b> <small>요금 ${x.fee}</small><br>${rich(x.text)}</td>` : '<td class="dim">합쳐지지 않아요</td>');
+    body = `<h3>매장 여섯 <small>같은 매장끼리 합쳐요</small></h3><table class="cx"><tr><th></th><th>I (1칸)</th><th>II (2칸)</th><th>III (3칸)</th></tr>${data.shops.filter(x => x.tier === 1).map(x => `<tr><th>${chip(x.kinds[0])}</th>${cell(x)}${[2, 3].map(t => cell(shopDef(`${x.kindKey}_${t}`))).join('')}</tr>`).join('')}</table>
+      <h3>🏛 랜드마크 열 곳 <small>서로 다른 업종의 III 둘 · 4칸 · 시장의 인허가 🎟 ${c.landmark.permit}장</small></h3><div class="cxlist">${data.shops.filter(x => x.landmark).map(x => `<div class="cxitem lmitem ${s.st.board.includes(x.id) ? 'got' : ''}"><b>🏛 ${x.name}</b> <small>${x.kinds.map(k => `${ICONS[k]}${k}`).join(' + ')} · 요금 ${x.fee}</small><p>${rich(x.text)}</p></div>`).join('')}</div>`;
   } else if (ui.tab === 'supports') {
     const funcs = [...new Set(data.supports.map(x => x.func))];
     body = funcs.map(f => `<h3>${f}</h3><div class="cxlist">${data.supports.filter(x => x.func === f).map(x => `<div class="cxitem ${s.st.board.includes(x.id) ? 'got' : ''}"><b>${x.name}</b> <small>${x.size}칸 · 🎟 ${c.cardShop.prices['support' + x.size]}장</small> ${tagChips(x)}<p>${rich(x.text)}</p></div>`).join('')}</div>`).join('');
@@ -701,7 +737,7 @@ function oddsHTML() {
   const cfg = c.cardShop;
   return `<h2>상점의 확률 <small>카드 ${cfg.slots}장을 장마다 아래 확률로 뽑아요. 판 내내 같고 첫 정비만 달라요</small></h2>
     ${oddsTable()}
-    <ul><li><b>매장</b>: 1등급 매장 ${data.shops.filter(x => x.tier === 1).length}곳에서 고르게. 겹쳐 나올 수 있어요. 윗등급 매장은 뜨지 않아요.</li>
+    <ul><li><b>매장</b>: 1칸 매장 ${data.shops.filter(x => x.tier === 1).length}곳에서. 여관은 다른 매장의 ${cfg.restWeight === 0.5 ? '절반' : `${cfg.restWeight}배`} 확률이에요(${(() => { const b = data.shops.filter(x => x.tier === 1), tot = b.reduce((a, x) => a + (x.kindKey === 'rest' ? cfg.restWeight : 1), 0); return b.map(x => `${x.name} ${Math.round((x.kindKey === 'rest' ? cfg.restWeight : 1) / tot * 100)}%`).join(', '); })()}). 겹쳐 나올 수 있어요. 윗등급 매장과 랜드마크는 뜨지 않아요.</li>
       <li><b>지원 건물</b>: 그 크기에서 보드와 패와 이 상점에 없는 것 가운데 고르게. 남은 것이 없으면 설비 꾸러미가 돼요.</li>
       <li><b>설비 꾸러미</b>: 사면 서로 다른 설비 ${cfg.packSize}개가 보이고 하나를 골라요(${data.fittings.length}가지에서 고르게).</li>
       <li><b>칸</b>: 빈 부지. ${Math.round(cfg.specialShare * 100)}%는 특수 칸이에요(보드와 패와 이 상점에 없는 것).</li>
@@ -730,7 +766,7 @@ function exchangeHTML() {
     <div class="exch"><div class="exsum"><div><label>이번 웨이브의 매출</label><b>${big(e.sales)}</b></div>${d ? `<div><label>기부 (${d.name})</label><b>− ${big(d.cost)}</b></div>` : ''}
       <div><label>환전하는 돈</label><b class="num">${big(x.exchanged)}</b></div><div class="gotc"><label>받는 상품권</label><b>🎟 +${x.coupons}장</b><small>쥔 상품권 ${x.couponsAfter}장 · 다음 이자 +${game.interestNext()}장</small></div></div>
       <div>${ladder}</div></div>
-    ${gr ? `<p>👑 귀빈의 날을 넘겼어요. 특수 칸 후보가 ${rwN}장 나와요 <small class="dim">(늘 ${c.guests.rewardBase}장${s.guestRun.extraLaps > 0 ? ` + 귀빈의 추가 바퀴 ${s.guestRun.extraLaps}번` : ''}, ${c.guests.rewardMax}장까지)</small>.</p>` : ''}
+    ${gr ? `<p>👑 귀빈의 날을 넘겼어요. 특수 칸 후보가 ${rwN}장 나와요 <small class="dim">(늘 ${c.guests.rewardBase}장${s.guestRun.extraLaps > 0 ? ` + 귀빈이 더 묵은 ${s.guestRun.extraLaps}일` : ''}, ${c.guests.rewardMax}장까지)</small>.</p>` : ''}
     <p class="fine">상품권은 이 게임 안에서만 쓰는 것이에요. 실제 결제는 없어요.</p>
     <div class="mfoot"><button class="primary" data-act="proceed">${next}</button></div>`;
 }
@@ -752,7 +788,7 @@ function perkHTML() {
   const card = (id, k, pickable) => { const p = perkDef(id); return `<div class="flip" style="animation-delay:${0.25 + k * 0.3}s"><div class="perkcard big g${p.grade}" ${pickable ? `data-act="choosePerk" data-id="${id}"` : ''}><small>${PERK_GRADE[p.grade]}</small><b>${p.name}</b><p>${tagText(p.text)}</p>${pickable ? '<button class="primary">이 특혜 받기</button>' : ''}</div></div>`; };
   return `<h2>특혜 <small>${e.donation.name} ${fmtBig(e.donation.cost)}</small></h2>${mayor(bigD ? '역시 통이 크군. 자네 같은 사람을 위한 제도가 하나 있네.' : '고맙네. 자네 몫으로 하나 마련해 두었네.')}
     <div class="opened">${pk.chosen ? card(pk.chosen, 0, false) : pk.offer.map((id, k) => card(id, k, true)).join('')}</div>
-    ${pk.chosen ? `${pk.cards ? `<p class="good">빈 부지 ${pk.cards}장이 패에 들어왔어요.</p>` : ''}${pk.chosen === 'far_bonus' ? '<p class="good">2등급 이상인 매장이 한 칸씩 줄었어요. 뒤쪽 끝의 칸이 비었어요.</p>' : ''}<div class="mfoot"><button class="primary" data-act="proceed">환전하러 가기</button></div>` : '<p class="dim">둘 가운데 하나를 골라요.</p>'}`;
+    ${pk.chosen ? `${pk.cards ? `<p class="good">빈 부지 ${pk.cards}장이 패에 들어왔어요.</p>` : ''}${pk.chosen === 'far_bonus' ? '<p class="good">II 이상인 매장이 한 칸씩 줄었어요. 뒤쪽 끝의 칸이 비었어요.</p>' : ''}<div class="mfoot"><button class="primary" data-act="proceed">환전하러 가기</button></div>` : '<p class="dim">둘 가운데 하나를 골라요.</p>'}`;
 }
 // 되묻는 창: 합치기, 바꿔 짓기, 되팔기(철거), 덮을 설비
 function askHTML() {
@@ -762,12 +798,22 @@ function askHTML() {
     <div class="mfoot left">${st.fit[a.tile].map(f => `<button data-act="askDrop" data-f="${f}">${josa(fitDef(f).name, '을', '를')} 덮기</button>`).join('')}<button data-act="askCancel">그만두기</button></div>`;
   if (a.kind === 'merge') {
     const recv = shopDef(st.board[a.tile]), matId = a.h != null ? s.hand[a.h].id : st.board[a.from], mat = shopDef(matId), now = shopDef(E.nextTier(ix, recv.id, matId)), r = game.simulate(a.op);
-    const path = recv.tier === 1 ? [2, 3, 4].map(t => shopDef(`${recv.kindKey}_${now.line}${t}`)).filter(Boolean) : [];
     const lost = !r.illegal && r.back.length ? `<p class="good">겹치거나 자리를 넘는 설비 ${r.back.map(f => fitDef(f).name).join(', ')}은(는) 패로 돌아와요.</p>` : '';
+    if (now.landmark) {   // 랜드마크: 재료 둘, 인허가료, 쥔 상품권을 보여 준다. 모자라면 세우지 못한다
+      const permit = c.landmark.permit, poor = st.coupons < permit, mb = x => `<div class="mb"><small>재료</small><b>${x.name}</b><span>${x.kinds.map(k => ICONS[k] + k).join('')} · 요금 ${x.fee}</span><p>${rich(x.text)}</p></div>`;
+      return `<h2>🏛 랜드마크 세우기 <small>${recv.name} + ${mat.name}</small></h2>${mayor(poor ? '인허가는 공짜가 아닐세.' : '이 거리에 랜드마크라… 인허가는 내가 내주지.', 'small')}
+        <div class="mergebox lmbox">${mb(recv)}<div class="arrowbig">＋</div>${mb(mat)}<div class="arrowbig">→</div>
+          <div class="mb now lmnow"><small>세워지는 랜드마크</small><b>🏛 ${now.name}</b><span>${now.kinds.map(k => ICONS[k] + k).join(' + ')} · ${E.footprint(ix, st, now.id)}칸 · 요금 ${now.fee} · 설비 자리 ${now.tier + (st.perks.includes('sign_dereg') ? 1 : 0)}</span><p>${rich(now.text)}</p></div></div>
+        <p class="permit ${poor ? 'bad' : ''}"><b>시장의 인허가: 상품권 ${permit}장</b> · 지금 쥔 상품권 <b>🎟 ${st.coupons}장</b>${poor ? '' : ` → 세우면 ${st.coupons - permit}장`}</p>
+        ${poor ? `<p class="bad"><b>인허가료가 모자랍니다. ${permit}장이 필요합니다.</b></p>` : ''}
+        <p class="dim">${recv.name}의 자리에 서요(${a.tile}번 칸부터). 3칸 둘이 4칸 하나가 되어 두 칸이 비어요. 키운 배율은 더하고 설비는 모두 가져요. 랜드마크에는 더 합치지 못하고 가르지도 못해요. 되팔면 재료에 낸 값의 절반을 받고 인허가료는 돌아오지 않아요.</p>${lost}
+        <div class="mfoot"><button data-act="askCancel">그만두기</button><button class="primary" data-act="askGo" ${poor || r.illegal ? 'disabled' : ''}>${poor ? `🎟 ${permit}장이 필요해요` : `🎟 ${permit}장 내고 세우기`}</button></div>`;
+    }
+    const next = shopDef(E.nextTier(ix, now.id, mat.id) || '');
     return `<h2>합치기 <small>${recv.name} + ${mat.name}${a.from != null ? '(보드)' : '(패)'}</small></h2>
       <div class="mergebox"><div class="mb"><small>지금</small><b>${recv.name}</b><span>${ROMAN[recv.tier]}등급 · 요금 ${recv.fee}</span><p>${rich(recv.text)}</p></div><div class="arrowbig">→</div>
         <div class="mb now"><small>합치면</small><b>${now.name}</b><span>${ROMAN[now.tier]}등급 · ${E.footprint(ix, st, now.id)}칸 · 요금 ${now.fee} · 설비 자리 ${now.tier + (st.perks.includes('sign_dereg') ? 1 : 0)}</span><p>${rich(now.text)}</p></div></div>
-      ${path.length ? `<p><b>${now.line === 'M' ? '섞는 길' : `${recv.name}의 길`}</b>로 정해져요. 갈래는 바뀌지 않아요.</p><ul class="lines">${path.map(x => `<li><b>${x.name}</b> <small>요금 ${x.fee}</small> ${rich(x.text)}</li>`).join('')}</ul>` : ''}
+      ${next ? `<p class="dim">한 장 더 합치면 <b>${next.name}</b> <small>요금 ${next.fee}</small> ${rich(next.text)}</p>` : `<p class="dim">${ROMAN[c.maxTier]}에는 더 합치지 못해요. 서로 다른 업종의 ${ROMAN[c.maxTier]} 둘은 랜드마크로 합칠 수 있어요(인허가 🎟 ${c.landmark.permit}장).</p>`}
       <p class="dim">키운 배율은 더하고 설비는 모두 가져요. 칸을 하나 더 차지해요(옆에 빈 칸이 없으면 건물들이 밀려요). <b>합친 매장은 가르지 못해요.</b></p>${lost}
       <div class="mfoot"><button data-act="askCancel">그만두기</button><button class="primary" data-act="askGo">합치기</button></div>`;
   }
@@ -801,7 +847,7 @@ function renderModal() {
   if (kind === 'intro' || kind === 'deck') {
     const intro = s.phase === 'intro';
     h = `<h2>${intro ? '판 시작' : '덱 · 귀빈'} <small>상품권 ${s.st.coupons}장 · 보드 ${s.st.board.length}칸 · 씨앗 ${s.seed}</small></h2>
-      ${intro ? `${mayor('이 거리에서 장사하고 싶다고? 좋네. 다만 여기서는 내 상품권만 통하네.')}<p>거리에 건물을 짓고, 드워프가 그 거리를 돌며 매장마다 돈을 내요. 웨이브 ${WAVES}번이고 보드는 처음부터 끝까지 하나예요. 웨이브마다 <b>그 웨이브의 매출이 시장의 최소 환전액 이상</b>이면 통과이고, 모자라면 쫓겨나요. 매출은 통째로 환전돼서 손에는 상품권이 남고, 상품권으로 시장의 상점에서 카드를 낱장으로 사요. 같은 업종의 매장은 합쳐서 윗등급으로 키워요. 총매출이 점수예요.</p>` : ''}
+      ${intro ? `${mayor('이 거리에서 장사하고 싶다고? 좋네. 다만 여기서는 내 상품권만 통하네.')}<p>거리에 건물을 짓고, 드워프가 그 거리를 돌며 매장마다 돈을 내요. 웨이브 ${WAVES}번이고 보드는 처음부터 끝까지 하나예요. 웨이브마다 <b>그 웨이브의 매출이 시장의 최소 환전액 이상</b>이면 통과이고, 모자라면 쫓겨나요. 매출은 통째로 환전돼서 손에는 상품권이 남고, 상품권으로 시장의 상점에서 카드를 낱장으로 사요. 같은 매장은 합쳐서 III까지 키우고, 서로 다른 업종의 III 둘은 랜드마크로 합쳐요. 총매출이 점수예요.</p>` : ''}
       ${runInfoHTML()}
       <div class="mfoot">${intro ? '<button data-act="settings">설정 · 시험용 스위치</button><button data-act="guide">📖 가이드</button><button data-act="codex">도감</button><button class="primary" data-act="begin">정비 시작</button>' : '<button data-act="close">닫기</button>'}</div>`;
   } else if (kind === 'guide') h = guideHTML();
@@ -824,7 +870,7 @@ function renderModal() {
     const last = s.results[s.results.length - 1];
     const rows = s.results.map(w => `<tr class="${w.passed ? '' : 'bad'}"><td>${w.wave + 1}${c.guests.waves.includes(w.wave + 1) ? '👑' : ''}</td><td>${fmtBig(w.min)}</td><td><b>${fmtBig(w.sales)}</b></td>
       <td>${w.passed ? `${fmtX(w.sales / w.min)}배` : '모자람'}</td><td>${w.coupons != null ? `+${w.coupons}` : '-'}</td><td class="l">${w.tier ? `${w.tier} ${fmtBig(w.donated)} → ${w.perk}` : ''}</td>
-      <td class="l">${w.sends.map(x => `${x.name} ${fmtBig(x.sales)}(${x.laps}바퀴)`).join(' · ')}${w.guest ? ` · 👑${w.guest.name} ${fmtBig(w.guest.sales)}(추가 ${w.guest.extraLaps})` : ''}</td></tr>`).join('');
+      <td class="l">${w.sends.map(x => `${x.name} ${fmtBig(x.sales)}(${x.laps}일)`).join(' · ')}${w.guest ? ` · 👑${w.guest.name} ${fmtBig(w.guest.sales)}(${w.guest.laps}일)` : ''}</td></tr>`).join('');
     const endBoard = game.boardSnap().map(b => `<span class="eb ${isShop(s.st.board[b.tile]) ? 'shop' : 'support'}">${b.tile}${b.size > 1 ? `~${b.tile + b.size - 1}` : ''}. ${b.building}${b.grow ? ` +${b.grow}` : ''}${b.fittings.length ? ` 🔧${b.fittings.join(',')}` : ''}</span>`).join('');
     h = `<h2>${s.outcome === 'clear' ? `🎉 완주! 웨이브 ${WAVES}개를 모두 통과했어요` : `${wavePlain()}에서 쫓겨났어요 <small>${last ? `최소 환전액에 ${fmtBig(last.min - last.sales)} 모자랐어요.` : ''}</small>`}</h2>
       ${s.outcome === 'clear' ? '' : mayor('유감이네. 이 자리는 다른 사람에게 주겠네.')}
@@ -832,7 +878,7 @@ function renderModal() {
         <div><label>총매출 (점수)</label><b class="big">${big(s.total)}</b></div>
         <div><label>닿은 곳</label><b>${s.outcome === 'clear' ? '완주' : `${wavePlain()} / ${WAVES}`}</b></div>
         <div><label>한 번의 이용에서 올린 최고 매출</label><b>${big(s.bestPay ? s.bestPay.pay : 0)}</b></div>
-        <div><label>최다 바퀴</label><b>${s.maxLaps}바퀴</b></div>
+        <div><label>가장 오래 묵은 날수</label><b>${s.maxLaps}일</b></div>
         <div><label>받은 특혜</label><b class="smallb">${s.st.perks.map(id => perkDef(id).name).join(', ') || '-'}</b></div></div>
       <div class="resultwrap"><table class="result"><tr><th>웨이브</th><th>최소 환전액</th><th>매출</th><th>몇 배</th><th>환전</th><th>기부와 특혜</th><th>보낸 드워프와 귀빈</th></tr>${rows}</table></div>
       <h3>끝의 보드 <small>${s.st.board.length}칸 · 이름 뒤의 +는 키운 배율</small></h3><div class="endboard">${endBoard}</div>
@@ -857,11 +903,10 @@ function toast(text, cls = '') {
   while (box.childElementCount > 4) box.firstElementChild.remove();
 }
 const diff = (label, a, b) => (a === b ? '' : `${label} ${a}→${b}`);
-const stackChanges = (a, b) => [a.h === b.h ? '' : `${gaugeText(a.h)}→${gaugeText(b.h)}`, diff(SN.tipsy, a.d, b.d), diff(SN.hype, a.y, b.y), diff(SN.fatigue, a.tired, b.tired)].filter(Boolean);
+const stackChanges = (a, b) => [a.h === b.h ? '' : `${gaugeText(a.h)}→${gaugeText(b.h)}`, diff(SN.tipsy, a.d, b.d), diff(SN.hype, a.y, b.y), a.tired === b.tired ? '' : `기운 ${Math.max(0, ENERGY - a.tired)}→${Math.max(0, ENERGY - b.tired)}칸`].filter(Boolean);
 function changes(ev) {
-  const a = ev.before, b = ev.after, parts = stackChanges(a, b);
-  if (a.sat !== b.sat) parts.push(`만족도 ${a.sat}→${b.sat}${ev.taste > 0 ? ' ♥' : ev.taste < 0 ? ' ✕' : ''}${ev.restGain ? ` (휴식 +${ev.restGain})` : ''}`);
-  return parts.join(' · ') || '변화 없음';
+  const parts = stackChanges(ev.before, ev.after);
+  return (parts.join(' · ') || '변화 없음') + (ev.taste > 0 ? ' ♥' : ev.taste < 0 ? ' ✕' : '');
 }
 function partsText(ev) {
   const list = [...(ev.base10 !== 10 ? [`배율 ${fmtMult(ev.base10)}`] : []), ...ev.parts.map(p => `${PART[p.label] || p.label} ${fmtX(p.x)}`)];
@@ -870,7 +915,7 @@ function partsText(ev) {
 const unitOf = n => (!Number.isFinite(n) ? 9 : n >= 1e16 ? 4 : n >= 1e12 ? 3 : n >= 1e8 ? 2 : n >= 1e4 ? 1 : 0), UNIT = ['', '만', '억', '조', '경'];
 
 // ── 재생: 엔진이 돌려준 기록을 차례로 보여 준다 ───────────────
-const TIME = { pass: 60, move: 170, use: 430, skip: 340, grow: 200, lapEnd: 1200, leave: 950 };
+const TIME = { pass: 60, move: 170, use: 430, skip: 340, grow: 200, sober: 150, lapEnd: 1200, leave: 950 };
 const feverRate = () => (ui.play ? Math.min(3, 1 + 0.35 * ui.play.fever) : 1);   // 추가 바퀴를 거듭할수록 빨라진다
 function wait(ms) {
   if (ui.skip) return Promise.resolve();
@@ -903,11 +948,11 @@ function flash(i, cls) {
   if (ui.skip) return;
   for (const k of (game.state.st.board[i] ? spanOf(headOf(i)) : [i])) { const el = tileEl(k); if (!el) continue; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 }
-const SKIP_TEXT = { drunk: '지나침 (만취)', full: '지나침 (포만)', unliked: '지나침 (미식가: 좋아하지 않는 매장)', vip: '지나침 (VIP 라운지: 좋아하지 않는 매장)', night: '닫혀 있어요 (야간 개장: 기본 바퀴)', line: '지나침 (단골의 길: 좋아하지 않는 매장)', top: '지나침 (감사관: 가장 큰 매장)' };
+const SKIP_TEXT = { full: '지나침 (배불러서)', drunk: '지나침 (취해서)', tired: '지나침 (피곤해서)', unliked: '지나침 (미식가: 좋아하지 않는 매장)', vip: '지나침 (VIP 라운지: 좋아하지 않는 매장)', night: '닫혀 있어요 (야간 개장: 기본 날수)', top: '지나침 (감사관: 가장 큰 매장)' };
 
 function applyUse(ev, P) {
   const out = P.out, shop = out.info.shopAt[ev.shopTile], here = bldName(game.state.st.board[ev.tile]);
-  P.st = { h: ev.after.h, d: ev.after.d, y: ev.after.y, tired: ev.after.tired }; P.sat = ev.after.sat; P.total = ev.total;
+  P.st = { h: ev.after.h, d: ev.after.d, y: ev.after.y, tired: ev.after.tired }; P.total = ev.total;
   if (ev.pay > P.bestPay) P.bestPay = ev.pay;
   const before = P.waveSales;
   P.waveSales = out.waveSalesBefore + ev.total;
@@ -917,15 +962,20 @@ function applyUse(ev, P) {
   const via = ev.via === 'roundabout' ? '<i class="via">↩ 회전교차로</i>' : ev.via === 'branch' ? `<i class="via">${here} → ${shop.name}</i>` : ev.via === 'again' ? '<i class="via">한 번 더</i>' : '';
   const size = Math.min(44, 16 + 4 * Math.log10(ev.pay + 1));
   const cps = (ev.coupon ? 1 : 0) + (ev.jar ? 1 : 0); if (cps) P.cps += cps;
-  const satUp = ev.after.sat - ev.before.sat - (ev.restGain || 0);
-  const satMark = (ev.delivery ? `<span class="s hate">🚫 ${SKIP_TEXT[ev.skip]} · 배달 창구로 절반</span>` : '') + (satUp > 0 ? `<span class="s like">♥ 만족도 +${satUp}</span>` : satUp < 0 ? `<span class="s hate">✕ 만족도 ${satUp}</span>` : '')
-    + (ev.restGain ? `<span class="s rest">💤 ${SN.fatigue} ${ev.restFrom} → 만족도 +${ev.restGain}</span>` : '') + (cps ? `<span class="s cp">🎟 상품권 +${cps}${ev.coupon ? ' (면세점)' : ''}${ev.jar ? ' (팁 항아리)' : ''}</span>` : '')
+  const tg = ev.tasteGain || 0, r0 = ev.rest;
+  const satMark = (ev.delivery ? `<span class="s hate">🚫 ${SKIP_TEXT[ev.skip]} · 배달 창구로 절반</span>` : '')
+    + (ev.pre ? `<span class="s pre">먼저 ${[ev.pre.hunger ? `허기 +${ev.pre.hunger}` : '', ev.pre.tipsy ? `취기 +${ev.pre.tipsy}` : ''].filter(Boolean).join(', ')}</span>` : '')
+    + (ev.empty && ev.after.d > ev.before.d ? '<span class="s pre">🍽 빈속이라 취기 두 배</span>' : '')
+    + (tg > 0 ? `<span class="s like">♥ 행복 +${tg}${ev.drunk0 && tg > 1 ? ' (취해서 두 배)' : ''}</span>` : tg < 0 ? `<span class="s hate">✕ 행복 ${tg}</span>` : ev.taste < 0 ? '<span class="s hate">✕ 행복은 0 아래로 내려가지 않아요</span>' : '')
+    + (r0 ? `<span class="s rest">🛏 기운을 다 채워요${r0.tipsy ? ` · 취기 ${r0.tipsy} 풂` : ''}${r0.fullness ? ` · 포만감 ${r0.fullness} 풂` : ''}${ev.restGain ? ` · 행복 +${ev.restGain}` : ''}</span>` : '')
+    + (ev.energyUsed > 0 ? `<span class="s en">⚡ 기운 −${ev.energyUsed}${ev.after.tired >= ENERGY ? ' · 😩 피곤함' : ''}</span>` : '')
+    + (cps ? `<span class="s cp">🎟 상품권 +${cps}${ev.coupon ? ' (면세점)' : ''}${ev.jar ? ' (팁 항아리)' : ''}</span>` : '')
     + (ev.grew && ev.grew.length ? `<span class="s grow">배율 +${fmtMult(ev.grew[0].amount)}</span>` : '');
   popup(ev.tile, `${via}<b style="font-size:${size}px">+${fmtBig(ev.pay)}</b><span class="f">${formula}</span>${satMark}`, ev.pay >= 1e6 ? 'pay huge' : ev.pay >= 5000 ? 'pay big' : 'pay');
   flash(ev.tile, ev.pay >= 1e5 ? 'paid-big' : 'paid');
   if (ev.via === 'branch') flash(ev.shopTile, 'paid');
   if (ev.grew) for (const ch of ev.grew) P.grow[ch.tile] = ch.now;
-  addLog(`<span class="lt">바퀴${ev.lap} · ${ev.tile}번</span><b>${where}</b><span class="lf">${formula}</span><span class="lp">+${fmtBig(ev.pay)}</span>${parts ? `<span class="lx">${parts}</span>` : ''}<span class="ls">${ev.delivery ? `${SKIP_TEXT[ev.skip]}, 배달 창구` : changes(ev)}${cps ? ` · 🎟 +${cps}` : ''}</span>`);
+  addLog(`<span class="lt">${ev.lap}일째 · ${ev.tile}번</span><b>${where}</b><span class="lf">${formula}</span><span class="lp">+${fmtBig(ev.pay)}</span>${parts ? `<span class="lx">${parts}</span>` : ''}<span class="ls">${ev.delivery ? `${SKIP_TEXT[ev.skip]}, 배달 창구` : changes(ev)}${cps ? ` · 🎟 +${cps}` : ''}</span>`);
   if (before < out.target && P.waveSales >= out.target) { toast(`🎯 최소 환전액 ${fmtBig(out.target)}을 넘었어요`, 'goal'); addLog(`🎯 이번 웨이브의 매출이 최소 환전액 ${fmtBig(out.target)}을 넘었어요`, 'mark'); }
   if (unitOf(P.waveSales) > P.unit) { P.unit = unitOf(P.waveSales); if (!ui.skip) { toast(`💥 이번 웨이브의 매출이 ${UNIT[P.unit] ? UNIT[P.unit] + ' 단위' : '셀 수 없는 수'}에 올랐어요`, 'record'); const m = $('top'); m.classList.remove('unitup'); void m.offsetWidth; m.classList.add('unitup'); } }
 }
@@ -933,22 +983,28 @@ function applySkip(ev, P) {
   const shop = P.out.info.shopAt[ev.shopTile], text = SKIP_TEXT[ev.skip];
   popup(ev.tile, `<b>🚫 ${text}</b>`, 'refuse');
   flash(ev.tile, 'refused');
-  addLog(`<span class="lt">바퀴${ev.lap} · ${ev.tile}번</span><b>${ev.via === 'branch' ? `${bldName(game.state.st.board[ev.tile])}→${shop.name}` : shop.name}</b><span class="lr">${text}</span><span class="ls">${ev.skip === 'drunk' ? `${SN.tipsy} ${ev.before.d}` : ev.skip === 'full' ? gaugeText(ev.before.h) : ''}</span>`, 'refuse');
+  addLog(`<span class="lt">${ev.lap}일째 · ${ev.tile}번</span><b>${ev.via === 'branch' ? `${bldName(game.state.st.board[ev.tile])}→${shop.name}` : shop.name}</b><span class="lr">${text}</span><span class="ls">${ev.skip === 'drunk' ? `${SN.tipsy} ${ev.before.d}` : ev.skip === 'full' ? gaugeText(ev.before.h) : ev.skip === 'tired' ? '기운 0칸' : ''}</span>`, 'refuse');
 }
-const NOTE = { guide: ['가이드 투어: 이 바퀴 동안 싫어하는 업종이 없어요', '가이드'], festival: ['야외 축제장: 이 바퀴 동안 만족도와 피로를 두 배로', '축제'], stamp: ['스탬프 투어: 이 바퀴가 끝날 때까지 매출 ×', '스탬프'] };
+const NOTE = { guide: ['가이드 투어: 오늘은 싫어하는 업종이 없어요', '가이드'], festival: ['야외 축제장: 오늘은 행복을 두 배로 얻고 기운을 두 칸씩 써요', '축제'], stamp: ['스탬프 투어: 오늘이 끝날 때까지 매출 ×', '스탬프'] };
 function applyPass(ev, P) {
+  if (ev.type === 'sober') {   // 취기는 건물을 하나 지날 때마다 1씩 깬다
+    P.st = { ...P.st, d: ev.d };
+    popup(ev.tile, `<b>🍺 취기 −1</b> <small>→ ${ev.d}</small>`, 'soberpop');
+    addLog(`<span class="lt">${ev.lap}일째 · ${ev.tile}번</span><b>${bldName(game.state.st.board[ev.tile])}</b><span class="ls">지나면서 취기가 깨요: ${SN.tipsy} ${ev.d + 1}→${ev.d}</span>`, 'passl sober');
+    return 'quick';
+  }
   if (ev.type === 'note') {
     const nm = bldName(game.state.st.board[ev.tile]);
-    if (!ev.on) { popup(ev.tile, '<b>업종 넷을 아직 이용하지 않았어요</b>', 'refuse'); addLog(`<span class="lt">바퀴${ev.lap} · ${ev.tile}번</span><b>${nm}</b><span class="ls">서로 다른 업종 넷을 이용하지 않아서 일하지 않았어요</span>`, 'passl'); return true; }
+    if (!ev.on) { popup(ev.tile, '<b>업종 넷을 아직 이용하지 않았어요</b>', 'refuse'); addLog(`<span class="lt">${ev.lap}일째 · ${ev.tile}번</span><b>${nm}</b><span class="ls">서로 다른 업종 넷을 이용하지 않아서 일하지 않았어요</span>`, 'passl'); return true; }
     const text = NOTE[ev.what][0] + (ev.what === 'stamp' ? ix.supports.get('stamp_tour').effect.mult : '');
-    P.flags.push(NOTE[ev.what][1]); popup(ev.tile, `<b>${text}</b>`, 'passpop'); flash(ev.tile, 'fired'); addLog(`<span class="lt">바퀴${ev.lap} · ${ev.tile}번</span><b>${nm}</b><span class="ls">${text}</span>`, 'passl'); return true;
+    P.flags.push(NOTE[ev.what][1]); popup(ev.tile, `<b>${text}</b>`, 'passpop'); flash(ev.tile, 'fired'); addLog(`<span class="lt">${ev.lap}일째 · ${ev.tile}번</span><b>${nm}</b><span class="ls">${text}</span>`, 'passl'); return true;
   }
   const ch = stackChanges(ev.before, ev.after);
   P.st = { h: ev.after.h, d: ev.after.d, y: ev.after.y, tired: ev.after.tired };
   if (!ch.length) return false;
   popup(ev.tile, `<b>${ch.join('<br>')}</b>`, 'passpop');
   flash(ev.tile, 'paid');
-  addLog(`<span class="lt">바퀴${ev.lap} · ${ev.tile}번</span><b>${bldName(game.state.st.board[ev.tile])}</b><span class="ls">${ch.join(' · ')}</span>`, 'passl');
+  addLog(`<span class="lt">${ev.lap}일째 · ${ev.tile}번</span><b>${bldName(game.state.st.board[ev.tile])}</b><span class="ls">${ch.join(' · ')}</span>`, 'passl');
   return true;
 }
 function applyGrow(ev, P) {
@@ -961,25 +1017,25 @@ function applyGrow(ev, P) {
     popup(ch.tile, `<b>배율 +${fmtMult(ch.amount)}</b>`, 'growpop');
     flash(ch.tile, 'grew');
   }
-  addLog(`<span class="lt">바퀴${ev.lap} · ${ev.tile}번</span><b>${bldName(st.board[ev.tile])}</b><span class="ls grow">${ev.changes.map(ch => `${bldName(st.board[ch.tile])} 배율 +${fmtMult(ch.amount)} → 키운 배율 ${fmtMult(ch.now)}`).join(' · ')}</span>`, 'growl');
+  addLog(`<span class="lt">${ev.lap}일째 · ${ev.tile}번</span><b>${bldName(st.board[ev.tile])}</b><span class="ls grow">${ev.states ? `상태 ${ev.states}개 · ` : ''}${ev.changes.map(ch => `${bldName(st.board[ch.tile])} 배율 +${fmtMult(ch.amount)} → 키운 배율 ${fmtMult(ch.now)}`).join(' · ')}</span>`, 'growl');
 }
-const stackList = st => [st.h ? gaugeText(st.h) : '', st.d ? `${SN.tipsy} ${st.d}` : '', st.y ? `${SN.hype} ${st.y}` : '', st.tired ? `${SN.fatigue} ${st.tired}` : ''].filter(Boolean).join(', ');
+const stackList = st => [st.h ? gaugeText(st.h) : '', st.d ? `${SN.tipsy} ${st.d}` : ''].filter(Boolean).join(', ');
 function applyLapEnd(ev, P) {
   const had = stackList(ev.stacksBefore), kept = ev.result !== 'leave' && ev.carried ? stackList(ev.next) : '';
-  const cleared = (had ? `<span class="gone">사라지는 스택: ${had}</span>` : '스택 없음') + (kept ? ` · <span class="kept">다음 바퀴에 갖고 시작: ${kept}</span>` : '');
+  const cleared = (had ? `<span class="gone">사라지는 것: ${had}</span>` : '사라지는 것 없음') + (kept ? ` · <span class="kept">내일 갖고 시작: ${kept}</span>` : '') + (ev.result !== 'leave' ? ' · 기운이 다 차요' : '');
   let line, cls;
-  if (ev.result === 'base') { line = `기본 바퀴라 계속 돌아요 (만족도 ${ev.sat})`; cls = 'base'; }
-  else if (ev.result === 'extra') { line = `만족도 ${ev.satBefore}에서 ${ev.paid}를 내고 <b>🔥 추가 바퀴!</b> (남은 만족도 ${ev.sat}, 다음 값 ${ev.cost})`; cls = 'extra'; }
-  else { line = `만족도 ${ev.sat}, 추가 바퀴의 값 ${ev.needed} → 떠나요`; cls = 'leave'; }
-  P.sat = ev.sat; P.cost = ev.cost; P.flags = [];
-  P.banner = { cls, html: `바퀴 ${ev.lap} 끝 · ${cleared}<br>${line}` };
-  addLog(`<span class="lt">바퀴${ev.lap} 끝</span><span class="ls">${cleared.replace(/<[^>]+>/g, '')} · ${line.replace(/<[^>]+>/g, '')}</span>`, 'lap ' + cls);
+  if (ev.result === 'base') { line = `기본 날수라 계속 묵어요 (행복 ${ev.happy}. 행복은 남아요)`; cls = 'base'; }
+  else if (ev.result === 'extra') { line = `행복 ${ev.happy} ≥ 문턱 ${ev.need} → <b>🔥 하루 더 묵습니다!</b> (행복은 내지 않아요. 다음 문턱 ${ev.cost})`; cls = 'extra'; }
+  else if (ev.capped) { line = `가장 긴 날수(${c.maxLaps}일)를 채워 떠나요`; cls = 'leave'; }
+  else { line = `행복 ${ev.happy}, 문턱 ${ev.need} → 떠나요`; cls = 'leave'; }
+  P.cost = ev.cost; P.flags = [];
+  P.banner = { cls, html: `${ev.lap}일째 끝 · ${cleared}<br>${line}` };
+  addLog(`<span class="lt">${ev.lap}일째 끝</span><span class="ls">${cleared.replace(/<[^>]+>/g, '')} · ${line.replace(/<[^>]+>/g, '')}</span>`, 'lap ' + cls);
   if (ev.result === 'extra' && !ui.skip) { const b = $('board'); b.classList.remove('burst'); void b.offsetWidth; b.classList.add('burst'); }
 }
-
 async function playRun(out) {
   const s = game.state, d = out.dwarf, N = out.info.N;
-  const P = ui.play = { out, lap: 1, fever: 0, tile: 0, st: { h: 0, d: 0, y: 0, tired: 0 }, sat: 0, cost: c.extraLapCost.first, total: 0, bestPay: 0, grow: [...out.growBefore], waveSales: out.waveSalesBefore, banner: null, flags: [], cps: 0, unit: unitOf(out.waveSalesBefore) };
+  const P = ui.play = { out, lap: 1, fever: 0, tile: 0, st: { h: 0, d: 0, y: 0, tired: 0 }, cost: c.stay.first, total: 0, bestPay: 0, grow: [...out.growBefore], waveSales: out.waveSalesBefore, banner: null, flags: [], cps: 0, unit: unitOf(out.waveSalesBefore) };
   Object.assign(ui, { playing: true, skip: settings.autoSkip, sel: null, hover: null });
   clearPreview();
   if (d.guest) { toast(`귀빈 ${josa(d.name, '이', '가')} 왔어요.`, 'record'); addLog(`👑 ${wavePlain(out.wave)} · 귀빈 <b>${d.name}</b> (♥ ${d.likes.join(', ')}) · ${d.text} · 매출 ×${c.guests.payMult}`, 'head'); }
@@ -989,13 +1045,14 @@ async function playRun(out) {
   let k = 0;
   const show = async e => {
     const shown = e.type === 'use' ? (applyUse(e, P), true) : e.type === 'skip' ? (applySkip(e, P), true) : e.type === 'grow' ? (applyGrow(e, P), true) : applyPass(e, P);
-    if (!ui.skip && shown) { renderHud(); renderCenter(); renderTop(); await wait(e.type === 'use' ? TIME.use : e.type === 'grow' ? TIME.grow : TIME.skip); }
+    if (!ui.skip && shown === 'quick') { renderHud(); await wait(TIME.sober); }
+    else if (!ui.skip && shown) { renderHud(); renderCenter(); renderTop(); await wait(e.type === 'use' ? TIME.use : e.type === 'grow' ? TIME.grow : TIME.skip); }
   };
   while (k < evs.length) {
     const ev = evs[k];
     if (ev.type === 'lapStart') {
       k++;
-      Object.assign(P, { lap: ev.lap, cost: ev.cost, sat: ev.sat, st: { h: ev.stacks.h, d: ev.stacks.d, y: ev.stacks.y, tired: ev.stacks.tired } });
+      Object.assign(P, { lap: ev.lap, cost: ev.cost, st: { h: ev.stacks.h, d: ev.stacks.d, y: ev.stacks.y, tired: ev.stacks.tired } });
       if (ev.extraNo !== P.fever) { P.fever = ev.extraNo; if (!ui.skip) $('board').className = sizeClass(N) + (P.fever ? ` fever f${Math.min(P.fever, 4)}` : ''); }
       if (ev.lap > 1 && !ui.skip) await wait(TIME.pass);
       if (ev.lap > 1) P.banner = P.banner && P.banner.cls === 'extra' ? P.banner : null;
@@ -1019,9 +1076,9 @@ async function playRun(out) {
       if (!ui.skip) { renderHud(); renderCenter(); renderTop(); await wait(ev.result === 'leave' ? TIME.leave : TIME.lapEnd); }
     } else { k++; await show(ev); }
   }
-  addLog(`■ ${d.guest ? '귀빈 ' : ''}${d.name} · ${out.laps}바퀴(추가 ${out.extraLaps}) · 매출 <b>+${fmtBig(out.sales)}</b> · 이번 웨이브 ${fmtBig(out.waveSalesBefore + out.sales)} / ${fmtBig(out.target)}`, 'tail');
+  addLog(`■ ${d.guest ? '귀빈 ' : ''}${d.name} · ${out.laps}일을 묵음(더 묵은 날 ${out.extraLaps}) · 하루마다의 행복 ${out.happyByDay.join(', ')} · 매출 <b>+${fmtBig(out.sales)}</b> · 이번 웨이브 ${fmtBig(out.waveSalesBefore + out.sales)} / ${fmtBig(out.target)}`, 'tail');
   if (!Number.isFinite(out.sales)) { toast('매출이 셀 수 없는 수가 됐어요. 기록에 남겼어요.', 'record'); addLog('⚠ 매출이 유한하지 않은 수(셀 수 없음)가 됐어요', 'mark'); }
-  if (ui.skip) toast(`${d.guest ? '귀빈 ' : ''}${d.name}: +${fmtBig(out.sales)} (${out.laps}바퀴)`, 'sum');
+  if (ui.skip) toast(`${d.guest ? '귀빈 ' : ''}${d.name}: +${fmtBig(out.sales)} (${out.laps}일)`, 'sum');
   if (ui.skip && out.waveSalesBefore < out.target && out.waveSalesBefore + out.sales >= out.target) toast(`🎯 최소 환전액 ${fmtBig(out.target)}을 넘었어요`, 'goal');
   Object.assign(ui, { playing: false, play: null, skip: false });
   if (s.phase === 'guest') return playRun(game.runGuest());
@@ -1066,7 +1123,8 @@ function place(where) {
     return doOp(src, plan.to, {}, before);
   }
   const sim = game.simulate(op);
-  if (sim.illegal) { toast(why(sim)); return finish(before); }
+  if (sim.illegal === '인허가료가 모자란다') return openAsk({ kind: 'merge', ...src, tile: op.tile, op });
+  if (sim.illegal) { toast(why(sim, op)); return finish(before); }
   if (op.type === 'merge') return openAsk({ kind: 'merge', ...src, tile: op.tile, op });
   if (op.type === 'replace') return openAsk({ kind: 'replace', h: w.h, tile: op.tile, to: null, fits: [] });
   return doOp(src, plan.to, {}, before);
@@ -1104,7 +1162,7 @@ function act(name, el) {
       const no = () => { const t = $('rec-out'); if (t) { t.focus(); t.select(); } let done = false; try { done = document.execCommand('copy'); } catch { /* 막힌 곳 */ } toast(done ? '기록을 복사했어요.' : '복사가 막혀 있어요. 선택된 글을 직접 복사해 주세요(Ctrl+C).', done ? 'coin' : ''); };
       try { navigator.clipboard.writeText(text).then(ok, no); } catch { no(); }
       return; }
-    case 'recFile': download(`yolodwarf51_${s.seed}.json`, ui.recText); return;
+    case 'recFile': download(`yolodwarf52_${s.seed}.json`, ui.recText); return;
     case 'restart': if (s.phase === 'over' || s.phase === 'intro' || twice('restart', '한 번 더 누르면 지금 판을 버리고 새 판을 시작해요')) return newGame();
       return;
     case 'sameSeed': return newGame(s.seed);

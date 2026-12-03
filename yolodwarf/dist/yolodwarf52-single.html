@@ -1,4 +1,4 @@
-<title>욜로드워프 데모 5.1</title>
+<title>욜로드워프 데모 5.2</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 :root {
@@ -499,6 +499,23 @@ h3.pg { color: var(--pg); }
 .gt tr.cur td { color: var(--gold); }
 .nowx { color: var(--gold); font-weight: 700; white-space: nowrap; }
 
+/* ── 데모 5.2: 랜드마크, 기운, 행복, 상태 ── */
+.tile .bld.landmark { background: linear-gradient(135deg, color-mix(in srgb, #f5c84b 30%, var(--panel2)), color-mix(in srgb, var(--kc) 22%, var(--panel2))) !important; border: 2px solid #f5c84b !important; box-shadow: inset 0 0 0 1px #7a5c10, 0 0 8px rgba(245, 200, 75, .35); }
+.tile .bld.landmark .nm { color: #ffe59a; } .tile .bld.landmark .tkind { color: #ffe59a; font-weight: 700; }
+.mk.lmk { color: #ffd766; font-size: 10px; font-weight: 800; white-space: nowrap; }
+.mb.lmnow { border-color: #f5c84b; background: color-mix(in srgb, #f5c84b 12%, var(--panel2)); } .lmbox .arrowbig { font-size: 22px; }
+.permit { font-size: 15px; padding: 6px 10px; border: 1px dashed #f5c84b; border-radius: 8px; } .permit.bad { border-color: var(--bad); }
+.cxitem.lmitem { border-color: #7a5c10; } .cx td.got { outline: 2px solid var(--good); }
+.epips { display: inline-flex; gap: 2px; vertical-align: middle; } .epips i { font-style: normal; font-size: 17px; line-height: 1; color: #3a4150; } .epips i.on { color: #ffd23f; text-shadow: 0 0 6px rgba(255, 210, 63, .6); }
+.st.happy { display: inline-flex; align-items: center; gap: 5px; } .st.happy em { font-style: normal; font-weight: 800; color: var(--fever, #ff8a3c); font-size: 12px; }
+.hbar { display: inline-block; width: 70px; height: 9px; border-radius: 5px; background: #3a4150; overflow: hidden; } .hbar i { display: block; height: 100%; background: #ff7fa5; transition: width .2s; } .st.happy.over .hbar i { background: #ffb13c; }
+.states { display: inline-flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
+.sico { font-size: 11.5px; font-weight: 700; padding: 1px 7px; border-radius: 10px; background: #262b36; color: #5b6373; white-space: nowrap; filter: grayscale(1); opacity: .55; }
+.sico.on { filter: none; opacity: 1; color: #fff; background: #8a4b1f; box-shadow: 0 0 0 1px #ffb13c; }
+.pop .s.en { color: #ffd23f; } .pop .s.pre { color: #ffcf8a; }
+.pop.soberpop { border-color: #a078e8; padding: 1px 7px; } .pop.soberpop b { color: #c9b8ff; font-size: 11.5px; } .pop.soberpop small { color: #c9b8ff; }
+.line.sober { opacity: .7; }
+
 html, body { height: 100%; }
 main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 </style>
@@ -512,7 +529,7 @@ main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: m
           <div id="hud"></div>
           <div id="detail"></div>
           <div id="log-wrap">
-            <h3>기록 <span class="hint">칸 · 매장 · 계산식 · 매출 · 스택과 만족도의 변화</span><button data-act="logsize" class="mini-btn">크게 / 작게</button></h3>
+            <h3>기록 <span class="hint">칸 · 매장 · 계산식 · 매출 · 스택, 행복, 기운의 변화</span><button data-act="logsize" class="mini-btn">크게 / 작게</button></h3>
             <div id="log"></div>
           </div>
         </aside>
@@ -524,20 +541,29 @@ main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: m
     <div id="hint" hidden></div>
   </div>
 <script type="module">
-globalThis.__YOLO_DATA__ = {"version":"demo5.1","date":"2026-12-02","constants":{"waves":9,"wavesPerQuarter":3,"tilesStart":12,"startCoupons":5,"sendsPerWave":3,"offerSize":3,"baseLaps":2,"maxLaps":60,"extraLapCost":{"first":3,"multiplier":2},"thresholds":{"drunk":3,"full":3,"nightMarket":3},"satisfaction":{"like":1,"dislike":-1},"fatigue":{"perLikedUse":1},"growth":{"unit":0.1,"note":"키운 배율(grow)은 0.1 단위의 정수다. 한도는 없다. 매출 = floor((요금 + 더하기들) × (10 + grow) × 곱들의 분자 ÷ (10 × 곱들의 분모))"},"maxTier":4,"mixedMaxTier":3,"hand":{"cap":5,"note":"패는 정비를 마칠 때 5장까지 남긴다. 정비 동안은 넘어도 된다. 넘는 카드는 플레이어가 골라 버린다"},"exchange":{"base":4,"bonusPerDoubling":1},"interest":{"per":5,"cap":2,"fromWave":2,"note":"정비를 시작할 때 쥔 상품권 5장마다 1장, 2장까지. 둘째 웨이브의 정비부터"},"reroll":{"base":1,"step":1,"note":"다시 뽑기의 값. 1장에서 시작해 뽑을 때마다 +1. 정비마다 처음 값"},"cardShop":{"slots":5,"odds":{"shop":46,"support1":27,"support2":6,"support3":2,"fitpack":8,"tile":11},"firstOdds":{"shop":75,"support1":25},"specialShare":0.3,"packSize":3,"prices":{"shop":2,"fitpack":2,"support1":3,"support2":5,"support3":7,"tile":5},"firstPrices":{"shop":1,"fitpack":1,"support1":2,"support2":3,"support3":4,"tile":3},"note":"카드 다섯 장을 장마다 확률로 뽑는다(odds는 %). 자리에 갈래를 맡기지 않는다. 확률은 판 내내 같고 첫 정비만 firstOdds다. 지은 건물이 더 잘 뜨는 보정은 없다. 설비는 꾸러미로 뜬다(사면 서로 다른 설비 packSize개가 보이고 하나를 고른다). 칸 카드는 specialShare의 확률로 특수 칸이다. 첫 정비의 값은 반값(올림)이다"},"resale":{"num":1,"den":2,"note":"건물을 되팔면(철거, 바꿔 짓기) 그 건물에 낸 값의 절반(내림)을 돌려받는다. 합친 매장은 들어간 카드에 낸 값을 모두 더한 것의 절반이다. 설비와 칸은 돌려받지 못한다. 대기업 사옥이 허는 것은 되파는 것이 아니다"},"tags":{"aim":{"name":"겨냥","icon":"🎯"},"passing":{"name":"지날 때","icon":"👣"},"mult":{"name":"곱","icon":"✖"}},"donation":{"waves":[2,5,8],"tiers":[{"id":"token","name":"성의","mult":0.5,"grade":1},{"id":"sponsor","name":"후원","mult":2,"grade":2},{"id":"patron","name":"큰 후원","mult":6,"grade":3}]},"guests":{"waves":[3,6,9],"rewardWaves":[3,6],"payMult":3,"rewardBase":1,"rewardMax":3,"note":"귀빈의 날: 귀빈이 오는 웨이브에는 귀빈의 버릇이 그 웨이브의 모든 드워프에게 걸린다. 귀빈은 마지막에 돌고 매출이 payMult배다. 판정을 통과하면 특수 칸 후보가 rewardBase + 귀빈의 추가 바퀴 수만큼 나온다(rewardMax까지)"},"deck":{"size":30,"traitsEach":2,"note":"드워프 90마리에서 30마리를 고르게 뽑는다"},"kinds":["운동","식당","카페","술집","오락","공연","쇼핑","휴식"],"switches":{"exchange":"log","donation":true,"perkPick":1,"difficulty":1,"handCap":5,"guestDay":true,"resale":true}},"waves":[{"wave":1,"minExchange":140,"guest":false,"donation":false,"shopLevel":1},{"wave":2,"minExchange":550,"guest":false,"donation":true,"shopLevel":1},{"wave":3,"minExchange":2300,"guest":true,"donation":false,"shopLevel":1},{"wave":4,"minExchange":7000,"guest":false,"donation":false,"shopLevel":2},{"wave":5,"minExchange":20000,"guest":false,"donation":true,"shopLevel":2},{"wave":6,"minExchange":51000,"guest":true,"donation":false,"shopLevel":2},{"wave":7,"minExchange":140000,"guest":false,"donation":false,"shopLevel":3},{"wave":8,"minExchange":370000,"guest":false,"donation":true,"shopLevel":3},{"wave":9,"minExchange":950000,"guest":true,"donation":false,"shopLevel":3}],"shops":[{"id":"swimming_pool","name":"수영장","nameEn":"Swimming Pool","kinds":["운동"],"kindKey":"gym","line":"A","tier":1,"fee":6,"skip":"drunk","read":[],"give":{"hunger":2,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"만취 상태의 드워프는 지나칩니다. 허기 +2."},{"id":"climbing_wall","name":"클라이밍장","nameEn":"Climbing Wall","kinds":["운동"],"kindKey":"gym","line":"B","tier":1,"fee":6,"skip":"drunk","read":[],"give":{"hunger":1,"fullness":0,"tipsy":0,"hype":0},"fanMult":3,"rest":null,"text":"만취 상태의 드워프는 지나칩니다. 허기 +1. 이 매장을 좋아하는 드워프가 이용하면 매출 ×3."},{"id":"noodle_shop","name":"국숫집","nameEn":"Noodle Shop","kinds":["식당"],"kindKey":"food","line":"A","tier":1,"fee":4,"skip":"full","read":[{"stack":"hunger","per":4,"consume":false}],"give":{"hunger":0,"fullness":1,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"포만 상태의 드워프는 지나칩니다. 허기 1당 요금 +4. 포만감 +1."},{"id":"steakhouse","name":"고깃집","nameEn":"Steakhouse","kinds":["식당"],"kindKey":"food","line":"B","tier":1,"fee":6,"skip":"full","read":[{"stack":"hunger","per":6,"consume":false}],"give":{"hunger":0,"fullness":3,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"포만 상태의 드워프는 지나칩니다. 허기 1당 요금 +6. 포만감 +3."},{"id":"coffee_shop","name":"커피숍","nameEn":"Coffee Shop","kinds":["카페"],"kindKey":"cafe","line":"A","tier":1,"fee":6,"skip":null,"read":[{"stack":"fullness","per":4,"consume":false}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"포만감 1당 요금 +4."},{"id":"tea_room","name":"찻집","nameEn":"Tea Room","kinds":["카페"],"kindKey":"cafe","line":"B","tier":1,"fee":4,"skip":null,"read":[{"stack":"fullness","per":8,"consume":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"포만감을 모두 소모합니다. 소모한 포만감 1당 요금 +8."},{"id":"dive_bar","name":"선술집","nameEn":"Dive Bar","kinds":["술집"],"kindKey":"bar","line":"A","tier":1,"fee":2,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":3,"hype":0},"fanMult":null,"rest":null,"text":"취기 +3."},{"id":"pub","name":"펍","nameEn":"Pub","kinds":["술집"],"kindKey":"bar","line":"B","tier":1,"fee":6,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":1,"hype":0},"fanMult":3,"rest":null,"text":"취기 +1. 이 매장을 좋아하는 드워프가 이용하면 매출 ×3."},{"id":"photo_booth","name":"포토 부스","nameEn":"Photo Booth","kinds":["오락"],"kindKey":"fun","line":"A","tier":1,"fee":8,"skip":null,"read":[{"stack":"tipsy","per":4,"consume":false}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"취기 1당 요금 +4."},{"id":"billiard_hall","name":"당구장","nameEn":"Billiard Hall","kinds":["오락"],"kindKey":"fun","line":"B","tier":1,"fee":4,"skip":null,"read":[{"stack":"tipsy","per":8,"consume":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"취기를 모두 소모합니다. 소모한 취기 1당 요금 +8."},{"id":"outdoor_stage","name":"야외무대","nameEn":"Outdoor Stage","kinds":["공연"],"kindKey":"show","line":"A","tier":1,"fee":4,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":2},"fanMult":null,"rest":null,"text":"흥 +2."},{"id":"opera_house","name":"오페라 하우스","nameEn":"Opera House","kinds":["공연"],"kindKey":"show","line":"B","tier":1,"fee":6,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":1},"fanMult":3,"rest":null,"text":"흥 +1. 이 매장을 좋아하는 드워프가 이용하면 매출 ×3."},{"id":"gift_shop","name":"기념품 가게","nameEn":"Gift Shop","kinds":["쇼핑"],"kindKey":"mall","line":"A","tier":1,"fee":10,"skip":null,"read":[{"stack":"hype","per":3,"consume":false}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"흥 1당 요금 +3."},{"id":"jewelry_store","name":"보석상","nameEn":"Jewelry Store","kinds":["쇼핑"],"kindKey":"mall","line":"B","tier":1,"fee":4,"skip":null,"read":[{"stack":"hype","per":8,"consume":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"흥을 모두 소모합니다. 소모한 흥 1당 요금 +8."},{"id":"park","name":"공원","nameEn":"Park","kinds":["휴식"],"kindKey":"rest","line":"A","tier":1,"fee":0,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":{"mode":"per","per":2,"gain":1},"text":"피로 2당 만족도 +1."},{"id":"inn","name":"여관","nameEn":"Inn","kinds":["휴식"],"kindKey":"rest","line":"B","tier":1,"fee":4,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":{"mode":"consumePer","per":3,"gain":2},"text":"피로를 모두 소모합니다. 소모한 피로 3당 만족도 +2."},{"id":"gym_A2","name":"수영장 II","nameEn":"Swimming Pool II","kinds":["운동"],"kindKey":"gym","line":"A","tier":2,"fee":24,"skip":"drunk","read":[],"give":{"hunger":5,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"만취 상태의 드워프는 지나칩니다. 허기 +5."},{"id":"gym_B2","name":"클라이밍장 II","nameEn":"Climbing Wall II","kinds":["운동"],"kindKey":"gym","line":"B","tier":2,"fee":12,"skip":"drunk","read":[],"give":{"hunger":2,"fullness":0,"tipsy":0,"hype":0},"fanMult":6,"rest":null,"skipUnliked":true,"text":"만취 상태의 드워프는 지나칩니다. 이 매장을 좋아하지 않는 드워프는 지나칩니다. 허기 +2. 이 매장을 좋아하는 드워프가 이용하면 매출 ×6."},{"id":"gym_M2","name":"수영장·클라이밍장 II","nameEn":"Swimming Pool & Climbing Wall II","kinds":["운동"],"kindKey":"gym","line":"M","tier":2,"fee":14,"skip":"drunk","read":[],"give":{"hunger":4,"fullness":0,"tipsy":0,"hype":0},"fanMult":3,"rest":null,"text":"만취 상태의 드워프는 지나칩니다. 허기 +4. 이 매장을 좋아하는 드워프가 이용하면 매출 ×3."},{"id":"gym_A3","name":"수영장 III","nameEn":"Swimming Pool III","kinds":["운동"],"kindKey":"gym","line":"A","tier":3,"fee":54,"skip":"drunk","read":[],"give":{"hunger":8,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"만취 상태의 드워프는 지나칩니다. 허기 +8."},{"id":"gym_B3","name":"클라이밍장 III","nameEn":"Climbing Wall III","kinds":["운동"],"kindKey":"gym","line":"B","tier":3,"fee":18,"skip":"drunk","read":[],"give":{"hunger":3,"fullness":0,"tipsy":0,"hype":0},"fanMult":9,"rest":null,"skipUnliked":true,"text":"만취 상태의 드워프는 지나칩니다. 이 매장을 좋아하지 않는 드워프는 지나칩니다. 허기 +3. 이 매장을 좋아하는 드워프가 이용하면 매출 ×9."},{"id":"gym_M3","name":"수영장·클라이밍장 III","nameEn":"Swimming Pool & Climbing Wall III","kinds":["운동"],"kindKey":"gym","line":"M","tier":3,"fee":22,"skip":"drunk","read":[],"give":{"hunger":6,"fullness":0,"tipsy":0,"hype":0},"fanMult":5,"rest":null,"text":"만취 상태의 드워프는 지나칩니다. 허기 +6. 이 매장을 좋아하는 드워프가 이용하면 매출 ×5."},{"id":"gym_A4","name":"수영장 IV","nameEn":"Swimming Pool IV","kinds":["운동"],"kindKey":"gym","line":"A","tier":4,"fee":96,"skip":"drunk","read":[],"give":{"hunger":12,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"keep":"hunger","text":"만취 상태의 드워프는 지나칩니다. 허기 +12. 드워프의 허기는 바퀴를 마쳐도 사라지지 않습니다."},{"id":"gym_B4","name":"클라이밍장 IV","nameEn":"Climbing Wall IV","kinds":["운동"],"kindKey":"gym","line":"B","tier":4,"fee":24,"skip":"drunk","read":[],"give":{"hunger":4,"fullness":0,"tipsy":0,"hype":0},"fanMult":12,"rest":null,"skipUnliked":true,"likeSat":2,"text":"만취 상태의 드워프는 지나칩니다. 이 매장을 좋아하지 않는 드워프는 지나칩니다. 허기 +4. 이 매장을 좋아하는 드워프가 이용하면 매출 ×12. 이 매장을 좋아하는 드워프가 이용하면 만족도 +2."},{"id":"bar_A2","name":"선술집 II","nameEn":"Dive Bar II","kinds":["술집"],"kindKey":"bar","line":"A","tier":2,"fee":8,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":7,"hype":0},"fanMult":null,"rest":null,"text":"취기 +7."},{"id":"bar_B2","name":"펍 II","nameEn":"Pub II","kinds":["술집"],"kindKey":"bar","line":"B","tier":2,"fee":12,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":2,"hype":0},"fanMult":6,"rest":null,"skipUnliked":true,"text":"이 매장을 좋아하지 않는 드워프는 지나칩니다. 취기 +2. 이 매장을 좋아하는 드워프가 이용하면 매출 ×6."},{"id":"bar_M2","name":"선술집·펍 II","nameEn":"Dive Bar & Pub II","kinds":["술집"],"kindKey":"bar","line":"M","tier":2,"fee":10,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":5,"hype":0},"fanMult":3,"rest":null,"text":"취기 +5. 이 매장을 좋아하는 드워프가 이용하면 매출 ×3."},{"id":"bar_A3","name":"선술집 III","nameEn":"Dive Bar III","kinds":["술집"],"kindKey":"bar","line":"A","tier":3,"fee":18,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":12,"hype":0},"fanMult":null,"rest":null,"text":"취기 +12."},{"id":"bar_B3","name":"펍 III","nameEn":"Pub III","kinds":["술집"],"kindKey":"bar","line":"B","tier":3,"fee":18,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":3,"hype":0},"fanMult":9,"rest":null,"skipUnliked":true,"text":"이 매장을 좋아하지 않는 드워프는 지나칩니다. 취기 +3. 이 매장을 좋아하는 드워프가 이용하면 매출 ×9."},{"id":"bar_M3","name":"선술집·펍 III","nameEn":"Dive Bar & Pub III","kinds":["술집"],"kindKey":"bar","line":"M","tier":3,"fee":16,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":8,"hype":0},"fanMult":5,"rest":null,"text":"취기 +8. 이 매장을 좋아하는 드워프가 이용하면 매출 ×5."},{"id":"bar_A4","name":"선술집 IV","nameEn":"Dive Bar IV","kinds":["술집"],"kindKey":"bar","line":"A","tier":4,"fee":32,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":18,"hype":0},"fanMult":null,"rest":null,"keep":"tipsy","text":"취기 +18. 드워프의 취기는 바퀴를 마쳐도 사라지지 않습니다."},{"id":"bar_B4","name":"펍 IV","nameEn":"Pub IV","kinds":["술집"],"kindKey":"bar","line":"B","tier":4,"fee":24,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":4,"hype":0},"fanMult":12,"rest":null,"skipUnliked":true,"likeSat":2,"text":"이 매장을 좋아하지 않는 드워프는 지나칩니다. 취기 +4. 이 매장을 좋아하는 드워프가 이용하면 매출 ×12. 이 매장을 좋아하는 드워프가 이용하면 만족도 +2."},{"id":"show_A2","name":"야외무대 II","nameEn":"Outdoor Stage II","kinds":["공연"],"kindKey":"show","line":"A","tier":2,"fee":16,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":5},"fanMult":null,"rest":null,"text":"흥 +5."},{"id":"show_B2","name":"오페라 하우스 II","nameEn":"Opera House II","kinds":["공연"],"kindKey":"show","line":"B","tier":2,"fee":12,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":2},"fanMult":6,"rest":null,"skipUnliked":true,"text":"이 매장을 좋아하지 않는 드워프는 지나칩니다. 흥 +2. 이 매장을 좋아하는 드워프가 이용하면 매출 ×6."},{"id":"show_M2","name":"야외무대·오페라 하우스 II","nameEn":"Outdoor Stage & Opera House II","kinds":["공연"],"kindKey":"show","line":"M","tier":2,"fee":12,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":4},"fanMult":3,"rest":null,"text":"흥 +4. 이 매장을 좋아하는 드워프가 이용하면 매출 ×3."},{"id":"show_A3","name":"야외무대 III","nameEn":"Outdoor Stage III","kinds":["공연"],"kindKey":"show","line":"A","tier":3,"fee":36,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":8},"fanMult":null,"rest":null,"text":"흥 +8."},{"id":"show_B3","name":"오페라 하우스 III","nameEn":"Opera House III","kinds":["공연"],"kindKey":"show","line":"B","tier":3,"fee":18,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":3},"fanMult":9,"rest":null,"skipUnliked":true,"text":"이 매장을 좋아하지 않는 드워프는 지나칩니다. 흥 +3. 이 매장을 좋아하는 드워프가 이용하면 매출 ×9."},{"id":"show_M3","name":"야외무대·오페라 하우스 III","nameEn":"Outdoor Stage & Opera House III","kinds":["공연"],"kindKey":"show","line":"M","tier":3,"fee":18,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":6},"fanMult":5,"rest":null,"text":"흥 +6. 이 매장을 좋아하는 드워프가 이용하면 매출 ×5."},{"id":"show_A4","name":"야외무대 IV","nameEn":"Outdoor Stage IV","kinds":["공연"],"kindKey":"show","line":"A","tier":4,"fee":64,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":12},"fanMult":null,"rest":null,"keep":"hype","text":"흥 +12. 드워프의 흥은 바퀴를 마쳐도 사라지지 않습니다."},{"id":"show_B4","name":"오페라 하우스 IV","nameEn":"Opera House IV","kinds":["공연"],"kindKey":"show","line":"B","tier":4,"fee":24,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":4},"fanMult":12,"rest":null,"skipUnliked":true,"likeSat":2,"text":"이 매장을 좋아하지 않는 드워프는 지나칩니다. 흥 +4. 이 매장을 좋아하는 드워프가 이용하면 매출 ×12. 이 매장을 좋아하는 드워프가 이용하면 만족도 +2."},{"id":"cafe_A2","name":"커피숍 II","nameEn":"Coffee Shop II","kinds":["카페"],"kindKey":"cafe","line":"A","tier":2,"fee":24,"skip":null,"read":[{"stack":"fullness","per":16,"consume":false}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"포만감 1당 요금 +16."},{"id":"cafe_B2","name":"찻집 II","nameEn":"Tea Room II","kinds":["카페"],"kindKey":"cafe","line":"B","tier":2,"fee":16,"skip":null,"read":[{"stack":"fullness","per":32,"consume":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"포만감을 모두 소모합니다. 소모한 포만감 1당 요금 +32."},{"id":"cafe_M2","name":"커피숍·찻집 II","nameEn":"Coffee Shop & Tea Room II","kinds":["카페"],"kindKey":"cafe","line":"M","tier":2,"fee":20,"skip":null,"read":[{"stack":"fullness","per":24,"consume":false,"half":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"포만감 1당 요금 +24. 그 뒤 포만감의 절반을 소모합니다."},{"id":"cafe_A3","name":"커피숍 III","nameEn":"Coffee Shop III","kinds":["카페"],"kindKey":"cafe","line":"A","tier":3,"fee":54,"skip":null,"read":[{"stack":"fullness","per":36,"consume":false}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"포만감 1당 요금 +36."},{"id":"cafe_B3","name":"찻집 III","nameEn":"Tea Room III","kinds":["카페"],"kindKey":"cafe","line":"B","tier":3,"fee":36,"skip":null,"read":[{"stack":"fullness","per":72,"consume":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"포만감을 모두 소모합니다. 소모한 포만감 1당 요금 +72."},{"id":"cafe_M3","name":"커피숍·찻집 III","nameEn":"Coffee Shop & Tea Room III","kinds":["카페"],"kindKey":"cafe","line":"M","tier":3,"fee":45,"skip":null,"read":[{"stack":"fullness","per":54,"consume":false,"half":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"포만감 1당 요금 +54. 그 뒤 포만감의 절반을 소모합니다."},{"id":"cafe_A4","name":"커피숍 IV","nameEn":"Coffee Shop IV","kinds":["카페"],"kindKey":"cafe","line":"A","tier":4,"fee":96,"skip":null,"read":[{"stack":"fullness","per":64,"consume":false}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"bonusAt":{"stack":"fullness","min":10,"mult":2},"text":"포만감 1당 요금 +64. 포만감이 10 이상이면 매출 ×2."},{"id":"cafe_B4","name":"찻집 IV","nameEn":"Tea Room IV","kinds":["카페"],"kindKey":"cafe","line":"B","tier":4,"fee":64,"skip":null,"read":[{"stack":"fullness","per":128,"consume":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"carryHalf":true,"text":"포만감을 모두 소모합니다. 소모한 포만감 1당 요금 +128. 소모한 포만감의 절반을 다음 바퀴에 갖고 시작합니다."},{"id":"fun_A2","name":"포토 부스 II","nameEn":"Photo Booth II","kinds":["오락"],"kindKey":"fun","line":"A","tier":2,"fee":32,"skip":null,"read":[{"stack":"tipsy","per":16,"consume":false}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"취기 1당 요금 +16."},{"id":"fun_B2","name":"당구장 II","nameEn":"Billiard Hall II","kinds":["오락"],"kindKey":"fun","line":"B","tier":2,"fee":16,"skip":null,"read":[{"stack":"tipsy","per":32,"consume":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"취기를 모두 소모합니다. 소모한 취기 1당 요금 +32."},{"id":"fun_M2","name":"포토 부스·당구장 II","nameEn":"Photo Booth & Billiard Hall II","kinds":["오락"],"kindKey":"fun","line":"M","tier":2,"fee":24,"skip":null,"read":[{"stack":"tipsy","per":24,"consume":false,"half":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"취기 1당 요금 +24. 그 뒤 취기의 절반을 소모합니다."},{"id":"fun_A3","name":"포토 부스 III","nameEn":"Photo Booth III","kinds":["오락"],"kindKey":"fun","line":"A","tier":3,"fee":72,"skip":null,"read":[{"stack":"tipsy","per":36,"consume":false}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"취기 1당 요금 +36."},{"id":"fun_B3","name":"당구장 III","nameEn":"Billiard Hall III","kinds":["오락"],"kindKey":"fun","line":"B","tier":3,"fee":36,"skip":null,"read":[{"stack":"tipsy","per":72,"consume":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"취기를 모두 소모합니다. 소모한 취기 1당 요금 +72."},{"id":"fun_M3","name":"포토 부스·당구장 III","nameEn":"Photo Booth & Billiard Hall III","kinds":["오락"],"kindKey":"fun","line":"M","tier":3,"fee":54,"skip":null,"read":[{"stack":"tipsy","per":54,"consume":false,"half":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"취기 1당 요금 +54. 그 뒤 취기의 절반을 소모합니다."},{"id":"fun_A4","name":"포토 부스 IV","nameEn":"Photo Booth IV","kinds":["오락"],"kindKey":"fun","line":"A","tier":4,"fee":128,"skip":null,"read":[{"stack":"tipsy","per":64,"consume":false}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"bonusAt":{"stack":"tipsy","min":10,"mult":2},"text":"취기 1당 요금 +64. 취기가 10 이상이면 매출 ×2."},{"id":"fun_B4","name":"당구장 IV","nameEn":"Billiard Hall IV","kinds":["오락"],"kindKey":"fun","line":"B","tier":4,"fee":64,"skip":null,"read":[{"stack":"tipsy","per":128,"consume":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"carryHalf":true,"text":"취기를 모두 소모합니다. 소모한 취기 1당 요금 +128. 소모한 취기의 절반을 다음 바퀴에 갖고 시작합니다."},{"id":"mall_A2","name":"기념품 가게 II","nameEn":"Gift Shop II","kinds":["쇼핑"],"kindKey":"mall","line":"A","tier":2,"fee":40,"skip":null,"read":[{"stack":"hype","per":12,"consume":false}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"흥 1당 요금 +12."},{"id":"mall_B2","name":"보석상 II","nameEn":"Jewelry Store II","kinds":["쇼핑"],"kindKey":"mall","line":"B","tier":2,"fee":16,"skip":null,"read":[{"stack":"hype","per":32,"consume":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"흥을 모두 소모합니다. 소모한 흥 1당 요금 +32."},{"id":"mall_M2","name":"기념품 가게·보석상 II","nameEn":"Gift Shop & Jewelry Store II","kinds":["쇼핑"],"kindKey":"mall","line":"M","tier":2,"fee":28,"skip":null,"read":[{"stack":"hype","per":22,"consume":false,"half":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"흥 1당 요금 +22. 그 뒤 흥의 절반을 소모합니다."},{"id":"mall_A3","name":"기념품 가게 III","nameEn":"Gift Shop III","kinds":["쇼핑"],"kindKey":"mall","line":"A","tier":3,"fee":90,"skip":null,"read":[{"stack":"hype","per":27,"consume":false}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"흥 1당 요금 +27."},{"id":"mall_B3","name":"보석상 III","nameEn":"Jewelry Store III","kinds":["쇼핑"],"kindKey":"mall","line":"B","tier":3,"fee":36,"skip":null,"read":[{"stack":"hype","per":72,"consume":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"흥을 모두 소모합니다. 소모한 흥 1당 요금 +72."},{"id":"mall_M3","name":"기념품 가게·보석상 III","nameEn":"Gift Shop & Jewelry Store III","kinds":["쇼핑"],"kindKey":"mall","line":"M","tier":3,"fee":63,"skip":null,"read":[{"stack":"hype","per":50,"consume":false,"half":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"흥 1당 요금 +50. 그 뒤 흥의 절반을 소모합니다."},{"id":"mall_A4","name":"기념품 가게 IV","nameEn":"Gift Shop IV","kinds":["쇼핑"],"kindKey":"mall","line":"A","tier":4,"fee":160,"skip":null,"read":[{"stack":"hype","per":48,"consume":false}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"bonusAt":{"stack":"hype","min":10,"mult":2},"text":"흥 1당 요금 +48. 흥이 10 이상이면 매출 ×2."},{"id":"mall_B4","name":"보석상 IV","nameEn":"Jewelry Store IV","kinds":["쇼핑"],"kindKey":"mall","line":"B","tier":4,"fee":64,"skip":null,"read":[{"stack":"hype","per":128,"consume":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"carryHalf":true,"text":"흥을 모두 소모합니다. 소모한 흥 1당 요금 +128. 소모한 흥의 절반을 다음 바퀴에 갖고 시작합니다."},{"id":"food_A2","name":"국숫집 II","nameEn":"Noodle Shop II","kinds":["식당"],"kindKey":"food","line":"A","tier":2,"fee":16,"skip":"full","read":[{"stack":"hunger","per":16,"consume":false}],"give":{"hunger":0,"fullness":1,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"포만 상태의 드워프는 지나칩니다. 허기 1당 요금 +16. 포만감 +1."},{"id":"food_B2","name":"고깃집 II","nameEn":"Steakhouse II","kinds":["식당"],"kindKey":"food","line":"B","tier":2,"fee":24,"skip":"full","read":[{"stack":"hunger","per":12,"consume":false}],"give":{"hunger":0,"fullness":3,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"convert":"all","text":"포만 상태의 드워프는 지나칩니다. 허기 1당 요금 +12. 허기를 모두 포만감으로 바꿉니다. 포만감 +3."},{"id":"food_M2","name":"국숫집·고깃집 II","nameEn":"Noodle Shop & Steakhouse II","kinds":["식당"],"kindKey":"food","line":"M","tier":2,"fee":20,"skip":"full","read":[{"stack":"hunger","per":14,"consume":false}],"give":{"hunger":0,"fullness":2,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"convert":"half","text":"포만 상태의 드워프는 지나칩니다. 허기 1당 요금 +14. 허기를 없애고 그 절반만큼 포만감을 얻습니다. 포만감 +2."},{"id":"food_A3","name":"국숫집 III","nameEn":"Noodle Shop III","kinds":["식당"],"kindKey":"food","line":"A","tier":3,"fee":36,"skip":"full","read":[{"stack":"hunger","per":36,"consume":false}],"give":{"hunger":0,"fullness":1,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"text":"포만 상태의 드워프는 지나칩니다. 허기 1당 요금 +36. 포만감 +1."},{"id":"food_B3","name":"고깃집 III","nameEn":"Steakhouse III","kinds":["식당"],"kindKey":"food","line":"B","tier":3,"fee":54,"skip":"full","read":[{"stack":"hunger","per":27,"consume":false}],"give":{"hunger":0,"fullness":3,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"convert":"all","text":"포만 상태의 드워프는 지나칩니다. 허기 1당 요금 +27. 허기를 모두 포만감으로 바꿉니다. 포만감 +3."},{"id":"food_M3","name":"국숫집·고깃집 III","nameEn":"Noodle Shop & Steakhouse III","kinds":["식당"],"kindKey":"food","line":"M","tier":3,"fee":45,"skip":"full","read":[{"stack":"hunger","per":32,"consume":false}],"give":{"hunger":0,"fullness":2,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"convert":"half","text":"포만 상태의 드워프는 지나칩니다. 허기 1당 요금 +32. 허기를 없애고 그 절반만큼 포만감을 얻습니다. 포만감 +2."},{"id":"food_A4","name":"국숫집 IV","nameEn":"Noodle Shop IV","kinds":["식당"],"kindKey":"food","line":"A","tier":4,"fee":64,"skip":"full","read":[{"stack":"hunger","per":64,"consume":false}],"give":{"hunger":0,"fullness":1,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"bonusAt":{"stack":"hunger","min":10,"mult":2},"text":"포만 상태의 드워프는 지나칩니다. 허기 1당 요금 +64. 포만감 +1. 허기가 10 이상이면 매출 ×2."},{"id":"food_B4","name":"고깃집 IV","nameEn":"Steakhouse IV","kinds":["식당"],"kindKey":"food","line":"B","tier":4,"fee":96,"skip":"full","read":[{"stack":"hunger","per":48,"consume":false}],"give":{"hunger":0,"fullness":3,"tipsy":0,"hype":0},"fanMult":null,"rest":null,"convert":"double","text":"포만 상태의 드워프는 지나칩니다. 허기 1당 요금 +48. 허기를 두 배의 포만감으로 바꿉니다. 포만감 +3."},{"id":"rest_A2","name":"공원 II","nameEn":"Park II","kinds":["휴식"],"kindKey":"rest","line":"A","tier":2,"fee":0,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":{"mode":"per","per":1,"gain":1},"text":"피로 1당 만족도 +1."},{"id":"rest_B2","name":"여관 II","nameEn":"Inn II","kinds":["휴식"],"kindKey":"rest","line":"B","tier":2,"fee":16,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":{"mode":"consumePer","per":1,"gain":2},"text":"피로를 모두 소모합니다. 소모한 피로 1당 만족도 +2."},{"id":"rest_M2","name":"공원·여관 II","nameEn":"Park & Inn II","kinds":["휴식"],"kindKey":"rest","line":"M","tier":2,"fee":8,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":{"mode":"halfPer","per":1,"gain":1},"text":"피로 1당 만족도 +1. 그 뒤 피로의 절반을 소모합니다."},{"id":"rest_A3","name":"공원 III","nameEn":"Park III","kinds":["휴식"],"kindKey":"rest","line":"A","tier":3,"fee":0,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":{"mode":"per","per":1,"gain":2},"text":"피로 1당 만족도 +2."},{"id":"rest_B3","name":"여관 III","nameEn":"Inn III","kinds":["휴식"],"kindKey":"rest","line":"B","tier":3,"fee":36,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":{"mode":"consumePer","per":1,"gain":3},"text":"피로를 모두 소모합니다. 소모한 피로 1당 만족도 +3."},{"id":"rest_M3","name":"공원·여관 III","nameEn":"Park & Inn III","kinds":["휴식"],"kindKey":"rest","line":"M","tier":3,"fee":18,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":{"mode":"halfPer","per":1,"gain":2},"text":"피로 1당 만족도 +2. 그 뒤 피로의 절반을 소모합니다."},{"id":"rest_A4","name":"공원 IV","nameEn":"Park IV","kinds":["휴식"],"kindKey":"rest","line":"A","tier":4,"fee":0,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":{"mode":"per","per":1,"gain":3},"keep":"tired","text":"피로 1당 만족도 +3. 드워프의 피로는 바퀴를 마쳐도 사라지지 않습니다."},{"id":"rest_B4","name":"여관 IV","nameEn":"Inn IV","kinds":["휴식"],"kindKey":"rest","line":"B","tier":4,"fee":64,"skip":null,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"fanMult":null,"rest":{"mode":"consumePer","per":1,"gain":5},"carryHalf":true,"text":"피로를 모두 소모합니다. 소모한 피로 1당 만족도 +5. 소모한 피로의 절반을 다음 바퀴에 갖고 시작합니다."}],"supports":[{"id":"promenade","name":"산책로","nameEn":"Promenade","func":"채운다","size":1,"effect":{"type":"pass","consume":["fullness"],"give":{"hunger":1}},"passing":true,"text":"드워프가 지나갈 때 포만감을 모두 소모합니다. 허기 +1."},{"id":"busking_spot","name":"버스킹 존","nameEn":"Busking Spot","func":"채운다","size":1,"effect":{"type":"pass","convert":{"from":"tipsy","to":"hype"}},"passing":true,"text":"드워프가 지나갈 때 취기를 모두 흥으로 바꿉니다."},{"id":"university","name":"대학교","nameEn":"University","func":"채운다","size":1,"effect":{"type":"university","target":"adj","div":2,"giveMult":2},"aim":true,"text":"앞뒤 매장은 매출 ×½. 그 매장이 주는 스택 두 배."},{"id":"photo_zone","name":"포토존","nameEn":"Photo Zone","func":"채운다","size":1,"effect":{"type":"pass","convert":{"from":"tired","to":"hype"}},"passing":true,"text":"드워프가 지나갈 때 피로를 모두 흥으로 바꿉니다."},{"id":"jumbotron","name":"대형 전광판","nameEn":"Jumbotron","func":"채운다","size":2,"effect":{"type":"keepHalf","div":2},"text":"모든 스택이 바퀴를 마쳐도 절반 남습니다."},{"id":"convention","name":"컨벤션 센터","nameEn":"Convention Center","func":"채운다","size":3,"effect":{"type":"pass","multiply":4,"once":true},"text":"바퀴마다 한 번, 이 건물에 온 드워프의 허기, 포만감, 취기, 흥이 네 배가 됩니다."},{"id":"vip_lounge","name":"VIP 라운지","nameEn":"VIP Lounge","func":"갚는다","size":1,"effect":{"type":"vip","target":"adj","mult":3},"aim":true,"mult":true,"text":"앞뒤 매장은 매출 ×3. 그 매장을 좋아하지 않는 드워프는 그 매장을 지나칩니다."},{"id":"original_sign","name":"원조 간판","nameEn":"The Original Sign","func":"갚는다","size":1,"effect":{"type":"original","target":"prev","mult":5},"aim":true,"mult":true,"text":"이전 매장이 1등급 매장이면 매출 ×5."},{"id":"arcade_arch","name":"상점가 아치","nameEn":"Arcade Arch","func":"갚는다","size":1,"effect":{"type":"arch","run":3,"mult":2},"mult":true,"text":"매장이 3곳 이상 이어져 있으면 그 매장들은 매출 ×2."},{"id":"plaza","name":"광장","nameEn":"Plaza","func":"갚는다","size":1,"effect":{"type":"plaza","num":1,"den":2},"mult":true,"text":"모든 매장은 매출 ×1. 빈 칸 1칸마다 ×0.5씩 커집니다."},{"id":"event_booth","name":"이벤트 부스","nameEn":"Event Booth","func":"갚는다","size":1,"effect":{"type":"booth","target":"prev","every":3,"mult":4},"aim":true,"mult":true,"text":"드워프가 이전 매장을 3번째 이용할 때마다 매출 ×4."},{"id":"hall_of_fame","name":"명예의 전당","nameEn":"Hall of Fame","func":"갚는다","size":1,"effect":{"type":"hall","mult":2},"mult":true,"text":"가장 큰 매장은 매출 ×2."},{"id":"night_opening","name":"야간 개장","nameEn":"Night Opening","func":"갚는다","size":1,"effect":{"type":"night","target":"next","mult":3},"aim":true,"mult":true,"text":"다음 매장은 추가 바퀴에서 매출 ×3. 기본 바퀴에는 닫습니다."},{"id":"vault","name":"금고","nameEn":"Vault","func":"갚는다","size":1,"effect":{"type":"vault","target":"adj","num":1,"den":10},"aim":true,"mult":true,"text":"앞뒤 매장은 매출 ×1. 쥐고 있는 상품권 1장마다 ×0.1씩 커집니다."},{"id":"showroom","name":"쇼룸","nameEn":"Showroom","func":"갚는다","size":1,"effect":{"type":"showroom","target":"next","num":1,"den":2},"aim":true,"mult":true,"text":"다음 매장은 매출 ×1. 그 매장에 달린 설비 하나마다 ×0.5씩 커집니다."},{"id":"terminus","name":"종점","nameEn":"Terminus","func":"갚는다","size":2,"effect":{"type":"terminus","mult":8},"mult":true,"text":"마지막 매장은 매출 ×8."},{"id":"overpass","name":"고가도로","nameEn":"Overpass","func":"갚는다","size":3,"effect":{"type":"overpass","mult":8},"mult":true,"text":"이 건물 뒤의 매장은 모두 매출 ×8. 이 건물 앞의 매장은 매출을 내지 않습니다."},{"id":"night_market","name":"야시장","nameEn":"Night Market","func":"키운다","size":1,"effect":{"type":"grower","cond":"stacks3","target":"next","amount":2},"aim":true,"passing":true,"text":"드워프가 지나갈 때, 3 이상인 스택 하나마다 다음 매장은 배율 +0.2."},{"id":"regular_ledger","name":"단골 명부","nameEn":"Regulars' Ledger","func":"키운다","size":1,"effect":{"type":"grower","cond":"likesPrev","target":"prev","amount":5},"aim":true,"passing":true,"text":"이전 매장을 좋아하는 드워프가 지나갈 때, 그 매장은 배율 +0.5."},{"id":"conglomerate_tower","name":"대기업 사옥","nameEn":"Conglomerate Tower","func":"키운다","size":1,"effect":{"type":"merger","amount":30},"text":"웨이브가 끝날 때 이전 매장이 1등급 매장이면 철거합니다. 그러면 다음 매장은 배율 +3.0."},{"id":"recycling_center","name":"재활용 센터","nameEn":"Recycling Center","func":"키운다","size":1,"effect":{"type":"recycle","amount":5},"text":"건물이 철거될 때마다 모든 매장은 배율 +0.5."},{"id":"stock_exchange","name":"증권 거래소","nameEn":"Stock Exchange","func":"키운다","size":3,"effect":{"type":"stock","cost":1,"mult":2},"text":"웨이브가 끝날 때 상품권 1장을 내고 가장 큰 매장의 키운 배율을 두 배로 합니다."},{"id":"roundabout","name":"회전교차로","nameEn":"Roundabout","func":"되풀이한다","size":1,"effect":{"type":"roundabout","buildings":2},"passing":true,"text":"드워프가 지나갈 때, 이전 건물 둘을 한 번 더 지나갑니다."},{"id":"second_branch","name":"2호점","nameEn":"Second Branch","func":"되풀이한다","size":1,"effect":{"type":"branch","times":1},"passing":true,"text":"드워프가 지나갈 때, 가장 큰 매장을 여기서도 이용합니다."},{"id":"regular_customer","name":"단골 손님","nameEn":"Regular Customer","func":"되풀이한다","size":1,"effect":{"type":"repeat","target":"adj"},"aim":true,"text":"앞뒤 매장을 좋아하는 드워프는 그 매장을 한 번 더 이용합니다."},{"id":"festival","name":"야외 축제장","nameEn":"Festival Grounds","func":"되풀이한다","size":2,"effect":{"type":"festival","mult":2},"text":"이 건물을 지난 드워프는 그 바퀴 동안 만족도를 두 배로 얻습니다. 피로도 두 배로 쌓입니다."},{"id":"ferris","name":"대관람차","nameEn":"Ferris Wheel","func":"되풀이한다","size":3,"effect":{"type":"branch","times":4},"passing":true,"text":"드워프가 지나갈 때, 가장 큰 매장을 여기서 네 번 이용합니다."},{"id":"skybridge","name":"구름다리","nameEn":"Skybridge","func":"잇는다","size":1,"effect":{"type":"shareKinds"},"text":"이전 매장과 다음 매장은 서로의 업종도 갖습니다."},{"id":"guide_tour","name":"가이드 투어","nameEn":"Guided Tour","func":"잇는다","size":1,"effect":{"type":"guide"},"text":"이 건물을 지난 드워프는 그 바퀴 동안 싫어하는 업종이 없습니다."},{"id":"combined_menu","name":"종합 메뉴판","nameEn":"Combined Menu","func":"잇는다","size":1,"effect":{"type":"readAll","target":"next"},"aim":true,"text":"다음 매장은 모든 스택의 합을 읽습니다."},{"id":"stamp_tour","name":"스탬프 투어","nameEn":"Stamp Rally","func":"잇는다","size":2,"effect":{"type":"stamp","kinds":4,"mult":6},"mult":true,"text":"이번 바퀴에 서로 다른 업종 넷을 이용한 드워프가 이 건물을 지나면, 그 바퀴가 끝날 때까지 이용하는 매장은 매출 ×6."},{"id":"bank","name":"은행","nameEn":"Bank","func":"살림한다","size":1,"effect":{"type":"bank","capMult":2},"text":"이자의 한도가 두 배가 됩니다."},{"id":"wrecker","name":"철거 업체","nameEn":"Wrecking Crew","func":"살림한다","size":1,"effect":{"type":"wrecker","full":true},"text":"정비마다 처음 되파는 건물은 낸 값을 모두 돌려받습니다."},{"id":"relocation_office","name":"이전 등록소","nameEn":"Relocation Office","func":"살림한다","size":1,"effect":{"type":"relocate"},"text":"건물을 되팔 때 그 설비를 다른 건물에 옮길 수 있습니다."},{"id":"lottery","name":"복권 판매점","nameEn":"Lottery Kiosk","func":"살림한다","size":1,"effect":{"type":"lottery","coupons":2},"text":"웨이브가 끝날 때 상품권 2장을 받습니다."},{"id":"tip_box","name":"팁 상자","nameEn":"Tip Box","func":"살림한다","size":1,"effect":{"type":"tip_box","cap":3},"text":"드워프가 추가 바퀴를 돌 때마다 상품권 1장. 웨이브마다 3장까지."},{"id":"duty_free","name":"면세점","nameEn":"Duty-Free Shop","func":"살림한다","size":2,"effect":{"type":"duty","target":"next","cap":4},"aim":true,"text":"다음 매장은 매출을 내지 않습니다. 드워프가 그 매장을 이용할 때마다 상품권 1장. 웨이브마다 4장까지."}],"fittings":[{"id":"jumbo","name":"대용량","nameEn":"Jumbo Size","on":"shop","where":"매장","effect":{"giveNum":3,"giveDen":2},"text":"이 매장이 주는 스택 +50%."},{"id":"double_portion","name":"곱빼기","nameEn":"Double Portion","on":"shop","where":"매장","effect":{"readMult":2},"text":"이 매장은 스택으로 붙는 더하기를 두 배로 칩니다."},{"id":"gold_sign","name":"금박 간판","nameEn":"Gilded Sign","on":"shop","where":"매장","effect":{"feeMult":2},"text":"이 매장의 요금 두 배."},{"id":"savings_book","name":"적금 통장","nameEn":"Savings Book","on":"shop","where":"매장","effect":{"growMult":2},"text":"이 매장이 받는 배율의 성장이 두 배."},{"id":"neon_sign","name":"네온 간판","nameEn":"Neon Sign","on":"shop","where":"매장","effect":{"likedByAll":true},"text":"이 매장은 모든 드워프가 좋아합니다."},{"id":"regulars_book","name":"단골 장부","nameEn":"Regulars' Book","on":"shop","where":"매장","effect":{"likedMult":2},"text":"이 매장을 좋아하는 드워프가 이용하면 매출 ×2."},{"id":"free_refill","name":"무한 리필","nameEn":"Free Refills","on":"shop","where":"매장","effect":{"noConsume":true},"text":"이 매장은 스택을 소모하지 않습니다."},{"id":"fusion_menu","name":"퓨전 메뉴","nameEn":"Fusion Menu","on":"shop","where":"매장","effect":{"readMax":true},"text":"이 매장은 드워프가 가장 많이 가진 스택을 읽습니다."},{"id":"giveaway","name":"사은품","nameEn":"Free Gift","on":"shop","where":"매장","effect":{"giveHype":3},"text":"이 매장을 이용한 드워프는 흥 +3."},{"id":"famous","name":"맛집 인증","nameEn":"Famous Spot","on":"shop","where":"매장","effect":{"mult":2,"tired":2},"text":"이 매장은 매출 ×2. 이용한 드워프는 피로 +2."},{"id":"open_run","name":"오픈런","nameEn":"Open Run","on":"shop","where":"매장","effect":{"emptyMult":3},"text":"이 매장은 스택이 하나도 없는 드워프에게 매출 ×3."},{"id":"delivery","name":"배달 창구","nameEn":"Delivery Window","on":"shop","where":"매장","effect":{"div":2},"text":"이 매장을 지나치는 드워프에게도 매출의 절반을 받습니다."},{"id":"point_card","name":"포인트 카드","nameEn":"Point Card","on":"shop","where":"매장","effect":{"grow":1},"text":"드워프가 이 매장을 이용할 때마다 배율 +0.1."},{"id":"playroom","name":"놀이방","nameEn":"Playroom","on":"shop","where":"매장","effect":{"sat":1},"text":"이 매장을 이용한 드워프는 만족도 +1."},{"id":"tip_jar","name":"팁 항아리","nameEn":"Tip Jar","on":"shop","where":"매장","effect":{"cap":2},"text":"이 매장을 좋아하는 드워프가 이용하면 상품권 1장. 웨이브마다 2장까지."},{"id":"megaphone","name":"확성기","nameEn":"Megaphone","on":"support","needs":"aim","where":"겨냥 건물","effect":{"widen":1},"text":"이 건물은 매장 하나를 더 겨냥합니다."},{"id":"generator","name":"비상 발전기","nameEn":"Backup Generator","on":"support","needs":"passing","where":"지날 때 건물","effect":{"fires":1},"text":"드워프가 지나갈 때 이 건물은 한 번 더 일합니다."},{"id":"night_light","name":"야간 조명","nameEn":"Night Lighting","on":"support","needs":"mult","where":"곱 건물","effect":{"extraLapMult":2},"text":"이 건물이 주는 매출의 곱이 추가 바퀴에서 두 배가 됩니다."}],"tiles":[{"id":"empty_lot","name":"빈 부지","nameEn":"Empty Lot","special":false,"effect":{},"text":"보통 칸입니다."},{"id":"rotary","name":"로터리","nameEn":"Rotary","special":true,"effect":{},"text":"이 칸에 걸친 매장은 모든 [겨냥] 건물이 겨냥합니다. 이 칸에 걸친 [겨냥] 건물은 모든 매장을 겨냥합니다."},{"id":"station_front","name":"역 앞","nameEn":"Station Front","special":true,"effect":{"extra":1},"text":"이 칸에 걸친 매장과 [지날 때] 건물은 한 번 더 일합니다."},{"id":"back_door","name":"뒷문","nameEn":"Back Door","special":true,"effect":{},"text":"이 칸에 걸친 매장은 어떤 드워프도 지나치지 않습니다."},{"id":"old_site","name":"터줏자리","nameEn":"Old Site","special":true,"effect":{},"text":"이 칸에 걸친 매장을 철거해도 키운 배율이 칸에 남습니다."},{"id":"stall_spot","name":"노점 자리","nameEn":"Stall Spot","special":true,"effect":{"mult":3},"text":"이 칸의 1등급 매장은 매출 ×3."},{"id":"lookout","name":"전망대 터","nameEn":"Lookout Site","special":true,"effect":{"widen":1},"text":"이 칸에 걸친 [겨냥] 건물은 매장 하나를 더 겨냥합니다."}],"guests":[{"id":"gourmet","name":"미식가","nameEn":"Gourmet","likes":["식당","카페","술집"],"dislike":null,"quirk":"skipUnliked","text":"좋아하지 않는 매장은 지나칩니다."},{"id":"pilgrim","name":"순례자","nameEn":"Pilgrim","likes":["공연","쇼핑","카페"],"dislike":null,"quirk":"oneLap","text":"기본으로 1바퀴만 돕니다.","baseLaps":1},{"id":"teetotaler","name":"금주가","nameEn":"Teetotaler","likes":["운동","카페","쇼핑"],"dislike":null,"quirk":"noTipsy","text":"취기를 받지 않습니다."},{"id":"light_eater","name":"소식가","nameEn":"Light Eater","likes":["술집","오락","공연"],"dislike":null,"quirk":"noHunger","text":"허기를 받지 않습니다."},{"id":"stoic","name":"무뚝뚝이","nameEn":"Stoic","likes":["운동","식당","오락"],"dislike":null,"quirk":"noHype","text":"흥을 받지 않습니다."},{"id":"auditor","name":"감사관","nameEn":"Auditor","likes":["식당","술집","쇼핑"],"dislike":null,"quirk":"skipTop","text":"가장 큰 매장을 지나칩니다."}],"perks":[{"id":"local_currency","name":"지역 화폐 우대","nameEn":"Local Currency Deal","grade":1,"effect":{"exchangeBase":1},"text":"환전의 기본 묶음 +1장."},{"id":"private_contract","name":"수의 계약","nameEn":"No-Bid Contract","grade":1,"effect":{"pinCard":1},"text":"정비마다 한 번, 사지 않은 카드 한 장을 다음 정비까지 남겨 둘 수 있습니다."},{"id":"tourism","name":"관광객 유치","nameEn":"Tourism Drive","grade":1,"effect":{"offerSize":4},"text":"드워프를 넷 가운데서 고릅니다."},{"id":"bus_route","name":"버스 노선 유치","nameEn":"Bus Route","grade":2,"effect":{"extraSend":1},"text":"웨이브마다 드워프를 한 번 더 보냅니다."},{"id":"night_permit","name":"야간 영업 허가","nameEn":"Late-Night Permit","grade":2,"effect":{"baseLaps":1},"text":"모든 드워프가 기본으로 1바퀴를 더 돕니다."},{"id":"sign_dereg","name":"간판 규제 완화","nameEn":"Signage Deregulation","grade":2,"effect":{"fittingSlots":1},"text":"모든 건물의 설비 자리 +1."},{"id":"far_bonus","name":"용적률 상향","nameEn":"Zoning Bonus","grade":3,"effect":{"shrink":1},"text":"2등급 이상인 매장이 모두 한 칸씩 덜 차지합니다."},{"id":"road_widening","name":"도로 확장","nameEn":"Road Widening","grade":3,"effect":{"widen":1},"text":"모든 [겨냥] 건물이 매장 하나를 더 겨냥합니다."},{"id":"green_belt","name":"그린벨트 해제","nameEn":"Green Belt Release","grade":3,"effect":{"lots":2},"text":"빈 부지 둘을 받습니다."}],"traits":[{"id":"hungry","name":"배고픔","nameEn":"Hungry","effect":{"lapStart":{"hunger":2}},"text":"바퀴를 시작할 때 허기 +2."},{"id":"well_fed","name":"든든함","nameEn":"Well-Fed","effect":{"lapStart":{"fullness":2}},"text":"바퀴를 시작할 때 포만감 +2."},{"id":"tipsy","name":"술기운","nameEn":"Tipsy","effect":{"lapStart":{"tipsy":2}},"text":"바퀴를 시작할 때 취기 +2."},{"id":"cheerful","name":"들뜸","nameEn":"Cheerful","effect":{"lapStart":{"hype":2}},"text":"바퀴를 시작할 때 흥 +2."},{"id":"easygoing","name":"느긋함","nameEn":"Easygoing","effect":{"baseLaps":3},"text":"기본으로 3바퀴를 돕니다."}],"dwarves":[{"id":"nugadim","name":"누가딤","nameEn":"Nugadim","likes":["운동","식당"],"dislike":"카페","gender":"m"},{"id":"aduma","name":"아두마","nameEn":"Aduma","likes":["운동","식당"],"dislike":"술집","gender":"f"},{"id":"tinka","name":"틴카","nameEn":"Tinka","likes":["운동","식당"],"dislike":"오락","gender":"f"},{"id":"hibori","name":"히보리","nameEn":"Hibori","likes":["운동","식당"],"dislike":"공연","gender":"f"},{"id":"gira","name":"기라","nameEn":"Gira","likes":["운동","식당"],"dislike":"쇼핑","gender":"f"},{"id":"rumbon","name":"룸본","nameEn":"Rumbon","likes":["운동","카페"],"dislike":"술집","gender":"m"},{"id":"ramoti","name":"라모티","nameEn":"Ramoti","likes":["운동","카페"],"dislike":"오락","gender":"f"},{"id":"tarim","name":"타림","nameEn":"Tarim","likes":["운동","카페"],"dislike":"공연","gender":"m"},{"id":"tumani","name":"투마니","nameEn":"Tumani","likes":["운동","카페"],"dislike":"쇼핑","gender":"f"},{"id":"ramun","name":"라문","nameEn":"Ramun","likes":["운동","술집"],"dislike":"카페","gender":"m"},{"id":"dobani","name":"도바니","nameEn":"Dobani","likes":["운동","술집"],"dislike":"오락","gender":"f"},{"id":"gurobin","name":"구로빈","nameEn":"Gurobin","likes":["운동","술집"],"dislike":"공연","gender":"m"},{"id":"erun","name":"에룬","nameEn":"Erun","likes":["운동","술집"],"dislike":"쇼핑","gender":"m"},{"id":"baldun","name":"발둔","nameEn":"Baldun","likes":["운동","오락"],"dislike":"카페","gender":"m"},{"id":"dugamil","name":"두가밀","nameEn":"Dugamil","likes":["운동","오락"],"dislike":"술집","gender":"m"},{"id":"nibadon","name":"니바돈","nameEn":"Nibadon","likes":["운동","오락"],"dislike":"공연","gender":"m"},{"id":"hedan","name":"헤단","nameEn":"Hedan","likes":["운동","오락"],"dislike":"쇼핑","gender":"m"},{"id":"horabin","name":"호라빈","nameEn":"Horabin","likes":["운동","공연"],"dislike":"카페","gender":"m"},{"id":"ondi","name":"온디","nameEn":"Ondi","likes":["운동","공연"],"dislike":"술집","gender":"f"},{"id":"obil","name":"오빌","nameEn":"Obil","likes":["운동","공연"],"dislike":"오락","gender":"m"},{"id":"haldi","name":"할디","nameEn":"Haldi","likes":["운동","공연"],"dislike":"쇼핑","gender":"f"},{"id":"kadom","name":"카돔","nameEn":"Kadom","likes":["운동","쇼핑"],"dislike":"카페","gender":"m"},{"id":"ubari","name":"우바리","nameEn":"Ubari","likes":["운동","쇼핑"],"dislike":"술집","gender":"f"},{"id":"turi","name":"투리","nameEn":"Turi","likes":["운동","쇼핑"],"dislike":"오락","gender":"f"},{"id":"ibagon","name":"이바곤","nameEn":"Ibagon","likes":["운동","쇼핑"],"dislike":"공연","gender":"m"},{"id":"kanda","name":"칸다","nameEn":"Kanda","likes":["식당","카페"],"dislike":"운동","gender":"f"},{"id":"bolga","name":"볼가","nameEn":"Bolga","likes":["식당","카페"],"dislike":"술집","gender":"f"},{"id":"tegon","name":"테곤","nameEn":"Tegon","likes":["식당","카페"],"dislike":"오락","gender":"m"},{"id":"danubi","name":"다누비","nameEn":"Danubi","likes":["식당","카페"],"dislike":"공연","gender":"f"},{"id":"gambil","name":"감빌","nameEn":"Gambil","likes":["식당","카페"],"dislike":"쇼핑","gender":"m"},{"id":"bonadun","name":"보나둔","nameEn":"Bonadun","likes":["식당","술집"],"dislike":"운동","gender":"m"},{"id":"molkan","name":"몰칸","nameEn":"Molkan","likes":["식당","술집"],"dislike":"카페","gender":"m"},{"id":"koridan","name":"코리단","nameEn":"Koridan","likes":["식당","술집"],"dislike":"오락","gender":"m"},{"id":"halgon","name":"할곤","nameEn":"Halgon","likes":["식당","술집"],"dislike":"공연","gender":"m"},{"id":"hiba","name":"히바","nameEn":"Hiba","likes":["식당","술집"],"dislike":"쇼핑","gender":"f"},{"id":"tobin","name":"토빈","nameEn":"Tobin","likes":["식당","오락"],"dislike":"운동","gender":"m"},{"id":"maron","name":"마론","nameEn":"Maron","likes":["식당","오락"],"dislike":"카페","gender":"m"},{"id":"gadoni","name":"가도니","nameEn":"Gadoni","likes":["식당","오락"],"dislike":"술집","gender":"f"},{"id":"toguram","name":"토구람","nameEn":"Toguram","likes":["식당","오락"],"dislike":"공연","gender":"m"},{"id":"tilki","name":"틸키","nameEn":"Tilki","likes":["식당","오락"],"dislike":"쇼핑","gender":"f"},{"id":"dagorim","name":"다고림","nameEn":"Dagorim","likes":["식당","공연"],"dislike":"운동","gender":"m"},{"id":"rogi","name":"로기","nameEn":"Rogi","likes":["식당","공연"],"dislike":"카페","gender":"f"},{"id":"dugara","name":"두가라","nameEn":"Dugara","likes":["식당","공연"],"dislike":"술집","gender":"f"},{"id":"gidon","name":"기돈","nameEn":"Gidon","likes":["식당","공연"],"dislike":"오락","gender":"m"},{"id":"kamudi","name":"카무디","nameEn":"Kamudi","likes":["식당","공연"],"dislike":"쇼핑","gender":"f"},{"id":"natun","name":"나툰","nameEn":"Natun","likes":["식당","쇼핑"],"dislike":"운동","gender":"m"},{"id":"barina","name":"바리나","nameEn":"Barina","likes":["식당","쇼핑"],"dislike":"카페","gender":"f"},{"id":"ganti","name":"간티","nameEn":"Ganti","likes":["식당","쇼핑"],"dislike":"술집","gender":"f"},{"id":"gunta","name":"군타","nameEn":"Gunta","likes":["식당","쇼핑"],"dislike":"오락","gender":"f"},{"id":"solma","name":"솔마","nameEn":"Solma","likes":["식당","쇼핑"],"dislike":"공연","gender":"f"},{"id":"balta","name":"발타","nameEn":"Balta","likes":["카페","술집"],"dislike":"운동","gender":"f"},{"id":"gobadi","name":"고바디","nameEn":"Gobadi","likes":["카페","술집"],"dislike":"오락","gender":"f"},{"id":"eduga","name":"에두가","nameEn":"Eduga","likes":["카페","술집"],"dislike":"공연","gender":"f"},{"id":"bunadom","name":"부나돔","nameEn":"Bunadom","likes":["카페","술집"],"dislike":"쇼핑","gender":"m"},{"id":"nodarim","name":"노다림","nameEn":"Nodarim","likes":["카페","오락"],"dislike":"운동","gender":"m"},{"id":"morogan","name":"모로간","nameEn":"Morogan","likes":["카페","오락"],"dislike":"술집","gender":"m"},{"id":"orugi","name":"오루기","nameEn":"Orugi","likes":["카페","오락"],"dislike":"공연","gender":"f"},{"id":"tanuga","name":"타누가","nameEn":"Tanuga","likes":["카페","오락"],"dislike":"쇼핑","gender":"f"},{"id":"elda","name":"엘다","nameEn":"Elda","likes":["카페","공연"],"dislike":"운동","gender":"f"},{"id":"manodun","name":"마노둔","nameEn":"Manodun","likes":["카페","공연"],"dislike":"술집","gender":"m"},{"id":"dagun","name":"다군","nameEn":"Dagun","likes":["카페","공연"],"dislike":"오락","gender":"m"},{"id":"burami","name":"부라미","nameEn":"Burami","likes":["카페","공연"],"dislike":"쇼핑","gender":"f"},{"id":"nima","name":"니마","nameEn":"Nima","likes":["카페","쇼핑"],"dislike":"운동","gender":"f"},{"id":"negota","name":"네고타","nameEn":"Negota","likes":["카페","쇼핑"],"dislike":"술집","gender":"f"},{"id":"sarogin","name":"사로긴","nameEn":"Sarogin","likes":["카페","쇼핑"],"dislike":"오락","gender":"m"},{"id":"malba","name":"말바","nameEn":"Malba","likes":["카페","쇼핑"],"dislike":"공연","gender":"f"},{"id":"dombal","name":"돔발","nameEn":"Dombal","likes":["술집","오락"],"dislike":"운동","gender":"m"},{"id":"biruka","name":"비루카","nameEn":"Biruka","likes":["술집","오락"],"dislike":"카페","gender":"f"},{"id":"hadobi","name":"하도비","nameEn":"Hadobi","likes":["술집","오락"],"dislike":"공연","gender":"f"},{"id":"kadirun","name":"카디룬","nameEn":"Kadirun","likes":["술집","오락"],"dislike":"쇼핑","gender":"m"},{"id":"dolka","name":"돌카","nameEn":"Dolka","likes":["술집","공연"],"dislike":"운동","gender":"f"},{"id":"hubaron","name":"후바론","nameEn":"Hubaron","likes":["술집","공연"],"dislike":"카페","gender":"m"},{"id":"haragun","name":"하라군","nameEn":"Haragun","likes":["술집","공연"],"dislike":"오락","gender":"m"},{"id":"hodima","name":"호디마","nameEn":"Hodima","likes":["술집","공연"],"dislike":"쇼핑","gender":"f"},{"id":"idoba","name":"이도바","nameEn":"Idoba","likes":["술집","쇼핑"],"dislike":"운동","gender":"f"},{"id":"nuran","name":"누란","nameEn":"Nuran","likes":["술집","쇼핑"],"dislike":"카페","gender":"m"},{"id":"dulmi","name":"둘미","nameEn":"Dulmi","likes":["술집","쇼핑"],"dislike":"오락","gender":"f"},{"id":"barodin","name":"바로딘","nameEn":"Barodin","likes":["술집","쇼핑"],"dislike":"공연","gender":"m"},{"id":"soguran","name":"소구란","nameEn":"Soguran","likes":["오락","공연"],"dislike":"운동","gender":"m"},{"id":"muki","name":"무키","nameEn":"Muki","likes":["오락","공연"],"dislike":"카페","gender":"f"},{"id":"taborin","name":"타보린","nameEn":"Taborin","likes":["오락","공연"],"dislike":"술집","gender":"m"},{"id":"somuti","name":"소무티","nameEn":"Somuti","likes":["오락","공연"],"dislike":"쇼핑","gender":"f"},{"id":"udol","name":"우돌","nameEn":"Udol","likes":["오락","쇼핑"],"dislike":"운동","gender":"m"},{"id":"duna","name":"두나","nameEn":"Duna","likes":["오락","쇼핑"],"dislike":"카페","gender":"f"},{"id":"hadin","name":"하딘","nameEn":"Hadin","likes":["오락","쇼핑"],"dislike":"술집","gender":"m"},{"id":"rugan","name":"루간","nameEn":"Rugan","likes":["오락","쇼핑"],"dislike":"공연","gender":"m"},{"id":"talbi","name":"탈비","nameEn":"Talbi","likes":["공연","쇼핑"],"dislike":"운동","gender":"f"},{"id":"rumidon","name":"루미돈","nameEn":"Rumidon","likes":["공연","쇼핑"],"dislike":"카페","gender":"m"},{"id":"kubarin","name":"쿠바린","nameEn":"Kubarin","likes":["공연","쇼핑"],"dislike":"술집","gender":"m"},{"id":"goram","name":"고람","nameEn":"Goram","likes":["공연","쇼핑"],"dislike":"오락","gender":"m"}]};
+globalThis.__YOLO_DATA__ = {"version":"demo5.2","date":"2026-12-03","constants":{"waves":9,"wavesPerQuarter":3,"tilesStart":12,"startCoupons":5,"sendsPerWave":3,"offerSize":3,"baseLaps":2,"maxLaps":60,"growth":{"unit":0.1,"note":"키운 배율(grow)은 0.1 단위의 정수다. 한도는 없다. 매출 = floor((요금 + 더하기들) × (10 + grow) × 곱들의 분자 ÷ (10 × 곱들의 분모))"},"maxTier":3,"hand":{"cap":5,"note":"패는 정비를 마칠 때 5장까지 남긴다. 정비 동안은 넘어도 된다. 넘는 카드는 플레이어가 골라 버린다"},"exchange":{"base":4,"bonusPerDoubling":1},"interest":{"per":5,"cap":2,"fromWave":2,"note":"정비를 시작할 때 쥔 상품권 5장마다 1장, 2장까지. 둘째 웨이브의 정비부터"},"reroll":{"base":1,"step":1,"note":"다시 뽑기의 값. 1장에서 시작해 뽑을 때마다 +1. 정비마다 처음 값"},"cardShop":{"slots":5,"odds":{"shop":46,"support1":27,"support2":6,"support3":2,"fitpack":8,"tile":11},"firstOdds":{"shop":75,"support1":25},"specialShare":0.3,"packSize":3,"prices":{"shop":2,"fitpack":2,"support1":3,"support2":5,"support3":7,"tile":5},"firstPrices":{"shop":1,"fitpack":1,"support1":2,"support2":3,"support3":4,"tile":3},"note":"카드 다섯 장을 장마다 확률로 뽑는다(odds는 %). 매장 카드는 1칸 매장 여섯에서 뽑고 여관은 다른 매장의 절반 확률이다(restWeight). 그 밖은 5.1과 같다","restWeight":0.5},"resale":{"num":1,"den":2,"note":"건물을 되팔면(철거, 바꿔 짓기) 그 건물에 낸 값의 절반(내림)을 돌려받는다. 합친 매장은 들어간 카드에 낸 값을 모두 더한 것의 절반이다. 설비와 칸은 돌려받지 못한다. 대기업 사옥이 허는 것은 되파는 것이 아니다"},"tags":{"aim":{"name":"겨냥","icon":"🎯"},"passing":{"name":"지날 때","icon":"👣"},"mult":{"name":"곱","icon":"✖"}},"donation":{"waves":[2,5,8],"tiers":[{"id":"token","name":"성의","mult":0.5,"grade":1},{"id":"sponsor","name":"후원","mult":2,"grade":2},{"id":"patron","name":"큰 후원","mult":6,"grade":3}]},"guests":{"waves":[3,6,9],"rewardWaves":[3,6],"payMult":3,"rewardBase":1,"rewardMax":3,"note":"귀빈의 날: 귀빈이 오는 웨이브에는 귀빈의 버릇이 그 웨이브의 모든 드워프에게 걸린다. 귀빈은 마지막에 돌고 매출이 payMult배다. 판정을 통과하면 특수 칸 후보가 rewardBase + 귀빈의 추가 바퀴 수만큼 나온다(rewardMax까지)"},"deck":{"size":30,"traitsEach":2,"note":"드워프 90마리에서 30마리를 고르게 뽑는다"},"kinds":["운동","식당","술집","오락","쇼핑","휴식"],"switches":{"exchange":"log","donation":true,"perkPick":1,"difficulty":1,"handCap":5,"guestDay":true,"resale":true},"energy":3,"happy":{"like":1,"dislike":-1,"rest":1},"stay":{"first":3,"multiplier":3,"note":"기본 날수를 채운 뒤, 하루를 마칠 때 행복이 문턱 이상이면 하루 더 묵는다. 행복은 내지 않는다. 문턱은 3에서 시작해 묵을 때마다 세 배(3, 9, 27)"},"landmark":{"permit":10,"note":"서로 다른 업종의 III 둘을 합치면 랜드마크(4칸)가 된다. 세울 때 시장에게 인허가료로 상품권 10장을 낸다"}},"waves":[{"wave":1,"minExchange":150,"guest":false,"donation":false},{"wave":2,"minExchange":670,"guest":false,"donation":true},{"wave":3,"minExchange":3200,"guest":true,"donation":false},{"wave":4,"minExchange":7600,"guest":false,"donation":false},{"wave":5,"minExchange":18000,"guest":false,"donation":true},{"wave":6,"minExchange":36000,"guest":true,"donation":false},{"wave":7,"minExchange":130000,"guest":false,"donation":false},{"wave":8,"minExchange":340000,"guest":false,"donation":true},{"wave":9,"minExchange":900000,"guest":true,"donation":false}],"shops":[{"id":"swimming_pool","name":"수영장","nameEn":"Swimming Pool","kinds":["운동"],"kindKey":"gym","tier":1,"fee":6,"read":[],"give":{"hunger":2,"fullness":0,"tipsy":0,"hype":0},"rest":null,"convert":null,"landmark":null,"text":"허기 +2."},{"id":"gym_2","name":"수영장 II","nameEn":"Swimming Pool II","kinds":["운동"],"kindKey":"gym","tier":2,"fee":24,"read":[],"give":{"hunger":5,"fullness":0,"tipsy":0,"hype":0},"rest":null,"convert":null,"landmark":null,"text":"허기 +5."},{"id":"gym_3","name":"수영장 III","nameEn":"Swimming Pool III","kinds":["운동"],"kindKey":"gym","tier":3,"fee":54,"read":[],"give":{"hunger":8,"fullness":0,"tipsy":0,"hype":0},"rest":null,"convert":null,"landmark":null,"text":"허기 +8."},{"id":"noodle_shop","name":"국숫집","nameEn":"Noodle Shop","kinds":["식당"],"kindKey":"food","tier":1,"fee":4,"read":[{"stack":"hunger","per":4,"consume":false}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"rest":null,"convert":"all","landmark":null,"text":"허기 1당 요금 +4. 허기를 포만감으로 뒤집습니다."},{"id":"food_2","name":"국숫집 II","nameEn":"Noodle Shop II","kinds":["식당"],"kindKey":"food","tier":2,"fee":16,"read":[{"stack":"hunger","per":16,"consume":false}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"rest":null,"convert":"all","landmark":null,"text":"허기 1당 요금 +16. 허기를 포만감으로 뒤집습니다."},{"id":"food_3","name":"국숫집 III","nameEn":"Noodle Shop III","kinds":["식당"],"kindKey":"food","tier":3,"fee":36,"read":[{"stack":"hunger","per":36,"consume":false}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"rest":null,"convert":"all","landmark":null,"text":"허기 1당 요금 +36. 허기를 포만감으로 뒤집습니다."},{"id":"dive_bar","name":"선술집","nameEn":"Dive Bar","kinds":["술집"],"kindKey":"bar","tier":1,"fee":2,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":2,"hype":0},"rest":null,"convert":null,"landmark":null,"text":"취기 +2."},{"id":"bar_2","name":"선술집 II","nameEn":"Dive Bar II","kinds":["술집"],"kindKey":"bar","tier":2,"fee":8,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":7,"hype":0},"rest":null,"convert":null,"landmark":null,"text":"취기 +7."},{"id":"bar_3","name":"선술집 III","nameEn":"Dive Bar III","kinds":["술집"],"kindKey":"bar","tier":3,"fee":18,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":12,"hype":0},"rest":null,"convert":null,"landmark":null,"text":"취기 +12."},{"id":"photo_booth","name":"포토 부스","nameEn":"Photo Booth","kinds":["오락"],"kindKey":"fun","tier":1,"fee":8,"read":[{"stack":"tipsy","per":4,"consume":false}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"rest":null,"convert":null,"landmark":null,"text":"취기 1당 요금 +4."},{"id":"fun_2","name":"포토 부스 II","nameEn":"Photo Booth II","kinds":["오락"],"kindKey":"fun","tier":2,"fee":32,"read":[{"stack":"tipsy","per":16,"consume":false}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"rest":null,"convert":null,"landmark":null,"text":"취기 1당 요금 +16."},{"id":"fun_3","name":"포토 부스 III","nameEn":"Photo Booth III","kinds":["오락"],"kindKey":"fun","tier":3,"fee":72,"read":[{"stack":"tipsy","per":36,"consume":false}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"rest":null,"convert":null,"landmark":null,"text":"취기 1당 요금 +36."},{"id":"gift_shop","name":"기념품 가게","nameEn":"Gift Shop","kinds":["쇼핑"],"kindKey":"mall","tier":1,"fee":10,"read":[{"stack":"hype","per":6,"consume":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"rest":null,"convert":null,"landmark":null,"text":"행복 1당 요금 +6. 행복을 모두 씁니다."},{"id":"mall_2","name":"기념품 가게 II","nameEn":"Gift Shop II","kinds":["쇼핑"],"kindKey":"mall","tier":2,"fee":40,"read":[{"stack":"hype","per":24,"consume":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"rest":null,"convert":null,"landmark":null,"text":"행복 1당 요금 +24. 행복을 모두 씁니다."},{"id":"mall_3","name":"기념품 가게 III","nameEn":"Gift Shop III","kinds":["쇼핑"],"kindKey":"mall","tier":3,"fee":90,"read":[{"stack":"hype","per":54,"consume":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"rest":null,"convert":null,"landmark":null,"text":"행복 1당 요금 +54. 행복을 모두 씁니다."},{"id":"inn","name":"여관","nameEn":"Inn","kinds":["휴식"],"kindKey":"rest","tier":1,"fee":4,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"rest":{"energy":"full","clear":["tipsy","fullness"],"happy":1},"convert":null,"landmark":null,"text":"기운을 다 채웁니다. 취기와 포만감을 풉니다. 행복 +1."},{"id":"lm_food_gym","name":"프로틴 식당","nameEn":"Protein Diner","kinds":["운동","식당"],"kindKey":"landmark","tier":4,"fee":160,"read":[{"stack":"hunger","per":64,"consume":false}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"rest":null,"convert":null,"landmark":{"preHunger":12},"text":"허기 +12. 허기 1당 요금 +64. 허기를 뒤집지 않습니다."},{"id":"lm_bar_fun","name":"다트 바","nameEn":"Darts Bar","kinds":["술집","오락"],"kindKey":"landmark","tier":4,"fee":160,"read":[{"stack":"tipsy","per":40,"consume":false}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"rest":null,"convert":null,"landmark":{"preTipsy":12},"text":"취기 +12. 취기 1당 요금 +40."},{"id":"lm_bar_food","name":"다이닝 바","nameEn":"Dining Bar","kinds":["식당","술집"],"kindKey":"landmark","tier":4,"fee":96,"read":[{"stack":"hunger","per":112,"consume":false}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"rest":null,"convert":"all","landmark":{"from":"hunger","to":"tipsy","emptyStomach":true},"text":"허기 1당 요금 +112. 읽은 허기만큼 취기를 줍니다. 허기를 뒤집습니다."},{"id":"lm_fun_gym","name":"볼링장","nameEn":"Bowling Alley","kinds":["운동","오락"],"kindKey":"landmark","tier":4,"fee":224,"read":[{"stack":"tipsy","per":88,"consume":false}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"rest":null,"convert":null,"landmark":{"from":"tipsy","to":"hunger"},"text":"취기 1당 요금 +88. 읽은 취기만큼 허기를 줍니다."},{"id":"lm_gym_mall","name":"스포츠 용품점","nameEn":"Sporting Goods","kinds":["운동","쇼핑"],"kindKey":"landmark","tier":4,"fee":256,"read":[{"stack":"hype","per":320,"consume":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"rest":null,"convert":null,"landmark":{"from":"hype","to":"hunger"},"text":"행복 1당 요금 +320. 행복을 모두 씁니다. 쓴 행복만큼 허기를 줍니다."},{"id":"lm_bar_mall","name":"와인 가게","nameEn":"Wine Shop","kinds":["술집","쇼핑"],"kindKey":"landmark","tier":4,"fee":192,"read":[{"stack":"hype","per":360,"consume":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"rest":null,"convert":null,"landmark":{"from":"hype","to":"tipsy"},"text":"행복 1당 요금 +360. 행복을 모두 씁니다. 쓴 행복만큼 취기를 줍니다."},{"id":"lm_food_fun","name":"테마 레스토랑","nameEn":"Theme Restaurant","kinds":["식당","오락"],"kindKey":"landmark","tier":4,"fee":192,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"rest":null,"convert":"all","landmark":{"product":{"a":"hunger","b":"tipsy","per":10}},"text":"허기와 취기를 곱한 수 1당 요금 +10. 허기를 뒤집습니다."},{"id":"lm_food_mall","name":"야시장","nameEn":"Night Market","kinds":["식당","쇼핑"],"kindKey":"landmark","tier":4,"fee":224,"read":[{"stack":"hype","per":0,"consume":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"rest":null,"convert":"all","landmark":{"product":{"a":"hunger","b":"hype","per":72}},"text":"허기와 행복을 곱한 수 1당 요금 +72. 허기를 뒤집고 행복을 모두 씁니다."},{"id":"lm_fun_mall","name":"장난감 가게","nameEn":"Toy Store","kinds":["오락","쇼핑"],"kindKey":"landmark","tier":4,"fee":288,"read":[{"stack":"hype","per":0,"consume":true}],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"rest":null,"convert":null,"landmark":{"product":{"a":"tipsy","b":"hype","per":32}},"text":"취기와 행복을 곱한 수 1당 요금 +32. 행복을 모두 씁니다."},{"id":"lm_bar_gym","name":"스포츠 바","nameEn":"Sports Bar","kinds":["운동","술집"],"kindKey":"landmark","tier":4,"fee":128,"read":[],"give":{"hunger":0,"fullness":0,"tipsy":0,"hype":0},"rest":null,"convert":null,"landmark":{"preHunger":14,"preTipsy":14},"text":"허기 +14. 취기 +14."}],"supports":[{"id":"promenade","name":"산책로","nameEn":"Promenade","func":"채운다","size":1,"effect":{"type":"pass","consume":["fullness"],"give":{"hunger":1}},"passing":true,"text":"드워프가 지나갈 때 포만감을 모두 소모합니다. 허기 +1."},{"id":"university","name":"대학교","nameEn":"University","func":"채운다","size":1,"effect":{"type":"university","target":"adj","div":2,"giveMult":2},"aim":true,"text":"앞뒤 매장은 매출 ×½. 그 매장이 주는 스택 두 배."},{"id":"jumbotron","name":"대형 전광판","nameEn":"Jumbotron","func":"채운다","size":2,"effect":{"type":"keepHalf","div":2},"text":"허기, 포만감, 취기가 하루를 마쳐도 절반 남습니다."},{"id":"convention","name":"컨벤션 센터","nameEn":"Convention Center","func":"채운다","size":3,"effect":{"type":"pass","multiply":4,"once":true},"text":"하루에 한 번, 이 건물에 온 드워프의 허기, 포만감, 취기가 네 배가 됩니다."},{"id":"vip_lounge","name":"VIP 라운지","nameEn":"VIP Lounge","func":"갚는다","size":1,"effect":{"type":"vip","target":"adj","mult":3},"aim":true,"mult":true,"text":"앞뒤 매장은 매출 ×3. 그 매장을 좋아하지 않는 드워프는 그 매장을 지나칩니다."},{"id":"original_sign","name":"원조 간판","nameEn":"The Original Sign","func":"갚는다","size":1,"effect":{"type":"original","target":"prev","mult":5},"aim":true,"mult":true,"text":"이전 매장이 1등급 매장이면 매출 ×5."},{"id":"arcade_arch","name":"상점가 아치","nameEn":"Arcade Arch","func":"갚는다","size":1,"effect":{"type":"arch","run":3,"mult":2},"mult":true,"text":"매장이 3곳 이상 이어져 있으면 그 매장들은 매출 ×2."},{"id":"plaza","name":"광장","nameEn":"Plaza","func":"갚는다","size":1,"effect":{"type":"plaza","num":1,"den":2},"mult":true,"text":"모든 매장은 매출 ×1. 빈 칸 1칸마다 ×0.5씩 커집니다."},{"id":"event_booth","name":"이벤트 부스","nameEn":"Event Booth","func":"갚는다","size":1,"effect":{"type":"booth","target":"prev","every":3,"mult":4},"aim":true,"mult":true,"text":"드워프가 이전 매장을 3번째 이용할 때마다 매출 ×4."},{"id":"hall_of_fame","name":"명예의 전당","nameEn":"Hall of Fame","func":"갚는다","size":1,"effect":{"type":"hall","mult":2},"mult":true,"text":"가장 큰 매장은 매출 ×2."},{"id":"night_opening","name":"야간 개장","nameEn":"Night Opening","func":"갚는다","size":1,"effect":{"type":"night","target":"next","mult":3},"aim":true,"mult":true,"text":"다음 매장은 더 묵는 날에 매출 ×3. 기본 날수에는 닫습니다."},{"id":"vault","name":"금고","nameEn":"Vault","func":"갚는다","size":1,"effect":{"type":"vault","target":"adj","num":1,"den":10},"aim":true,"mult":true,"text":"앞뒤 매장은 매출 ×1. 쥐고 있는 상품권 1장마다 ×0.1씩 커집니다."},{"id":"showroom","name":"쇼룸","nameEn":"Showroom","func":"갚는다","size":1,"effect":{"type":"showroom","target":"next","num":1,"den":2},"aim":true,"mult":true,"text":"다음 매장은 매출 ×1. 그 매장에 달린 설비 하나마다 ×0.5씩 커집니다."},{"id":"terminus","name":"종점","nameEn":"Terminus","func":"갚는다","size":2,"effect":{"type":"terminus","mult":8},"mult":true,"text":"마지막 매장은 매출 ×8."},{"id":"overpass","name":"고가도로","nameEn":"Overpass","func":"갚는다","size":3,"effect":{"type":"overpass","mult":8},"mult":true,"text":"이 건물 뒤의 매장은 모두 매출 ×8. 이 건물 앞의 매장은 매출을 내지 않습니다."},{"id":"downtown","name":"번화가","nameEn":"Downtown","func":"키운다","size":1,"effect":{"type":"grower","cond":"states","target":"next","amount":2},"aim":true,"passing":true,"text":"드워프가 지나갈 때, 드워프의 상태 하나마다 다음 매장은 배율 +0.2."},{"id":"regular_ledger","name":"단골 명부","nameEn":"Regulars' Ledger","func":"키운다","size":1,"effect":{"type":"grower","cond":"likesPrev","target":"prev","amount":5},"aim":true,"passing":true,"text":"이전 매장을 좋아하는 드워프가 지나갈 때, 그 매장은 배율 +0.5."},{"id":"conglomerate_tower","name":"대기업 사옥","nameEn":"Conglomerate Tower","func":"키운다","size":1,"effect":{"type":"merger","amount":30},"text":"웨이브가 끝날 때 이전 매장이 1등급 매장이면 철거합니다. 그러면 다음 매장은 배율 +3.0."},{"id":"recycling_center","name":"재활용 센터","nameEn":"Recycling Center","func":"키운다","size":1,"effect":{"type":"recycle","amount":5},"text":"건물이 철거될 때마다 모든 매장은 배율 +0.5."},{"id":"stock_exchange","name":"증권 거래소","nameEn":"Stock Exchange","func":"키운다","size":3,"effect":{"type":"stock","cost":1,"mult":2},"text":"웨이브가 끝날 때 상품권 1장을 내고 가장 큰 매장의 키운 배율을 두 배로 합니다."},{"id":"roundabout","name":"회전교차로","nameEn":"Roundabout","func":"되풀이한다","size":1,"effect":{"type":"roundabout","buildings":2},"passing":true,"text":"드워프가 지나갈 때, 이전 건물 둘을 한 번 더 지나갑니다."},{"id":"second_branch","name":"2호점","nameEn":"Second Branch","func":"되풀이한다","size":1,"effect":{"type":"branch","times":1},"passing":true,"text":"드워프가 지나갈 때, 가장 큰 매장을 여기서도 이용합니다. 기운을 쓰지 않습니다."},{"id":"regular_customer","name":"단골 손님","nameEn":"Regular Customer","func":"되풀이한다","size":1,"effect":{"type":"repeat","target":"adj"},"aim":true,"text":"앞뒤 매장을 좋아하는 드워프는 그 매장을 한 번 더 이용합니다."},{"id":"festival","name":"야외 축제장","nameEn":"Festival Grounds","func":"되풀이한다","size":2,"effect":{"type":"festival","mult":2},"text":"이 건물을 지난 드워프는 그날 행복을 두 배로 얻습니다. 기운도 두 칸씩 씁니다."},{"id":"ferris","name":"대관람차","nameEn":"Ferris Wheel","func":"되풀이한다","size":3,"effect":{"type":"branch","times":4},"passing":true,"text":"드워프가 지나갈 때, 가장 큰 매장을 여기서 네 번 이용합니다. 기운을 쓰지 않습니다."},{"id":"skybridge","name":"구름다리","nameEn":"Skybridge","func":"잇는다","size":1,"effect":{"type":"shareKinds"},"text":"이전 매장과 다음 매장은 서로의 업종도 갖습니다."},{"id":"guide_tour","name":"가이드 투어","nameEn":"Guided Tour","func":"잇는다","size":1,"effect":{"type":"guide"},"text":"이 건물을 지난 드워프는 그날 싫어하는 업종이 없습니다."},{"id":"combined_menu","name":"종합 메뉴판","nameEn":"Combined Menu","func":"잇는다","size":1,"effect":{"type":"readAll","target":"next"},"aim":true,"text":"다음 매장은 모든 스택의 합을 읽습니다."},{"id":"stamp_tour","name":"스탬프 투어","nameEn":"Stamp Rally","func":"잇는다","size":2,"effect":{"type":"stamp","kinds":4,"mult":6},"mult":true,"text":"오늘 서로 다른 업종 넷을 이용한 드워프가 이 건물을 지나면, 그날이 끝날 때까지 이용하는 매장은 매출 ×6."},{"id":"bank","name":"은행","nameEn":"Bank","func":"살림한다","size":1,"effect":{"type":"bank","capMult":2},"text":"이자의 한도가 두 배가 됩니다."},{"id":"wrecker","name":"철거 업체","nameEn":"Wrecking Crew","func":"살림한다","size":1,"effect":{"type":"wrecker","full":true},"text":"정비마다 처음 되파는 건물은 낸 값을 모두 돌려받습니다."},{"id":"relocation_office","name":"이전 등록소","nameEn":"Relocation Office","func":"살림한다","size":1,"effect":{"type":"relocate"},"text":"건물을 되팔 때 그 설비를 다른 건물에 옮길 수 있습니다."},{"id":"lottery","name":"복권 판매점","nameEn":"Lottery Kiosk","func":"살림한다","size":1,"effect":{"type":"lottery","coupons":2},"text":"웨이브가 끝날 때 상품권 2장을 받습니다."},{"id":"tip_box","name":"팁 상자","nameEn":"Tip Box","func":"살림한다","size":1,"effect":{"type":"tip_box","cap":3},"text":"드워프가 하루를 더 묵을 때마다 상품권 1장. 웨이브마다 3장까지."},{"id":"duty_free","name":"면세점","nameEn":"Duty-Free Shop","func":"살림한다","size":2,"effect":{"type":"duty","target":"next","cap":4},"aim":true,"text":"다음 매장은 매출을 내지 않습니다. 드워프가 그 매장을 이용할 때마다 상품권 1장. 웨이브마다 4장까지."}],"fittings":[{"id":"jumbo","name":"대용량","nameEn":"Jumbo Size","on":"shop","where":"매장","effect":{"giveNum":3,"giveDen":2},"text":"이 매장이 주는 스택 +50%."},{"id":"double_portion","name":"곱빼기","nameEn":"Double Portion","on":"shop","where":"매장","effect":{"readMult":2},"text":"이 매장은 스택으로 붙는 더하기를 두 배로 칩니다."},{"id":"gold_sign","name":"금박 간판","nameEn":"Gilded Sign","on":"shop","where":"매장","effect":{"feeMult":2},"text":"이 매장의 요금 두 배."},{"id":"savings_book","name":"적금 통장","nameEn":"Savings Book","on":"shop","where":"매장","effect":{"growMult":2},"text":"이 매장이 받는 배율의 성장이 두 배."},{"id":"neon_sign","name":"네온 간판","nameEn":"Neon Sign","on":"shop","where":"매장","effect":{"likedByAll":true},"text":"이 매장은 모든 드워프가 좋아합니다."},{"id":"regulars_book","name":"단골 장부","nameEn":"Regulars' Book","on":"shop","where":"매장","effect":{"likedMult":2},"text":"이 매장을 좋아하는 드워프가 이용하면 매출 ×2."},{"id":"free_refill","name":"무한 리필","nameEn":"Free Refills","on":"shop","where":"매장","effect":{"noConsume":true},"text":"이 매장은 스택을 소모하지 않습니다."},{"id":"fusion_menu","name":"퓨전 메뉴","nameEn":"Fusion Menu","on":"shop","where":"매장","effect":{"readMax":true},"text":"이 매장은 드워프가 가장 많이 가진 스택을 읽습니다."},{"id":"giveaway","name":"사은품","nameEn":"Free Gift","on":"shop","where":"매장","effect":{"giveHype":1},"text":"이 매장을 이용한 드워프는 행복 +1."},{"id":"famous","name":"맛집 인증","nameEn":"Famous Spot","on":"shop","where":"매장","effect":{"mult":2,"tired":1},"text":"이 매장은 매출 ×2. 이용한 드워프는 기운을 한 칸 더 씁니다."},{"id":"open_run","name":"오픈런","nameEn":"Open Run","on":"shop","where":"매장","effect":{"emptyMult":3},"text":"이 매장은 상태가 하나도 없는 드워프에게 매출 ×3."},{"id":"delivery","name":"배달 창구","nameEn":"Delivery Window","on":"shop","where":"매장","effect":{"div":2},"text":"이 매장을 지나치는 드워프에게도 매출의 절반을 받습니다."},{"id":"point_card","name":"포인트 카드","nameEn":"Point Card","on":"shop","where":"매장","effect":{"grow":1},"text":"드워프가 이 매장을 이용할 때마다 배율 +0.1."},{"id":"tip_jar","name":"팁 항아리","nameEn":"Tip Jar","on":"shop","where":"매장","effect":{"cap":2},"text":"이 매장을 좋아하는 드워프가 이용하면 상품권 1장. 웨이브마다 2장까지."},{"id":"megaphone","name":"확성기","nameEn":"Megaphone","on":"support","needs":"aim","where":"겨냥 건물","effect":{"widen":1},"text":"이 건물은 매장 하나를 더 겨냥합니다."},{"id":"generator","name":"비상 발전기","nameEn":"Backup Generator","on":"support","needs":"passing","where":"지날 때 건물","effect":{"fires":1},"text":"드워프가 지나갈 때 이 건물은 한 번 더 일합니다."},{"id":"night_light","name":"야간 조명","nameEn":"Night Lighting","on":"support","needs":"mult","where":"곱 건물","effect":{"extraLapMult":2},"text":"이 건물이 주는 매출의 곱이 더 묵는 날에 두 배가 됩니다."}],"tiles":[{"id":"empty_lot","name":"빈 부지","nameEn":"Empty Lot","special":false,"effect":{},"text":"보통 칸입니다."},{"id":"rotary","name":"로터리","nameEn":"Rotary","special":true,"effect":{},"text":"이 칸에 걸친 매장은 모든 [겨냥] 건물이 겨냥합니다. 이 칸에 걸친 [겨냥] 건물은 모든 매장을 겨냥합니다."},{"id":"station_front","name":"역 앞","nameEn":"Station Front","special":true,"effect":{"extra":1},"text":"이 칸에 걸친 매장과 [지날 때] 건물은 한 번 더 일합니다."},{"id":"back_door","name":"뒷문","nameEn":"Back Door","special":true,"effect":{},"text":"이 칸에 걸친 매장은 어떤 드워프도 지나치지 않습니다."},{"id":"old_site","name":"터줏자리","nameEn":"Old Site","special":true,"effect":{},"text":"이 칸에 걸친 매장을 철거해도 키운 배율이 칸에 남습니다."},{"id":"stall_spot","name":"노점 자리","nameEn":"Stall Spot","special":true,"effect":{"mult":3},"text":"이 칸의 1등급 매장은 매출 ×3."},{"id":"lookout","name":"전망대 터","nameEn":"Lookout Site","special":true,"effect":{"widen":1},"text":"이 칸에 걸친 [겨냥] 건물은 매장 하나를 더 겨냥합니다."}],"guests":[{"id":"gourmet","name":"미식가","nameEn":"Gourmet","likes":["식당","술집","오락"],"dislike":null,"quirk":"skipUnliked","text":"좋아하지 않는 매장은 지나칩니다."},{"id":"pilgrim","name":"순례자","nameEn":"Pilgrim","likes":["쇼핑","운동","오락"],"dislike":null,"quirk":"oneLap","text":"기본으로 하루만 묵습니다.","baseLaps":1},{"id":"teetotaler","name":"금주가","nameEn":"Teetotaler","likes":["운동","쇼핑","식당"],"dislike":null,"quirk":"noTipsy","text":"취기를 받지 않습니다."},{"id":"light_eater","name":"소식가","nameEn":"Light Eater","likes":["술집","오락","쇼핑"],"dislike":null,"quirk":"noHunger","text":"허기를 받지 않습니다."},{"id":"stoic","name":"무뚝뚝이","nameEn":"Stoic","likes":["운동","식당","오락"],"dislike":null,"quirk":"noHype","text":"행복을 받지 않습니다."},{"id":"auditor","name":"감사관","nameEn":"Auditor","likes":["식당","술집","쇼핑"],"dislike":null,"quirk":"skipTop","text":"가장 큰 매장을 지나칩니다."}],"perks":[{"id":"local_currency","name":"지역 화폐 우대","nameEn":"Local Currency Deal","grade":1,"effect":{"exchangeBase":1},"text":"환전의 기본 묶음 +1장."},{"id":"private_contract","name":"수의 계약","nameEn":"No-Bid Contract","grade":1,"effect":{"pinCard":1},"text":"정비마다 한 번, 사지 않은 카드 한 장을 다음 정비까지 남겨 둘 수 있습니다."},{"id":"tourism","name":"관광객 유치","nameEn":"Tourism Drive","grade":1,"effect":{"offerSize":4},"text":"드워프를 넷 가운데서 고릅니다."},{"id":"bus_route","name":"버스 노선 유치","nameEn":"Bus Route","grade":2,"effect":{"extraSend":1},"text":"웨이브마다 드워프를 한 번 더 보냅니다."},{"id":"night_permit","name":"야간 영업 허가","nameEn":"Late-Night Permit","grade":2,"effect":{"baseLaps":1},"text":"모든 드워프가 기본으로 하루를 더 묵습니다."},{"id":"sign_dereg","name":"간판 규제 완화","nameEn":"Signage Deregulation","grade":2,"effect":{"fittingSlots":1},"text":"모든 건물의 설비 자리 +1."},{"id":"far_bonus","name":"용적률 상향","nameEn":"Zoning Bonus","grade":3,"effect":{"shrink":1},"text":"2등급 이상인 매장이 모두 한 칸씩 덜 차지합니다."},{"id":"road_widening","name":"도로 확장","nameEn":"Road Widening","grade":3,"effect":{"widen":1},"text":"모든 [겨냥] 건물이 매장 하나를 더 겨냥합니다."},{"id":"green_belt","name":"그린벨트 해제","nameEn":"Green Belt Release","grade":3,"effect":{"lots":2},"text":"빈 부지 둘을 받습니다."}],"traits":[{"id":"hungry","name":"배고픔","nameEn":"Hungry","effect":{"lapStart":{"hunger":2}},"text":"하루를 시작할 때 허기 +2."},{"id":"well_fed","name":"든든함","nameEn":"Well-Fed","effect":{"lapStart":{"fullness":2}},"text":"하루를 시작할 때 포만감 +2."},{"id":"tipsy","name":"술기운","nameEn":"Tipsy","effect":{"lapStart":{"tipsy":2}},"text":"하루를 시작할 때 취기 +2."},{"id":"cheerful","name":"들뜸","nameEn":"Cheerful","effect":{"lapStart":{"hype":1}},"text":"하루를 시작할 때 행복 +1."},{"id":"easygoing","name":"느긋함","nameEn":"Easygoing","effect":{"baseLaps":3},"text":"기본으로 사흘을 묵습니다."}],"dwarves":[{"id":"nugadim","name":"누가딤","nameEn":"Nugadim","likes":["운동"],"dislike":"식당","gender":"m"},{"id":"aduma","name":"아두마","nameEn":"Aduma","likes":["식당"],"dislike":"쇼핑","gender":"f"},{"id":"tinka","name":"틴카","nameEn":"Tinka","likes":["오락"],"dislike":"술집","gender":"f"},{"id":"hibori","name":"히보리","nameEn":"Hibori","likes":["운동"],"dislike":"술집","gender":"f"},{"id":"gira","name":"기라","nameEn":"Gira","likes":["술집"],"dislike":"운동","gender":"f"},{"id":"rumbon","name":"룸본","nameEn":"Rumbon","likes":["오락"],"dislike":"쇼핑","gender":"m"},{"id":"ramoti","name":"라모티","nameEn":"Ramoti","likes":["운동"],"dislike":"오락","gender":"f"},{"id":"tarim","name":"타림","nameEn":"Tarim","likes":["술집"],"dislike":"식당","gender":"m"},{"id":"tumani","name":"투마니","nameEn":"Tumani","likes":["쇼핑"],"dislike":"운동","gender":"f"},{"id":"ramun","name":"라문","nameEn":"Ramun","likes":["운동"],"dislike":"쇼핑","gender":"m"},{"id":"dobani","name":"도바니","nameEn":"Dobani","likes":["술집"],"dislike":"오락","gender":"f"},{"id":"gurobin","name":"구로빈","nameEn":"Gurobin","likes":["쇼핑"],"dislike":"식당","gender":"m"},{"id":"erun","name":"에룬","nameEn":"Erun","likes":["식당"],"dislike":"운동","gender":"m"},{"id":"baldun","name":"발둔","nameEn":"Baldun","likes":["술집"],"dislike":"쇼핑","gender":"m"},{"id":"dugamil","name":"두가밀","nameEn":"Dugamil","likes":["쇼핑"],"dislike":"술집","gender":"m"},{"id":"nibadon","name":"니바돈","nameEn":"Nibadon","likes":["식당"],"dislike":"술집","gender":"m"},{"id":"hedan","name":"헤단","nameEn":"Hedan","likes":["오락"],"dislike":"운동","gender":"m"},{"id":"horabin","name":"호라빈","nameEn":"Horabin","likes":["쇼핑"],"dislike":"오락","gender":"m"},{"id":"ondi","name":"온디","nameEn":"Ondi","likes":["식당"],"dislike":"오락","gender":"f"},{"id":"obil","name":"오빌","nameEn":"Obil","likes":["오락"],"dislike":"식당","gender":"m"},{"id":"haldi","name":"할디","nameEn":"Haldi","likes":["운동"],"dislike":"식당","gender":"f"},{"id":"kadom","name":"카돔","nameEn":"Kadom","likes":["식당"],"dislike":"쇼핑","gender":"m"},{"id":"ubari","name":"우바리","nameEn":"Ubari","likes":["오락"],"dislike":"술집","gender":"f"},{"id":"turi","name":"투리","nameEn":"Turi","likes":["운동"],"dislike":"술집","gender":"f"},{"id":"ibagon","name":"이바곤","nameEn":"Ibagon","likes":["술집"],"dislike":"운동","gender":"m"},{"id":"kanda","name":"칸다","nameEn":"Kanda","likes":["오락"],"dislike":"쇼핑","gender":"f"},{"id":"bolga","name":"볼가","nameEn":"Bolga","likes":["운동"],"dislike":"오락","gender":"f"},{"id":"tegon","name":"테곤","nameEn":"Tegon","likes":["술집"],"dislike":"식당","gender":"m"},{"id":"danubi","name":"다누비","nameEn":"Danubi","likes":["쇼핑"],"dislike":"운동","gender":"f"},{"id":"gambil","name":"감빌","nameEn":"Gambil","likes":["운동"],"dislike":"쇼핑","gender":"m"},{"id":"bonadun","name":"보나둔","nameEn":"Bonadun","likes":["술집"],"dislike":"오락","gender":"m"},{"id":"molkan","name":"몰칸","nameEn":"Molkan","likes":["쇼핑"],"dislike":"식당","gender":"m"},{"id":"koridan","name":"코리단","nameEn":"Koridan","likes":["식당"],"dislike":"운동","gender":"m"},{"id":"halgon","name":"할곤","nameEn":"Halgon","likes":["술집"],"dislike":"쇼핑","gender":"m"},{"id":"hiba","name":"히바","nameEn":"Hiba","likes":["쇼핑"],"dislike":"술집","gender":"f"},{"id":"tobin","name":"토빈","nameEn":"Tobin","likes":["식당"],"dislike":"술집","gender":"m"},{"id":"maron","name":"마론","nameEn":"Maron","likes":["오락"],"dislike":"운동","gender":"m"},{"id":"gadoni","name":"가도니","nameEn":"Gadoni","likes":["쇼핑"],"dislike":"오락","gender":"f"},{"id":"toguram","name":"토구람","nameEn":"Toguram","likes":["식당"],"dislike":"오락","gender":"m"},{"id":"tilki","name":"틸키","nameEn":"Tilki","likes":["오락"],"dislike":"식당","gender":"f"},{"id":"dagorim","name":"다고림","nameEn":"Dagorim","likes":["운동"],"dislike":"식당","gender":"m"},{"id":"rogi","name":"로기","nameEn":"Rogi","likes":["식당"],"dislike":"쇼핑","gender":"f"},{"id":"dugara","name":"두가라","nameEn":"Dugara","likes":["오락"],"dislike":"술집","gender":"f"},{"id":"gidon","name":"기돈","nameEn":"Gidon","likes":["운동"],"dislike":"술집","gender":"m"},{"id":"kamudi","name":"카무디","nameEn":"Kamudi","likes":["술집"],"dislike":"운동","gender":"f"},{"id":"natun","name":"나툰","nameEn":"Natun","likes":["오락"],"dislike":"쇼핑","gender":"m"},{"id":"barina","name":"바리나","nameEn":"Barina","likes":["운동"],"dislike":"오락","gender":"f"},{"id":"ganti","name":"간티","nameEn":"Ganti","likes":["술집"],"dislike":"식당","gender":"f"},{"id":"gunta","name":"군타","nameEn":"Gunta","likes":["쇼핑"],"dislike":"운동","gender":"f"},{"id":"solma","name":"솔마","nameEn":"Solma","likes":["운동"],"dislike":"쇼핑","gender":"f"},{"id":"balta","name":"발타","nameEn":"Balta","likes":["술집"],"dislike":"오락","gender":"f"},{"id":"gobadi","name":"고바디","nameEn":"Gobadi","likes":["쇼핑"],"dislike":"식당","gender":"f"},{"id":"eduga","name":"에두가","nameEn":"Eduga","likes":["식당"],"dislike":"운동","gender":"f"},{"id":"bunadom","name":"부나돔","nameEn":"Bunadom","likes":["술집"],"dislike":"쇼핑","gender":"m"},{"id":"nodarim","name":"노다림","nameEn":"Nodarim","likes":["쇼핑"],"dislike":"술집","gender":"m"},{"id":"morogan","name":"모로간","nameEn":"Morogan","likes":["식당"],"dislike":"술집","gender":"m"},{"id":"orugi","name":"오루기","nameEn":"Orugi","likes":["오락"],"dislike":"운동","gender":"f"},{"id":"tanuga","name":"타누가","nameEn":"Tanuga","likes":["쇼핑"],"dislike":"오락","gender":"f"},{"id":"elda","name":"엘다","nameEn":"Elda","likes":["식당"],"dislike":"오락","gender":"f"},{"id":"manodun","name":"마노둔","nameEn":"Manodun","likes":["오락"],"dislike":"식당","gender":"m"},{"id":"dagun","name":"다군","nameEn":"Dagun","likes":["운동"],"dislike":"식당","gender":"m"},{"id":"burami","name":"부라미","nameEn":"Burami","likes":["식당"],"dislike":"쇼핑","gender":"f"},{"id":"nima","name":"니마","nameEn":"Nima","likes":["오락"],"dislike":"술집","gender":"f"},{"id":"negota","name":"네고타","nameEn":"Negota","likes":["운동"],"dislike":"술집","gender":"f"},{"id":"sarogin","name":"사로긴","nameEn":"Sarogin","likes":["술집"],"dislike":"운동","gender":"m"},{"id":"malba","name":"말바","nameEn":"Malba","likes":["오락"],"dislike":"쇼핑","gender":"f"},{"id":"dombal","name":"돔발","nameEn":"Dombal","likes":["운동"],"dislike":"오락","gender":"m"},{"id":"biruka","name":"비루카","nameEn":"Biruka","likes":["술집"],"dislike":"식당","gender":"f"},{"id":"hadobi","name":"하도비","nameEn":"Hadobi","likes":["쇼핑"],"dislike":"운동","gender":"f"},{"id":"kadirun","name":"카디룬","nameEn":"Kadirun","likes":["운동"],"dislike":"쇼핑","gender":"m"},{"id":"dolka","name":"돌카","nameEn":"Dolka","likes":["술집"],"dislike":"오락","gender":"f"},{"id":"hubaron","name":"후바론","nameEn":"Hubaron","likes":["쇼핑"],"dislike":"식당","gender":"m"},{"id":"haragun","name":"하라군","nameEn":"Haragun","likes":["식당"],"dislike":"운동","gender":"m"},{"id":"hodima","name":"호디마","nameEn":"Hodima","likes":["술집"],"dislike":"쇼핑","gender":"f"},{"id":"idoba","name":"이도바","nameEn":"Idoba","likes":["쇼핑"],"dislike":"술집","gender":"f"},{"id":"nuran","name":"누란","nameEn":"Nuran","likes":["식당"],"dislike":"술집","gender":"m"},{"id":"dulmi","name":"둘미","nameEn":"Dulmi","likes":["오락"],"dislike":"운동","gender":"f"},{"id":"barodin","name":"바로딘","nameEn":"Barodin","likes":["쇼핑"],"dislike":"오락","gender":"m"},{"id":"soguran","name":"소구란","nameEn":"Soguran","likes":["식당"],"dislike":"오락","gender":"m"},{"id":"muki","name":"무키","nameEn":"Muki","likes":["오락"],"dislike":"식당","gender":"f"},{"id":"taborin","name":"타보린","nameEn":"Taborin","likes":["운동"],"dislike":"식당","gender":"m"},{"id":"somuti","name":"소무티","nameEn":"Somuti","likes":["식당"],"dislike":"쇼핑","gender":"f"},{"id":"udol","name":"우돌","nameEn":"Udol","likes":["오락"],"dislike":"술집","gender":"m"},{"id":"duna","name":"두나","nameEn":"Duna","likes":["운동"],"dislike":"술집","gender":"f"},{"id":"hadin","name":"하딘","nameEn":"Hadin","likes":["술집"],"dislike":"운동","gender":"m"},{"id":"rugan","name":"루간","nameEn":"Rugan","likes":["오락"],"dislike":"쇼핑","gender":"m"},{"id":"talbi","name":"탈비","nameEn":"Talbi","likes":["운동"],"dislike":"오락","gender":"f"},{"id":"rumidon","name":"루미돈","nameEn":"Rumidon","likes":["술집"],"dislike":"식당","gender":"m"},{"id":"kubarin","name":"쿠바린","nameEn":"Kubarin","likes":["쇼핑"],"dislike":"운동","gender":"m"},{"id":"goram","name":"고람","nameEn":"Goram","likes":["운동"],"dislike":"쇼핑","gender":"m"}]};
 // ── js/engine.js
 const E = (() => {
-// 욜로드워프 데모 5.1 계산 엔진. docs/demo5/reference_engine5.mjs를 그대로 옮기고 두 가지를 더했다.
+// 욜로드워프 데모 5.2 계산 엔진. docs/demo5/reference_engine5.mjs를 그대로 옮기고 두 가지를 더했다.
 //   1) runDwarf가 화면이 재생할 기록(events)을 남긴다   2) 상태에 uid(건물마다의 표)가 있으면 건물을 따라 옮긴다
-// 셈은 참고 엔진과 같다(검증 사례 1,152개와 무작위 보드로 맞춘다). DOM도 난수도 쓰지 않는다. 숫자는 모두 데이터 파일에서 읽는다.
+// 셈은 참고 엔진과 같다(검증 사례 1,076개와 무작위 보드로 맞춘다). DOM도 난수도 쓰지 않는다. 숫자는 모두 데이터 파일에서 읽는다.
+// 5.1에서 바뀐 것(데모 5.2. 2026-12-03): 업종 여섯에 매장 여섯, 같은 매장끼리 III까지, 서로 다른 업종의 III 둘은 랜드마크(nextTier, apply의 merge. 인허가료를 낸다).
+//   만족도가 없다. 행복이 쌓이고, 하루를 마칠 때 행복이 문턱 이상이면 하루 더 묵는다(runDwarf의 끝). 기운 세 칸(s.tired는 쓴 기운).
+//   문턱이 없다. 스택이 있으면 곧 상태다: 허기짐은 술집의 취기를 두 배로, 배부름은 식당을, 취함은 운동을, 피곤함은 여관 말고 모두를 닫는다(use).
+//   취기는 건물을 지날 때마다 1씩 깬다(visit). 여관은 기운을 채우고 취기와 포만감을 풀고 행복 1을 준다. 랜드마크 열 곳의 일은 use의 landmark 대목에 있다.
+//   2호점과 대관람차의 이용은 기운을 쓰지 않는다. 회전교차로, 단골 손님, 역 앞으로 한 번 더 이용하면 기운을 쓴다.
+// 5.0에서 바뀐 것: 귀빈의 날(runWave, dayDwarf), 되팔기(paid, apply의 demolish와 replace, sellValue), 철거 업체, 귀빈의 보상(guestReward), 설비 꾸러미의 값(cardPrice),
+//   야간 조명이 듣는 건물 넷(명예의 전당, 이벤트 부스, 야간 개장, 스탬프 투어). 상점의 단계와 지은 매장의 보정은 없어졌다(상점의 카드 뽑기는 봇에 있다).
+// 기준은 욜로드워프_데모5_규칙.md다. 화면, 난수, 상점의 카드 뽑기, 덱은 들어 있지 않다(yolodwarf5_bot.mjs의 genShop과 makeDeck에 있다).
 //
 // 상태(st): {
 //   board: 0번 칸(입구)부터의 건물 id. 빈 칸은 null. 큰 건물은 첫 칸에 id, 나머지 칸에 '#'(몸통),
-//   grow:  건물의 첫 칸에 적는 키운 배율(0.1 단위의 정수. 5면 +0.5),   fit: 건물의 첫 칸에 적는 설비 id의 배열   ← 둘 다 건물을 따라 움직인다
+//   grow:  건물의 첫 칸에 적는 키운 배율(0.1 단위의 정수. 5면 +0.5),   fit: 건물의 첫 칸에 적는 설비 id의 배열,
+//   paid:  건물의 첫 칸에 적는, 그 건물에 낸 상품권(합친 매장은 들어간 카드의 값을 모두 더한다). 되팔 때 본다. 없으면 보통 값으로 친다   ← 셋 다 건물을 따라 움직인다
 //   tiles: 칸마다의 특수 칸 id (보통 칸은 null). 칸은 움직이지 않는다,
 //   kept:  터줏자리에 남은 배율(수 하나. 터줏자리는 한 판에 하나다),
 //   coupons: 쥐고 있는 상품권, perks: 받은 특혜 id의 배열,
-//   wreckerUsed: 철거 업체가 이번 정비(와 그 뒤의 웨이브)에 이미 일했는가,
+//   wreckerUsed: 철거 업체가 이번 정비에 이미 일했는가,
 //   back: 합치면서 자리가 없어 패로 돌아온 설비 id의 배열(화면이 패로 옮기고 비운다) }
 
 function index(data, sw = {}) {
@@ -662,9 +688,9 @@ function runDwarf(ix, st, dwarf, opt = {}) {
   const baseLaps = (dwarf.baseLaps || trait.baseLaps || c.baseLaps) + (hasPerk(st, 'night_permit') ? ix.perks.get('night_permit').effect.baseLaps : 0);
   const payMult = dwarf.guest ? c.guests.payMult : 1;
   const top = info.top;
+  const log = opt.events === false ? null : [];
   const gainH = x => (quirk === 'noHunger' ? 0 : x), gainD = x => (quirk === 'noTipsy' ? 0 : x), gainY = x => (quirk === 'noHype' ? 0 : x);
   const fresh = () => ({ h: gainH(start.hunger || 0) - (start.fullness || 0), d: gainD(start.tipsy || 0), y: gainY(start.hype || 0), tired: 0 });   // h: 양수는 허기, 음수는 포만감
-  const log = opt.events === false ? null : [];
 
   // 좋아하는 매장, 싫어하는 매장. 좋아하는 업종과 싫어하는 업종을 함께 가진 매장은 어느 쪽도 아니다. 네온 간판을 단 매장은 누구나 좋아한다.
   // 가이드 투어를 지난 뒤에는 그 바퀴 동안 싫어하는 업종이 없다.
@@ -674,31 +700,45 @@ function runDwarf(ix, st, dwarf, opt = {}) {
   const liked = j => hasFit(j, 'neon_sign') || (likeK(j) && !disK(j));
   const disliked = j => !hasFit(j, 'neon_sign') && disK(j) && !likeK(j);
 
-  let s = fresh(), sat = 0, cost = c.extraLapCost.first, laps = 0, total = 0, uses = 0, bestPay = 0;
+  let s = fresh(), cost = c.stay.first, laps = 0, total = 0, uses = 0, happyEnd = 0, bestPay = 0;
   let step = 0, path = [], back = 0;   // 화면용: 이 바퀴에 걷는 칸의 차례
+  const happyByDay = [];   // cost: 하루를 더 묵는 행복의 문턱
+  const tiredNow = () => s.tired >= c.energy;   // 피곤함: 기운 세 칸을 다 썼다(s.tired는 쓴 기운이다)
   const sales = st.board.map(() => 0), useCount = st.board.map(() => 0);
   const amount = name => (name === 'hunger' ? Math.max(s.h, 0) : name === 'fullness' ? Math.max(-s.h, 0) : name === 'tipsy' ? s.d : name === 'hype' ? s.y : s.tired);
+  const snap = () => ({ h: s.h, d: s.d, y: s.y, tired: s.tired });
   const FOUR = ['hunger', 'fullness', 'tipsy', 'hype'];
   const drop = name => { if (name === 'hunger') { if (s.h > 0) s.h = 0; } else if (name === 'fullness') { if (s.h < 0) s.h = 0; } else if (name === 'tipsy') s.d = 0; else if (name === 'hype') s.y = 0; else if (name === 'tired') s.tired = 0; };
   const isShop = j => !!info.shopAt[j];
-  const snap = () => ({ h: s.h, d: s.d, y: s.y, tired: s.tired, sat });
   const fires = i => 1 + (info.tileHas(i, 'station_front') ? ix.tiles.get('station_front').effect.extra : 0) + (hasFit(i, 'generator') ? fx('generator').fires : 0);   // 역 앞, 비상 발전기
   let fest = 1, stamp = 0, wasSkip = false, multiplied = false; const kindsUsed = new Set(), cp = { duty: 0, jars: {} };
   const carry = { hunger: 0, fullness: 0, tipsy: 0, hype: 0, tired: 0 };
   const addStack = (name, v) => { if (name === 'hunger') s.h += gainH(v); else if (name === 'fullness') s.h -= v; else if (name === 'tipsy') s.d += gainD(v); else if (name === 'hype') s.y += gainY(v); else s.tired += v; };
   const addGrow = (j, amt, changes) => { const v = amt * growMult(ix, st.fit[j]); grow[j] += v; if (changes) changes.push({ tile: j, amount: v, now: grow[j] }); };
 
-  // 매장 이용 한 번. 지나치면 null. 매출을 셈한 뒤에 스택을 소모하고, 그 뒤에 스택을 준다. ev는 화면용 기록이다
+  // 매장 이용 한 번. 지나치면 null. 매출을 셈한 뒤에 스택을 소모하고, 그 뒤에 스택을 준다.
+  // 상태로 닫히는 문: 배부름은 식당을, 취함은 운동을, 피곤함은 여관 말고 모두를 닫는다. 랜드마크는 피곤할 때만 닫힌다.
   const use = (j, ev) => {
     const shop = info.shopAt[j], m = info.mods[j];
     if (m.night && laps < baseLaps) { if (ev) ev.skip = 'night'; return null; }             // 야간 개장: 기본 바퀴에는 닫는다. 뒷문도 배달 창구도 넘지 못한다
     wasSkip = false;
     if (!info.tileHas(j, 'back_door')) {
-      const why = (shop.skipUnliked && !liked(j)) ? 'line' : (shop.skip === 'drunk' && s.d >= c.thresholds.drunk) ? 'drunk' : (shop.skip === 'full' && -s.h >= c.thresholds.full) ? 'full'
+      const K = shop.kindKey;
+      const why = (K === 'food' && s.h < 0) ? 'full' : (K === 'gym' && s.d > 0) ? 'drunk' : (K !== 'rest' && tiredNow()) ? 'tired'
         : (quirk === 'skipUnliked' && !liked(j)) ? 'unliked' : (m.vip && !liked(j)) ? 'vip' : (quirk === 'skipTop' && j === top) ? 'top' : null;
       if (why) { if (ev) ev.skip = why; if (!hasFit(j, 'delivery')) return null; wasSkip = true; }   // 배달 창구: 지나치는 드워프에게도 매출의 절반
     }
     if (!wasSkip) useCount[j] += 1;
+    const emptyStomach = shop.kindKey === 'bar' && s.h > 0;   // 허기짐: 술집에서 취기를 두 배로 받는다
+    const L = shop.landmark || null, lmGive = x => (x > 0 ? Math.ceil(x * m.giveMult * (hasFit(j, 'jumbo') ? fx('jumbo').giveNum : 1) / (hasFit(j, 'jumbo') ? fx('jumbo').giveDen : 1)) : 0);
+    let lmRead = 0;
+    if (L && !wasSkip) {   // 랜드마크: 글에 적힌 차례대로. 먼저 주는 것(프로틴 식당, 다트 바, 스포츠 바)을 주고, 읽을 양을 적어 둔다
+      const h0 = s.h, d0 = s.d;
+      if (L.preHunger) s.h += gainH(lmGive(L.preHunger));
+      if (L.preTipsy) s.d += gainD(lmGive(L.preTipsy) * (s.h > 0 ? 2 : 1));
+      if (L.from) lmRead = amount(L.from);
+      if (ev && (s.h !== h0 || s.d !== d0)) ev.pre = { hunger: s.h - h0, tipsy: s.d - d0 };
+    }
     let add = 0; const eaten = [], halved = [], terms = [];
     for (const r of shop.read) {
       let amt;
@@ -707,6 +747,7 @@ function runDwarf(ix, st, dwarf, opt = {}) {
       else { amt = amount(r.stack); if (r.consume) eaten.push(r.stack); if (r.half) halved.push(r.stack); terms.push({ stack: r.stack, count: amt, per: r.per }); }
       add += r.per * amt;
     }
+    if (L && L.product) { add += L.product.per * amount(L.product.a) * amount(L.product.b); terms.push({ stack: L.product.a, stack2: L.product.b, count: amount(L.product.a), count2: amount(L.product.b), per: L.product.per }); }   // 읽는 것 둘의 랜드마크: 두 스택을 곱해서 읽는다
     const doubled = hasFit(j, 'double_portion') ? fx('double_portion').readMult : 1;
     add *= doubled;
     const lk = liked(j), parts = [];
@@ -714,53 +755,54 @@ function runDwarf(ix, st, dwarf, opt = {}) {
     const part = (label, x) => { num *= x; parts.push({ label, x }); };
     if (m.num !== 1 || m.den !== 1) parts.push({ label: 'support', x: m.num / m.den });
     if (payMult !== 1) parts.push({ label: 'guest', x: payMult });
-    if (shop.fanMult && lk) part('fan', shop.fanMult);
     if (lk && hasFit(j, 'regulars_book')) part('regulars_book', fx('regulars_book').likedMult);
     if (hasFit(j, 'famous')) part('famous', fx('famous').mult);
-    if (hasFit(j, 'open_run') && FOUR.every(k => amount(k) === 0)) part('open_run', fx('open_run').emptyMult);
+    if (hasFit(j, 'open_run') && s.h === 0 && s.d === 0 && !tiredNow()) part('open_run', fx('open_run').emptyMult);   // 오픈런: 상태가 하나도 없는 드워프
     const nlx = laps >= baseLaps ? fx('night_light').extraLapMult : 1;   // 야간 조명: 추가 바퀴에서 그 건물의 곱이 두 배
     if (m.booth && !wasSkip && useCount[j] % m.booth.every === 0) part('booth', m.booth.mult * (m.booth.nl ? nlx : 1));
     if (m.hall && j === top) part('hall', m.hall * (m.hallNl ? nlx : 1));
     if (m.night) part('night', m.night);
-    if (shop.bonusAt && amount(shop.bonusAt.stack) >= shop.bonusAt.min) part('bonus', shop.bonusAt.mult);
     if (stamp) part('stamp', stamp);
     let den = 10 * m.den; for (const [n2, d2] of m.nl) { const x = n2 * nlx; num *= x; den *= d2; parts.push({ label: 'night_light', x: x / d2 }); }
     const fee = shop.fee * (hasFit(j, 'gold_sign') ? fx('gold_sign').feeMult : 1);
     const pay = m.noPay ? 0 : Math.floor((fee + add) * num / den);
-    if (ev) Object.assign(ev, { fee, terms, doubled, add, base10: 10 + grow[j], x: num / den, parts, noPay: m.noPay, raw: m.noPay ? 0 : (fee + add) * num / den, pay, useNo: useCount[j] });
+    if (ev) Object.assign(ev, { fee, terms, doubled, add, base10: 10 + grow[j], x: num / den, parts, noPay: m.noPay, raw: m.noPay ? 0 : (fee + add) * num / den, pay, useNo: useCount[j], empty: emptyStomach });
     if (wasSkip) { const got = Math.floor(pay / fx('delivery').div); if (ev) { ev.delivery = true; ev.pay = got; } return got; }
     if (hasFit(j, 'point_card')) addGrow(j, fx('point_card').grow, ev ? (ev.grew = []) : null);
     if (m.duty) { cp.duty += 1; if (ev) ev.coupon = 'duty'; } if (lk && hasFit(j, 'tip_jar')) { cp.jars[j] = (cp.jars[j] || 0) + 1; if (ev) ev.jar = true; }
     for (const k of info.kindsAt[j]) kindsUsed.add(k);
     if (!hasFit(j, 'free_refill')) { for (const k of eaten) { if (shop.carryHalf) carry[k] += amount(k); drop(k); } for (const k of halved) { const v = amount(k); drop(k); addStack(k, Math.floor(v / 2)); } }
-    if (shop.convert && s.h > 0) { const H = s.h; s.h = shop.convert === 'all' ? -H : shop.convert === 'double' ? -2 * H : -Math.floor(H / 2); }   // 식당: 허기를 포만감으로 바꾼다
+    if (shop.convert) { if (s.h > 0) s.h = -s.h; else if (s.h === 0) s.h = -1; }   // 식당: 허기를 포만감으로 뒤집는다. 허기가 없어도 먹으면 포만감 1이 생긴다
     const jn = hasFit(j, 'jumbo') ? fx('jumbo').giveNum : 1, jd = hasFit(j, 'jumbo') ? fx('jumbo').giveDen : 1;
-    const plus = x => (x > 0 ? Math.ceil(x * m.giveMult * jn / jd) : 0), g = shop.give;   // 대학교는 두 배, 대용량은 +50%(올림)
+    const plus = x => (x > 0 ? Math.ceil(x * m.giveMult * (emptyStomach ? 2 : 1) * jn / jd) : 0), g = shop.give;   // 대학교는 두 배, 대용량은 +50%(올림)
     s.h += gainH(plus(g.hunger)) - plus(g.fullness); s.d += gainD(plus(g.tipsy));
     s.y += gainY(plus(g.hype) + (hasFit(j, 'giveaway') ? fx('giveaway').giveHype : 0));
+    if (L && L.to) { const v = lmGive(lmRead); if (L.to === 'hunger') s.h += gainH(v); else s.d += gainD(v * (L.emptyStomach || s.h > 0 ? 2 : 1)); }   // 읽은 만큼 옆 줄을 준다. 취기는 빈속이면 두 배
     return pay;
   };
 
-  // 건물 하나를 지난다 (i는 건물의 첫 칸)
-  const visit = i => {
-    const base = (shopTile, via) => (log ? { type: 'use', lap: laps + 1, step, tile: i, shopTile, via, before: snap() } : null);
-    const done = (ev, extra) => { if (log) { Object.assign(ev, { after: snap(), total }, extra); log.push(ev); } };
+  // 건물 하나를 지난다 (i는 건물의 첫 칸). 취기는 건물을 하나 지날 때마다 1씩 깬다. 그 건물에서 취기가 늘었으면 깨지 않는다.
+  const visit = i => { const d0 = s.d; pass(i); if (st.board[i] !== null && st.board[i] !== BODY && s.d > 0 && s.d <= d0) { s.d -= 1; if (log) log.push({ type: 'sober', lap: laps + 1, step, tile: i, d: s.d }); } };
+  const pass = i => {
     if (isShop(i)) {
       const shop = info.shopAt[i];
       const times = 1 + (info.tileHas(i, 'station_front') ? ix.tiles.get('station_front').effect.extra : 0) + (info.mods[i].repeat && liked(i) ? 1 : 0);   // 역 앞, 단골 손님
+      const base = (shopTile, via) => (log ? { type: 'use', lap: laps + 1, step, tile: i, shopTile, via, before: snap() } : null);
       for (let u = 0; u < times; u++) {
         const ev = base(i, u > 0 ? 'again' : back ? 'roundabout' : null);
-        const pay = use(i, ev); if (pay === null) { if (log) { ev.type = 'skip'; log.push(ev); } break; }
+        const drunk0 = s.d > 0; const pay = use(i, ev); if (pay === null) { if (log) { ev.type = 'skip'; log.push(ev); } break; }   // drunk0: 들어설 때 취해 있었는가
         total += pay; sales[i] += pay; if (pay > bestPay) bestPay = pay;
-        if (wasSkip) { done(ev, { restGain: 0 }); break; } uses += 1;
-        let restGain = 0, restFrom = null;
-        if (shop.rest) {   // 휴식: 피로를 만족도로 바꾼다. 한 번 지나갈 때 한 번만 바꾼다
-          if (u === 0) { restFrom = s.tired; restGain = Math.floor(s.tired / shop.rest.per) * shop.rest.gain * fest; sat += restGain; if (!hasFit(i, 'free_refill')) { if (shop.rest.mode === 'consumePer') { if (shop.carryHalf) carry.tired += s.tired; s.tired = 0; } else if (shop.rest.mode === 'halfPer') s.tired = Math.floor(s.tired / 2); } }
-        } else if (liked(i)) s.tired += c.fatigue.perLikedUse * fest;
-        if (hasFit(i, 'famous')) s.tired += fx('famous').tired * fest;
-        if (liked(i)) sat += (shop.likeSat || c.satisfaction.like) * fest; else if (disliked(i)) sat += c.satisfaction.dislike;
-        if (hasFit(i, 'playroom')) sat += fx('playroom').sat * fest;
-        done(ev, { restGain, restFrom, taste: liked(i) ? 1 : disliked(i) ? -1 : 0 });
+        if (wasSkip) { if (log) { Object.assign(ev, { after: snap(), total }); log.push(ev); } break; } uses += 1;
+        const y0 = s.y, t0 = s.tired;
+        if (shop.rest) {   // 여관: 기운을 다 채우고 취기와 포만감을 푼다. 행복 +1. 한 번 지나갈 때 한 번만 한다. 기운을 쓰지 않는다
+          if (u === 0) { if (ev) ev.rest = { tired: s.tired, tipsy: s.d, fullness: Math.max(-s.h, 0) }; s.tired = 0; s.d = 0; if (s.h < 0) s.h = 0; s.y += gainY(c.happy.rest * fest); }
+        } else {
+          s.tired += fest;   // 매장을 이용할 때마다 기운 한 칸(야외 축제장을 지났으면 두 칸)
+          if (hasFit(i, 'famous')) s.tired += fx('famous').tired;   // 맛집 인증: 기운을 한 칸 더 쓴다
+          if (liked(i)) s.y += gainY(c.happy.like * (drunk0 ? 2 : 1) * fest);   // 좋아하는 매장: 행복 +1. 취해 있으면 두 배
+          else if (disliked(i)) s.y = Math.max(0, s.y + c.happy.dislike);        // 싫어하는 매장: 행복 −1. 0 아래로는 내려가지 않는다
+        }
+        if (log) { Object.assign(ev, { after: snap(), total, taste: shop.rest ? 0 : liked(i) ? 1 : disliked(i) ? -1 : 0, tasteGain: shop.rest ? 0 : s.y - y0, restGain: shop.rest ? s.y - y0 : 0, energyUsed: shop.rest ? 0 : s.tired - t0, drunk0 }); log.push(ev); }
       }
       return;
     }
@@ -772,29 +814,28 @@ function runDwarf(ix, st, dwarf, opt = {}) {
     for (let f = 0; f < fires(i); f++) {
       if (e.type === 'branch') {   // 2호점, 대관람차: 가장 큰 매장을 이 건물에서 이용한다. 매출과 스택만 바뀐다
         if (top !== null) for (let t = 0; t < e.times; t++) {
-          const ev = base(top, 'branch'); const pay = use(top, ev);
-          if (pay !== null) { total += pay; sales[top] += pay; if (pay > bestPay) bestPay = pay; done(ev, { restGain: 0, taste: 0 }); } else if (log) { ev.type = 'skip'; log.push(ev); }
+          const ev = log ? { type: 'use', lap: laps + 1, step, tile: i, shopTile: top, via: 'branch', before: snap() } : null; const pay = use(top, ev);
+          if (pay !== null) { total += pay; sales[top] += pay; if (pay > bestPay) bestPay = pay; if (log) { Object.assign(ev, { after: snap(), total, taste: 0, tasteGain: 0, restGain: 0, energyUsed: 0 }); log.push(ev); } } else if (log) { ev.type = 'skip'; log.push(ev); }
         }
       } else if (e.type === 'roundabout') {   // 회전교차로: 이전 건물 둘을 한 번 더 지난다. 입구 앞으로는 넘어가지 않는다. 빈 칸은 세지 않는다
         const heads = []; for (let k = i - 1; k >= 0 && heads.length < e.buildings; k--) if (st.board[k] !== null && st.board[k] !== BODY) heads.push(k);
         const here = step;
         for (const k of heads.reverse()) { path.push({ tile: k, back: true }); step = path.length - 1; back++; visit(k); back--; }
         if (f + 1 < fires(i)) { path.push({ tile: i, back: true }); step = path.length - 1; } else step = here;
-      } else if (e.type === 'pass') {   // 산책로, 버스킹 존, 포토존, 컨벤션 센터
+      } else if (e.type === 'pass') {   // 산책로, 컨벤션 센터
         const before = log ? snap() : null;
         for (const k of e.consume || []) drop(k);
-        if (e.convert) { const v = amount(e.convert.from); drop(e.convert.from); s.y += gainY(v); }
         if (e.give) s.h += gainH(e.give.hunger || 0);
-        if (e.multiply && !(e.once && multiplied)) { s.h *= e.multiply; s.d *= e.multiply; s.y *= e.multiply; multiplied = true; }   // 컨벤션 센터: 피로는 그대로다
+        if (e.multiply && !(e.once && multiplied)) { s.h *= e.multiply; s.d *= e.multiply; multiplied = true; }   // 컨벤션 센터: 허기, 포만감, 취기만. 행복과 기운은 그대로다
         if (log) log.push({ type: 'pass', lap: laps + 1, step, tile: i, before, after: snap() });
-      } else if (e.type === 'grower') {   // 야시장, 단골 명부
-        const n = e.cond === 'stacks3' ? [...FOUR, 'tired'].filter(k => amount(k) >= c.thresholds.nightMarket).length : 1;
+      } else if (e.type === 'grower') {   // 번화가, 단골 명부
+        const n = e.cond === 'states' ? (s.h !== 0 ? 1 : 0) + (s.d > 0 ? 1 : 0) + (tiredNow() ? 1 : 0) : 1;   // 번화가: 드워프의 상태 하나마다(허기짐이나 배부름, 취함, 피곤함)
         if (n === 0) continue;
         let targets = info.near(i, e.target);
         if (e.cond === 'likesPrev') targets = targets.filter(liked);
         const changes = log ? [] : null;
         for (const j of targets) addGrow(j, e.amount * n, changes);
-        if (log && targets.length) log.push({ type: 'grow', lap: laps + 1, step, tile: i, changes });
+        if (log && targets.length) log.push({ type: 'grow', lap: laps + 1, step, tile: i, changes, states: e.cond === 'states' ? n : 0 });
       }
     }
   };
@@ -802,23 +843,21 @@ function runDwarf(ix, st, dwarf, opt = {}) {
   const half = info.eff('keepHalf');
   for (;;) {
     path = []; step = 0;
-    if (log) log.push({ type: 'lapStart', lap: laps + 1, extra: laps >= baseLaps, extraNo: Math.max(0, laps - baseLaps + 1), stacks: snap(), sat, cost, baseLaps, path });
+    if (log) log.push({ type: 'lapStart', lap: laps + 1, extra: laps >= baseLaps, extraNo: Math.max(0, laps - baseLaps + 1), stacks: snap(), cost, baseLaps, path });
     for (let i = 0; i < N; i++) { path.push({ tile: i, back: false }); step = path.length - 1; visit(i); }
+    const end = log ? { type: 'lapEnd', lap: laps + 1, total, stacksBefore: snap() } : null;
     laps += 1; guide = false; fest = 1; stamp = 0; multiplied = false; kindsUsed.clear();
-    const end = log ? { type: 'lapEnd', lap: laps, total, stacksBefore: snap(), satBefore: sat } : null;
-    // 바퀴를 마치면 스택이 사라진다. 남기는 매장(많이 주는 길과 공원의 길의 4등급)과 대형 전광판만 남긴다
-    const kept = s; s = fresh();
-    const part = (name, v) => (info.keep.has(name) ? v : half ? Math.floor(v / half.div) : 0);
-    s.y += part('hype', kept.y); s.d += part('tipsy', kept.d); s.tired += part('tired', kept.tired);
-    if (kept.h > 0) s.h += part('hunger', kept.h); else if (half) s.h -= Math.floor(-kept.h / half.div);
-    for (const k of Object.keys(carry)) { if (carry[k] > 0) addStack(k, Math.floor(carry[k] / 2)); carry[k] = 0; }   // 다 쓰는 길의 4등급: 쓴 스택의 절반을 갖고 시작한다
-    let result = 'base';
-    if (laps >= baseLaps) { if (sat >= cost && laps < c.maxLaps) { sat -= cost; if (end) end.paid = cost; cost *= c.extraLapCost.multiplier; result = 'extra'; } else { result = 'leave'; if (end) end.needed = cost; } }
-    if (end) { const f0 = fresh(); Object.assign(end, { result, sat, cost, next: { h: s.h, d: s.d, y: s.y, tired: s.tired }, carried: s.h !== f0.h || s.d !== f0.d || s.y !== f0.y || s.tired !== f0.tired }); log.push(end); }
+    // 하루를 마치면 허기, 포만감, 취기가 사라지고 기운이 다 찬다. 행복은 남는다. 대형 전광판은 허기, 포만감, 취기를 절반 남긴다.
+    const kept = s; s = fresh(); s.y += kept.y; happyEnd = kept.y; happyByDay.push(kept.y);
+    if (half) { s.d += Math.floor(kept.d / half.div); if (kept.h > 0) s.h += Math.floor(kept.h / half.div); else s.h -= Math.floor(-kept.h / half.div); }
+    // 하루 더 묵기: 기본 날수를 채운 뒤로는, 하루를 마칠 때의 행복이 문턱 이상이면 하루 더 묵는다. 행복은 내지 않는다. 문턱은 묵을 때마다 오른다
+    let result = 'base'; const need = cost;
+    if (laps >= baseLaps) { if (kept.y >= cost && laps < c.maxLaps) { cost *= c.stay.multiplier; result = 'extra'; } else result = 'leave'; }
+    if (end) { const f0 = fresh(); Object.assign(end, { result, happy: kept.y, need, cost, capped: result === 'leave' && kept.y >= need, next: snap(), carried: s.h !== f0.h || s.d !== f0.d }); log.push(end); }
     if (result === 'leave') break;
   }
-  return { sales: total, laps, extraLaps: laps - baseLaps, uses, satLeft: sat, salesByTile: sales, grow, top, coupons: { tip: info.has('tip_box') ? laps - baseLaps : 0, duty: cp.duty, jars: cp.jars },
-    bestPay, events: log, baseLaps, info };
+  return { sales: total, laps, extraLaps: laps - baseLaps, uses, happyLeft: happyEnd, salesByTile: sales, grow, top, coupons: { tip: info.has('tip_box') ? laps - baseLaps : 0, duty: cp.duty, jars: cp.jars },
+    bestPay, events: log, baseLaps, info, happyByDay };
 }
 
 // 귀빈의 날: 귀빈이 오는 웨이브에는 귀빈의 버릇이 그 웨이브의 모든 드워프에게 걸린다. 드워프를 고를 때의 어림도 이 드워프로 한다.
@@ -827,13 +866,14 @@ function dayDwarf(ix, guestId, dwarf) {
   return { ...dwarf, quirk: g.quirk, ...(g.baseLaps ? { baseLaps: g.baseLaps } : {}) };
 }
 // 웨이브 하나: 보낸 순서대로 드워프를 돌리고, 귀빈이 있으면 마지막에 돌린다. 키운 배율은 다음 드워프에게 이어진다.
+// 귀빈이 있으면 그 웨이브의 드워프는 모두 귀빈의 버릇을 갖는다(귀빈의 날).
 // earned: 이 웨이브에 드워프가 돌면서 낸 상품권(한도를 친 뒤). 웨이브의 끝(endWave)에 받는다
 function runWave(ix, st, dwarves, guestId = null) {
   let cur = clone(st, ix); const salesByTile = st.board.map(() => 0); const perDwarf = []; const raw = { tip: 0, duty: 0, jars: {} };
   const one = d => {
     const r = runDwarf(ix, cur, d, { events: false }); cur.grow = r.grow; r.salesByTile.forEach((v, i) => { salesByTile[i] += v; });
     raw.tip += r.coupons.tip; raw.duty += r.coupons.duty; for (const [k, x] of Object.entries(r.coupons.jars)) raw.jars[k] = (raw.jars[k] || 0) + x;
-    return { sales: r.sales, laps: r.laps, extraLaps: r.extraLaps, uses: r.uses, satLeft: r.satLeft, top: r.top };
+    return { sales: r.sales, laps: r.laps, extraLaps: r.extraLaps, uses: r.uses, happyLeft: r.happyLeft, top: r.top };
   };
   for (const d of dwarves) perDwarf.push(one(dayDwarf(ix, guestId, d)));
   const guest = guestId ? one({ ...ix.guests.get(guestId), guest: true }) : null;
@@ -895,12 +935,12 @@ function cannotAttach(ix, st, tile, fitting) {
 }
 
 // 새 상태를 돌려준다. 할 수 없는 일이면 { illegal: 까닭 }을 돌려준다.
-// op: { type: 'build', id, gap }                 패의 매장(1등급)이나 지원 건물을 틈에 짓는다. 빈 칸 i에 지으려면 gap을 i로 준다
+// op: { type: 'build', id, gap, paid? }          패의 매장(1등급)이나 지원 건물을 틈에 짓는다. 빈 칸 i에 지으려면 gap을 i로 준다. paid는 그 카드에 낸 값(안 적으면 보통 값)
 //   | { type: 'move', from, gap }                보드의 건물을 틈으로 옮긴다
 //   | { type: 'swap', a, b }                     두 자리의 건물(또는 건물과 빈 칸)을 맞바꾼다
-//   | { type: 'replace', tile, id, transfer? }   건물을 철거하고 그 자리에 패의 카드를 짓는다
-//   | { type: 'demolish', tile, transfer? }      철거한다
-//   | { type: 'merge', tile, id }                패의 1등급 매장 카드를 보드의 매장에 합친다
+//   | { type: 'replace', tile, id, paid?, transfer? }   건물을 되팔고 그 자리에 패의 카드를 짓는다
+//   | { type: 'demolish', tile, transfer? }      철거한다(되판다. 낸 값의 절반이 coupons에 더해진다)
+//   | { type: 'merge', tile, id, paid? }         패의 1등급 매장 카드를 보드의 매장에 합친다
 //   | { type: 'merge', tile, from }              보드의 1등급 매장을 보드의 매장에 합친다
 //   | { type: 'attach', tile, fitting, drop? }   설비를 단다. 자리가 차 있으면 drop에 덮을 설비를 적는다
 //   | { type: 'addTile', pos, special }          pos번 칸 자리에 새 칸을 끼워 넣는다. pos는 1부터 칸 수까지. special이 null이면 빈 부지
@@ -910,7 +950,7 @@ function apply(ix, st0, op) {
   const st = clone(st0, ix), N = st.board.length; const isShop = id => ix.shops.has(id), isSup = id => ix.supports.has(id);
   const bad = why => ({ illegal: why });
   const headAt = i => Number.isInteger(i) && i >= 0 && i < N && st.board[i] !== null && st.board[i] !== BODY;
-  const fresh = (id, paid) => ({ id, grow: 0, fit: [], paid: paid !== undefined ? paid : stdPaid(ix, id), uid: st.uid ? st.nextUid++ : 0 });
+  const fresh = (id, paid) => ({ id, grow: 0, fit: [], paid: paid !== undefined ? paid : stdPaid(ix, id), uid: st.uid ? st.nextUid++ : 0 });   // paid: 그 카드에 낸 값(첫 구매 할인이면 반값). 안 적으면 보통 값
   const dupSupport = id => isSup(id) && st.board.includes(id);
   const cardOk = id => (isShop(id) ? (ix.shops.get(id).tier === 1 ? null : '윗등급 매장은 지을 수 없다') : isSup(id) ? (dupSupport(id) ? '같은 지원 건물은 한 채' : null) : '없는 건물');
   const demolish = (i, transfer) => {
@@ -941,12 +981,13 @@ function apply(ix, st0, op) {
     why = demolish(op.tile, op.transfer) || cardOk(op.id) || place(ix, st, fresh(op.id, op.paid), op.tile);
   } else if (op.type === 'demolish') {
     why = demolish(op.tile, op.transfer);
-  } else if (op.type === 'merge') {   // 같은 업종의 1등급 매장을 합친다. 등급이 하나 오르고 칸을 하나 더 차지한다
+  } else if (op.type === 'merge') {   // 같은 매장에 1칸 매장을 합친다(등급이 하나 오르고 칸을 하나 더 차지한다). 서로 다른 업종의 III 둘은 랜드마크가 된다(4칸. 인허가료를 낸다)
     const head = op.tile; if (!headAt(head) || !isShop(st.board[head])) return bad('매장이 아니다');
     const fromBoard = op.from !== undefined;
     if (fromBoard && (op.from === head || !headAt(op.from))) return bad('재료가 없다');
     const matId = fromBoard ? st.board[op.from] : op.id; if (!isShop(matId)) return bad('재료가 매장이 아니다');
     const nid = nextTier(ix, st.board[head], matId); if (!nid) return bad('합칠 수 없다');
+    if (isLandmark(ix, nid)) { if (!fromBoard) return bad('랜드마크의 재료는 보드의 III 둘이다'); if (st.coupons < ix.c.landmark.permit) return bad('인허가료가 모자란다'); st.coupons -= ix.c.landmark.permit; }   // 시장의 인허가
     const m = fromBoard ? lift(st, op.from) : null, h = lift(st, head);
     if (m) { h.grow += m.grow; h.paid += m.paid; for (const f of m.fit) { if (h.fit.includes(f)) st.back.push(f); else h.fit.push(f); } } else h.paid += op.paid !== undefined ? op.paid : stdPaid(ix, matId);   // 키운 배율은 더하고 설비는 모두 갖는다. 겹치는 설비는 패로 돌아온다
     h.id = nid; const cap = gradeOf(ix, nid) + (hasPerk(st, 'sign_dereg') ? ix.perks.get('sign_dereg').effect.fittingSlots : 0);
@@ -975,10 +1016,12 @@ function takeKept(ix, st) {
 // 합치면 무엇이 되는가. 1등급 매장끼리는 갈래가 정해지고(같은 것 둘이면 그 매장의 길, 다른 둘이면 섞는 길), 그 뒤로는 같은 갈래의 다음 등급이다.
 // 재료는 같은 업종의 1등급 매장이다. 구름다리가 건넨 업종은 보지 않는다. 섞는 길은 3등급까지다(데이터에 4등급이 없다)
 function nextTier(ix, id, matId) {
-  const b = ix.shops.get(id), m = ix.shops.get(matId); if (!b || !m || m.tier !== 1 || b.kindKey !== m.kindKey) return null;
-  const line = b.tier === 1 ? (id === matId ? b.line : 'M') : b.line;
-  const nid = `${b.kindKey}_${line}${b.tier + 1}`; return ix.shops.has(nid) ? nid : null;
+  const b = ix.shops.get(id), m = ix.shops.get(matId); if (!b || !m || b.landmark || m.landmark || b.kindKey === 'rest' || m.kindKey === 'rest') return null;
+  if (b.tier === 3 && m.tier === 3 && b.kindKey !== m.kindKey) { const nid = 'lm_' + [b.kindKey, m.kindKey].sort().join('_'); return ix.shops.has(nid) ? nid : null; }   // 서로 다른 업종의 III 둘: 랜드마크
+  if (m.tier !== 1 || b.kindKey !== m.kindKey || b.tier >= ix.c.maxTier) return null;   // 같은 매장에 1칸 매장을 한 장씩: III까지
+  const nid = `${b.kindKey}_${b.tier + 1}`; return ix.shops.has(nid) ? nid : null;
 }
+const isLandmark = (ix, id) => !!(ix.shops.has(id) && ix.shops.get(id).landmark);
 
 // ── 웨이브의 끝과 시장 ───────────────────────────────────────────────────────────
 // 웨이브가 끝났을 때(판정을 통과한 뒤) 일어나는 일: 대기업 사옥 → 증권 거래소 → 복권 판매점 → 드워프가 돌면서 낸 상품권.
@@ -1064,7 +1107,6 @@ function runCase(ix0, cs) {
   throw new Error('모르는 사례: ' + cs.kind);
 }
 
-
 // ── 화면용 ───────────────────────────────────────────────────────────────────
 // 이 건물(첫 칸 i)이 지금 겨냥하거나 읽는 매장의 첫 칸들. zero: 매출을 0으로 만드는 매장들
 function reach(ix, st, i, info = read(ix, st)) {
@@ -1105,7 +1147,7 @@ const fmtMult = m10 => (m10 % 10 === 0 ? fmtBig(m10 / 10) : m10 < 1e5 ? (m10 / 1
 const fmtX = x => (!Number.isFinite(x) ? '셀 수 없음' : x >= 1e4 ? fmtBig(x) : String(Math.round(x * 100) / 100));
 // 이용 기록 한 줄을 계산식 글자로. 배율은 하나로 합쳐 적는다. 예: "(4 + 허기 3 × 4) × 12.4 = 198"
 function formulaText(ev, stackNames) {
-  const terms = ev.terms.filter(t => t.count > 0).map(t => `${stackNames[t.stack]} ${t.count} × ${t.per}${ev.doubled !== 1 ? ` × ${ev.doubled}` : ''}`);
+  const terms = ev.terms.filter(t => t.per > 0 && t.count > 0 && (t.stack2 === undefined || t.count2 > 0)).map(t => `${stackNames[t.stack]} ${t.count} × ${t.stack2 ? `${stackNames[t.stack2]} ${t.count2} × ` : ''}${t.per}${ev.doubled !== 1 ? ` × ${ev.doubled}` : ''}`);
   const sum = [String(ev.fee), ...terms].join(' + '), plain = !terms.length;
   if (ev.noPay) return `${plain ? sum : `(${sum})`} × 0 = 0`;
   const tail = ev.delivery ? ` → 절반 ${fmtBig(ev.pay)}` : '';
@@ -1115,7 +1157,7 @@ function formulaText(ev, stackNames) {
 // 허기와 포만감은 한 눈금이다. 양수면 허기, 음수면 포만감.
 const gaugeText = h => (h > 0 ? `허기 ${h}` : h < 0 ? `포만감 ${-h}` : '허기 0');
 
-return { index, BODY, sizeAt, headOf, footprint, gradeOf, fitCapAt, stdPaid, emptyState, read, runDwarf, dayDwarf, runWave, capEarned, sellValue, apply, nextTier, endWave, minExchange, donationOptions, exchange, grantPerk, interest, startPrep, cardPrice, rerollPrice, sends, offerSize, guestReward, runCase, reach, aimedBy, heads, fmtBig, fmtFull, fmtMult, fmtX, formulaText, gaugeText };
+return { index, BODY, sizeAt, headOf, footprint, gradeOf, fitCapAt, stdPaid, emptyState, read, runDwarf, dayDwarf, runWave, capEarned, sellValue, apply, nextTier, isLandmark, endWave, minExchange, donationOptions, exchange, grantPerk, interest, startPrep, cardPrice, rerollPrice, sends, offerSize, guestReward, runCase, reach, aimedBy, heads, fmtBig, fmtFull, fmtMult, fmtX, formulaText, gaugeText };
 })();
 // ── js/rng.js
 // 시드로 다시 만들 수 있는 무작위. 같은 시드 글자 → 같은 수열.
@@ -1154,7 +1196,7 @@ function makeRng(seedText) {
 const randomSeed = () => Math.random().toString(36).slice(2, 8).toUpperCase();
 
 // ── js/game.js
-// 한 판의 진행 (데모 5.1 규칙 문서의 1~4절, 12~13절). DOM을 쓰지 않는다. 계산과 보드에 손대는 일은 engine.js에 맡긴다.
+// 한 판의 진행 (데모 5.2. 규칙 문서의 1~4절, 12~13절). DOM을 쓰지 않는다. 계산과 보드에 손대는 일은 engine.js에 맡긴다.
 // 단계(phase): intro → prep(정비: 상점과 패) → pick(드워프 고르기) … → guest(귀빈이 돌 차례) → judge(판정, 웨이브 끝에 일하는 건물)
 //   → donate(기부) → perk(특혜가 나온다) → exchange(환전) → reward(귀빈의 보상) → prep … → over
 
@@ -1205,9 +1247,9 @@ function createGame(data0, { seed, switches = {}, tilesStart = null } = {}) {
     const cfg = c.cardShop, w = first ? cfg.firstOdds : cfg.odds;
     const usedSup = new Set([...st.board.filter(b => b && isSup(b)), ...held.filter(cd => cd.t === 'support').map(cd => cd.id)]);
     const usedTile = new Set([...st.tiles.filter(Boolean), ...held.filter(cd => cd.t === 'tile').map(cd => cd.id)]);
-    const base = data.shops.filter(x => x.tier === 1);
+    const base = data.shops.filter(x => x.tier === 1), wOf = x => (x.kindKey === 'rest' ? cfg.restWeight ?? 1 : 1);   // 여관은 다른 매장의 절반 확률
     const draw = kind => {
-      if (kind === 'shop') return { t: 'shop', id: pick(r, base).id };   // 16곳에서 고르게
+      if (kind === 'shop') return { t: 'shop', id: r.weighted(base, wOf).id };   // 1칸 매장 여섯에서
       if (kind === 'fitpack') return { t: 'fitpack', id: 'fitpack' };
       if (kind.startsWith('support')) {
         const size = +kind.slice(-1), left = data.supports.filter(x => x.size === size && !usedSup.has(x.id)).map(x => x.id);
@@ -1281,8 +1323,8 @@ function createGame(data0, { seed, switches = {}, tilesStart = null } = {}) {
     s.phase = 'prep'; s.end = null; s.guestRun = null;
     const before = s.st.coupons;
     s.st = E.startPrep(ix, s.st, waveNo());                       // 이자, 철거 업체
-    s.log[s.wave] = { wave: waveNo(), couponsBeforeInterest: before, couponsAfterInterest: s.st.coupons, interest: s.st.coupons - before, shown: [], bought: [], rerolls: 0, used: [], merged: [], discarded: [], returned: [], demolished: [], sold: [], packs: [], keptCards: [],
-      coupons: { exchange: 0, interest: s.st.coupons - before, lottery: 0, tip: 0, duty: 0, jar: 0, resale: 0 }, donation: null, perk: null, endEvents: [], reward: null, board: null, tiles: null };
+    s.log[s.wave] = { wave: waveNo(), couponsBeforeInterest: before, couponsAfterInterest: s.st.coupons, interest: s.st.coupons - before, shown: [], bought: [], rerolls: 0, used: [], merged: [], discarded: [], returned: [], demolished: [], sold: [], packs: [], landmarks: [], keptCards: [],
+      coupons: { exchange: 0, interest: s.st.coupons - before, lottery: 0, tip: 0, duty: 0, jar: 0, resale: 0, permit: 0 }, donation: null, perk: null, endEvents: [], reward: null, board: null, tiles: null };
     s.shopRng = makeRng(`${s.seed}/shop/${s.wave}`); s.packRng = makeRng(`${s.seed}/pack/${s.wave}`); s.pack = null;
     s.shop = s.carry ? [{ card: s.carry, sold: false, carried: true, extra: true }] : []; s.carry = null;
     s.rerolls = 0; s.pin = null;
@@ -1415,7 +1457,9 @@ function createGame(data0, { seed, switches = {}, tilesStart = null } = {}) {
       const a = s.st.board[from], z = op.type === 'merge' || op.type === 'swap' ? s.st.board[where.tile] : null;
       const r = applyOp(op); if (r.illegal) return r;
       let text;
-      if (op.type === 'merge') { const now = bname(E.nextTier(ix, z, a)); text = `합치기: ${bname(z)} + ${bname(a)}(보드) → ${now}`; noteLog().merged.push(`${bname(z)} + ${bname(a)}(보드) → ${now}`); }
+      if (op.type === 'merge') { const nid = E.nextTier(ix, z, a), now = bname(nid);
+        if (E.isLandmark(ix, nid)) { const permit = c.landmark.permit, l = noteLog(); l.coupons.permit -= permit; l.landmarks.push({ landmark: now, materials: [bname(z), bname(a)], permit }); l.merged.push(`${bname(z)} + ${bname(a)}(보드) → 랜드마크 ${now} · 인허가료 ${permit}장`); text = `랜드마크: ${bname(z)} + ${bname(a)} → ${now} · 시장의 인허가 🎟 −${permit}장`; }
+        else { text = `합치기: ${bname(z)} + ${bname(a)}(보드) → ${now}`; noteLog().merged.push(`${bname(z)} + ${bname(a)}(보드) → ${now}`); } }
       else if (op.type === 'swap') text = `자리 바꾸기: ${bname(a)} ↔ ${z ? bname(z) : '빈 칸'}`;
       else text = `옮기기: ${bname(a)} ${from}번 → 틈 ${op.gap}`;
       return { ok: true, op, back: r.back, text };
@@ -1451,7 +1495,7 @@ function createGame(data0, { seed, switches = {}, tilesStart = null } = {}) {
       if (s.phase !== 'pick' || !dwarf) return null;
       const offered = s.hand3.map(d => ({ name: d.name, trait: d.trait ? ix.traits.get(d.trait).name : null }));
       const out = commitRun(E.runDwarf(ix, s.st, dayOf(dwarf)), dwarf);
-      s.waveSends.push({ name: dwarf.name, trait: dwarf.trait ? ix.traits.get(dwarf.trait).name : null, likes: dwarf.likes, dislike: dwarf.dislike, sales: out.sales, laps: out.laps, offered });
+      s.waveSends.push({ name: dwarf.name, trait: dwarf.trait ? ix.traits.get(dwarf.trait).name : null, likes: dwarf.likes, dislike: dwarf.dislike, sales: out.sales, laps: out.laps, days: out.laps, happyByDay: out.happyByDay, offered });
       s.sendIndex += 1;
       if (s.sendIndex < sendsNow()) nextHand();
       else if (api.isGuestWave()) { s.hand3 = []; s.phase = 'guest'; }
@@ -1462,7 +1506,7 @@ function createGame(data0, { seed, switches = {}, tilesStart = null } = {}) {
       if (s.phase !== 'guest') return null;
       const g = { ...guestOfWave(), guest: true };
       const out = commitRun(E.runDwarf(ix, s.st, g), g);
-      s.guestRun = { id: g.id, name: g.name, sales: out.sales, laps: out.laps, extraLaps: out.extraLaps };
+      s.guestRun = { id: g.id, name: g.name, sales: out.sales, laps: out.laps, extraLaps: out.extraLaps, happyByDay: out.happyByDay };
       finishWave();
       return out;
     },
@@ -1527,15 +1571,15 @@ function createGame(data0, { seed, switches = {}, tilesStart = null } = {}) {
     record() {
       const st = s.st;
       return {
-        game: '욜로드워프 데모 5.1', version: data.version || 'demo5.1', data: `${data.version || ''} ${data.date || ''}`.trim(), seed: s.seed,
+        game: '욜로드워프 데모 5.2', version: data.version || 'demo5.2', data: `${data.version || ''} ${data.date || ''}`.trim(), seed: s.seed,
         switches: { ...sw, tilesStart: c.tilesStart },
         guests: s.guests.map((id, k) => ({ wave: c.guests.waves[k], name: ix.guests.get(id).name })),
         result: { outcome: s.outcome === 'clear' ? '완주' : s.outcome === 'fail' ? `웨이브 ${waveNo()}에서 쫓겨남` : `진행 중(웨이브 ${waveNo()}, ${s.phase})`, wave: waveNo(), totalSales: s.total, coupons: st.coupons,
-          perks: st.perks.map(id => ix.perks.get(id).name), bestPay: s.bestPay ? s.bestPay.pay : 0, maxLaps: s.maxLaps, finite: Number.isFinite(s.total) },
+          perks: st.perks.map(id => ix.perks.get(id).name), bestPay: s.bestPay ? s.bestPay.pay : 0, maxDays: s.maxLaps, landmarks: s.log.flatMap(l => l.landmarks.map(x => x.landmark)), permitPaid: s.log.reduce((a, l) => a + l.landmarks.reduce((b, x) => b + x.permit, 0), 0), finite: Number.isFinite(s.total) },
         waves: s.log.map((l, w) => { const r = s.results[w]; return { wave: w + 1, sales: r ? r.sales : null, minExchange: minOf(w), passed: r ? r.passed : null,
           couponsBeforeInterest: l.couponsBeforeInterest, couponsAfterInterest: l.couponsAfterInterest, guestDay: l.guestDay || null, couponsReceived: l.coupons, cardsShown: l.shown, cardsBought: l.bought, rerolls: l.rerolls, cardKeptInShop: l.keptInShop || null,
-          cardsPlaced: l.used, merged: l.merged, fittingsReturned: l.returned, cardsDiscarded: l.discarded, cardsKeptInHand: l.keptCards, fittingPacks: l.packs, sold: l.sold, demolished: l.demolished,
-          sends: r ? r.sends : s.waveSends, guest: r && r.guest ? { name: r.guest.name, sales: r.guest.sales, laps: r.guest.laps, extraLaps: r.guest.extraLaps } : null,
+          cardsPlaced: l.used, merged: l.merged, fittingsReturned: l.returned, cardsDiscarded: l.discarded, cardsKeptInHand: l.keptCards, fittingPacks: l.packs, landmarks: l.landmarks, sold: l.sold, demolished: l.demolished,
+          sends: (r ? r.sends : s.waveSends).map(({ laps, ...x }) => x), guest: r && r.guest ? { name: r.guest.name, sales: r.guest.sales, days: r.guest.laps, extraDays: r.guest.extraLaps, happyByDay: r.guest.happyByDay } : null,
           donation: l.donation, perk: l.perk, endOfWave: l.endEvents, reward: l.reward, boardAtEndOfPrep: l.board, specialTiles: l.tiles }; }),
         boardNow: boardSnap(), specialTilesNow: tilesSnap(), tiles: st.board.length, hand: s.hand.map(cardName),
       };
@@ -1546,7 +1590,7 @@ function createGame(data0, { seed, switches = {}, tilesStart = null } = {}) {
 }
 
 // ── js/ui.js
-// 화면 (데모 5.0). 엔진이 돌려준 기록을 재생만 한다. 규칙 계산은 하지 않는다.
+// 화면 (데모 5.2). 엔진이 돌려준 기록을 재생만 한다. 규칙 계산은 하지 않는다.
 // 보드에 손대는 일의 미리 보기는 game.simulate(엔진의 apply)를 실제로 불러 본 결과로 그린다. 놓는 것과 같은 함수다.
 
 
@@ -1567,10 +1611,13 @@ try {
 }
 const c = data.constants;
 const WAVES = data.waves.length;
-const COLORS = { 운동: '#4fb873', 식당: '#f0923b', 카페: '#c0946a', 술집: '#a078e8', 오락: '#e8574e', 공연: '#f083b8', 쇼핑: '#e3bf3a', 휴식: '#559fec' };
-const ICONS = { 운동: '🏋️', 식당: '🍜', 카페: '☕', 술집: '🍺', 오락: '🕹️', 공연: '🎤', 쇼핑: '🛍️', 휴식: '🛏️' };
+const COLORS = { 운동: '#4fb873', 식당: '#f0923b', 술집: '#a078e8', 오락: '#e8574e', 쇼핑: '#e3bf3a', 휴식: '#559fec' };
+const ICONS = { 운동: '🏋️', 식당: '🍜', 술집: '🍺', 오락: '🕹️', 쇼핑: '🛍️', 휴식: '🛏️' };
 const SP_ICON = { empty_lot: '🟫', rotary: '🔄', station_front: '🚉', old_site: '🏚️', back_door: '🚪', stall_spot: '🏮', lookout: '🔭' };
-const SN = { hunger: '허기', fullness: '포만감', tipsy: '취기', hype: '흥', tired: '피로', fatigue: '피로', all: '스택의 합' };
+const SN = { hunger: '허기', fullness: '포만감', tipsy: '취기', hype: '행복', tired: '쓴 기운', all: '스택의 합' };   // 데이터와 엔진의 hype는 행복, tired는 쓴 기운이다
+const ENERGY = c.energy;
+const isLm = id => E.isLandmark(ix, id);
+const tierLabel = def => (def.landmark ? '랜드마크' : `${ROMAN[def.tier]}등급`);
 const PERK_GRADE = { 1: '작은 특혜', 2: '큰 특혜', 3: '특급 특혜' };
 const KIND = { shop: '매장', support1: '지원 건물 1칸', support2: '지원 건물 2칸', support3: '지원 건물 3칸', fitpack: '설비 꾸러미', tile: '칸' };
 // 꼬리표 (규칙 8.0절). 이름과 그림은 데이터의 constants.tags에서 읽는다. 뜻과 읽는 것은 규칙 문서의 표다
@@ -1597,7 +1644,8 @@ const shopDef = id => find(data.shops, id), supDef = id => find(data.supports, i
 const bldDef = id => shopDef(id) || supDef(id);
 const bldName = id => (bldDef(id) ? bldDef(id).name : id);
 const fitDef = id => find(data.fittings, id), tileDef = id => find(data.tiles, id), perkDef = id => find(data.perks, id);
-const josa = (word, a, b) => { const code = word.charCodeAt(word.length - 1) - 0xac00; return word + (code >= 0 && code <= 11171 ? (code % 28 ? a : b) : b); };   // 받침에 따라 이/가, 을/를
+const josa = (word, a, b) => { if (/I$/.test(word)) return word + (/III$/.test(word) ? a : b);   // II는 '이', III은 '삼'으로 읽는다
+  const code = word.charCodeAt(word.length - 1) - 0xac00; return word + (code >= 0 && code <= 11171 ? (code % 28 ? a : b) : b); };   // 받침에 따라 이/가, 을/를
 const mayor = (text, cls = '') => `<div class="mayor ${cls}"><span class="face" title="시장">🎩</span><div class="bubble"><b>시장</b> “${text}”</div></div>`;
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
@@ -1606,15 +1654,15 @@ function rich(text) {
   return text.replace(/(매출 [×+][\d.½%]+)/g, '<span class="cmult">$1</span>')
     .replace(/(배율 \+[\d.]+)/g, '<span class="cmult">$1</span>')
     .replace(/(요금 \+\d+|요금 두 배)/g, '<span class="cfee">$1</span>')
-    .replace(/(만족도 [+×]\d+|상품권 \d+장)/g, '<span class="csat">$1</span>')
-    .replace(/((?:허기|포만감|취기|흥|피로|스택) \+\d+%?)/g, '<span class="cstack">$1</span>')
+    .replace(/(상품권 \d+장)/g, '<span class="csat">$1</span>')
+    .replace(/((?:허기|포만감|취기|행복|스택) \+\d+%?)/g, '<span class="cstack">$1</span>')
     .replace(/\[([^\]]+)\]/g, (m, name) => { const k = tagByName(name); return k ? tagChip(k) : m; });
 }
 
 // ── 저장되는 것: 시험용 스위치와 재생 속도뿐이다. 판의 결과는 남기지 않는다 ──
 const store = {
-  get(key, fallback) { try { const v = localStorage.getItem('yolodwarf51.' + key); return v == null ? fallback : JSON.parse(v); } catch { return fallback; } },
-  set(key, v) { try { localStorage.setItem('yolodwarf51.' + key, JSON.stringify(v)); } catch { /* 저장이 막힌 브라우저 */ } },
+  get(key, fallback) { try { const v = localStorage.getItem('yolodwarf52.' + key); return v == null ? fallback : JSON.parse(v); } catch { return fallback; } },
+  set(key, v) { try { localStorage.setItem('yolodwarf52.' + key, JSON.stringify(v)); } catch { /* 저장이 막힌 브라우저 */ } },
 };
 // 시험용 스위치 (규칙 15절). 기본값은 데이터에서 읽는다. 다른 쪽의 값은 요청서의 표 그대로다
 const DEFAULTS = { ...c.switches, tilesStart: c.tilesStart };
@@ -1683,7 +1731,7 @@ function renderTop() {
   const total = P ? P.out.totalBefore + P.total : s.total;
   const pct = Math.min(100, (sales / target) * 100), next = wave + 1 < WAVES ? game.minOf(wave + 1) : null, int = game.interestNext();
   $('top').innerHTML = `
-    <div class="brand">욜로드워프 <small>데모 5.1</small></div>
+    <div class="brand">욜로드워프 <small>데모 5.2</small></div>
     <div class="stat"><b class="sw">${waveLabel(wave)}</b></div>
     <div class="stat money ${sales >= target ? 'hit' : ''}"><label>웨이브 매출</label><b id="money">${big(sales)}</b><label>최소 환전액</label><b class="tg">${big(target)}</b>
       <div class="bar"><i style="width:${pct}%"></i></div></div>
@@ -1700,7 +1748,7 @@ function renderTop() {
     <button data-act="restart">새 판</button>`;
 }
 // 귀빈의 날: 버릇이 그 웨이브의 모든 드워프에게 걸린다
-const DAY_TEXT = { skipUnliked: '좋아하지 않는 매장을 지나쳐요', oneLap: '기본으로 1바퀴만 돌아요', noTipsy: '취기를 받지 않아요', noHunger: '허기를 받지 않아요', noHype: '흥을 받지 않아요', skipTop: '가장 큰 매장을 지나쳐요' };
+const DAY_TEXT = { skipUnliked: '좋아하지 않는 매장을 지나쳐요', oneLap: '기본으로 하루만 묵어요', noTipsy: '취기를 받지 않아요', noHunger: '허기를 받지 않아요', noHype: '행복을 받지 않아요(아무도 하루를 더 묵지 못해요)', skipTop: '가장 큰 매장을 지나쳐요' };
 const dayLine = g => `오늘은 모든 드워프가 ${DAY_TEXT[g.quirk] || g.text}`;
 const DAY_SAY = '오늘은 귀빈께서 오시는 날이네. 거리 전체가 그분 취향에 맞춰야지.';
 const dayNow = () => { const s = game.state; return ['pick', 'guest', 'judge'].includes(s.phase) || ui.playing ? game.guestDay() : null; };
@@ -1723,17 +1771,20 @@ function tileStats(i) {
 }
 const fitLine = i => { const st = game.state.st, cap = E.fitCapAt(ix, st, i); return `<div class="tfit"><span class="slots" title="달린 설비 / 설비 자리">🔧${st.fit[i].length}/${cap}</span>${st.fit[i].map(f => `<em class="fit" title="${fitDef(f).name}: ${fitDef(f).text}">${fitDef(f).name}</em>`).join('')}</div>`; };
 // 보드의 매장끼리 합칠 수 있는가
-const boardMergeable = j => { const st = game.state.st, id = st.board[j]; return isShop(id) && E.heads(st).some(k => k !== j && isShop(st.board[k]) && (E.nextTier(ix, id, st.board[k]) || E.nextTier(ix, st.board[k], id))); };
+const boardMergeable = j => { const st = game.state.st, id = st.board[j]; return isShop(id) && E.heads(st).some(k => { if (k === j || !isShop(st.board[k])) return false; const a = E.nextTier(ix, id, st.board[k]), b = E.nextTier(ix, st.board[k], id); return (a && !isLm(a)) || (b && !isLm(b)); }); };
+// 이 III과 랜드마크로 합칠 수 있는 보드의 다른 III들
+const lmPartners = j => { const st = game.state.st, id = st.board[j]; return isShop(id) ? E.heads(st).filter(k => k !== j && isShop(st.board[k]) && isLm(E.nextTier(ix, id, st.board[k]))) : []; };
 
 function bldHTML(i, pos) {
   const st = game.state.st, p = ui.info, id = st.board[i], def = bldDef(id), size = sizeAt(i), link = size > 1 ? ` link-${pos.dir}` : '';
   if (isShop(id)) {
     const kinds = p.kindsAt[i] || def.kinds, md = p.mods[i];
     const marks = (p.top === i ? '<em class="mk top" title="가장 큰 매장">👑</em>' : '') + (md.noPay ? '<em class="mk zero" title="이 매장은 매출을 내지 않아요(면세점이나 고가도로)">매출 0</em>' : '')
-      + (md.night ? '<em class="mk night" title="야간 개장: 기본 바퀴에는 닫아요">🌙 닫힘</em>' : '') + (boardMergeable(i) ? '<em class="mk merge" title="보드의 같은 업종 매장과 합칠 수 있어요">⊕</em>' : '');
-    return `<div class="bld shop t${def.tier}${link}" data-uid="${st.uid[i]}" style="--kc:${kindColor(def.kinds[0])}"><div class="kbar">${kinds.map(k => `<i style="background:${kindColor(k)}"></i>`).join('')}</div>
+      + (md.night ? '<em class="mk night" title="야간 개장: 기본 날수에는 닫아요">🌙 닫힘</em>' : '') + (boardMergeable(i) ? '<em class="mk merge" title="보드의 같은 매장과 합칠 수 있어요">⊕</em>' : '')
+      + (lmPartners(i).length ? `<em class="mk lmk" title="서로 다른 업종의 III 둘: ${lmPartners(i).map(k => `${bldName(st.board[k])}에 끌어다 놓으면 랜드마크 ${bldName(E.nextTier(ix, st.board[k], id))}`).join(', ')} (인허가 🎟 ${c.landmark.permit}장)">🏛 랜드마크</em>` : '');
+    return `<div class="bld shop t${def.tier}${def.landmark ? ' landmark' : ''}${link}" data-uid="${st.uid[i]}" style="--kc:${kindColor(def.kinds[0])}"><div class="kbar">${kinds.map(k => `<i style="background:${kindColor(k)}"></i>`).join('')}</div>
       <div class="tname"><span class="nm">${def.name}</span>${marks}</div>
-      <div class="tkind">${kinds.map(k => ICONS[k]).join('')} ${ROMAN[def.tier]}등급${size > 1 ? ` · ${size}칸` : ''}</div>
+      <div class="tkind">${def.landmark ? '🏛 ' : ''}${kinds.map(k => ICONS[k]).join(def.landmark ? '＋' : '')} ${tierLabel(def)}${size > 1 ? ` · ${size}칸` : ''}</div>
       ${fitLine(i)}<div class="tstats">${tileStats(i)}</div></div>`;
   }
   return `<div class="bld support${link}" data-uid="${st.uid[i]}" style="--kc:#70757f"><div class="kbar"><i></i></div>
@@ -1742,7 +1793,7 @@ function bldHTML(i, pos) {
 }
 function bodyHTML(i, pos) {
   const st = game.state.st, h = headOf(i), def = bldDef(st.board[h]), last = i === h + sizeAt(h) - 1, kc = def.kinds ? kindColor(def.kinds[0]) : '#70757f';
-  return `<div class="bld body ${isShop(st.board[h]) ? 'shop' : 'support'}${last ? '' : ` link-${pos.dir}`}" data-body="${h}" style="--kc:${kc}"><div class="kbar"><i style="background:${kc}"></i></div><div class="bname">↳ ${def.name}</div></div>`;
+  return `<div class="bld body ${isShop(st.board[h]) ? 'shop' : 'support'}${def.landmark ? ' landmark' : ''}${last ? '' : ` link-${pos.dir}`}" data-body="${h}" style="--kc:${kc}"><div class="kbar"><i style="background:${kc}"></i></div><div class="bname">↳ ${def.name}</div></div>`;
 }
 
 function renderBoard() {
@@ -1804,7 +1855,7 @@ function renderCenter() {
   const s = game.state, P = ui.play, el = $('center');
   if (!el) return;
   if (P) {
-    el.innerHTML = `<div class="cbox"><div class="ctitle">${P.out.dwarf.guest ? '귀빈 ' : ''}${P.out.dwarf.name} <small>${P.fever ? `🔥 추가 바퀴 ${P.fever}` : `바퀴 ${P.lap}`}${P.out.dwarf.guest ? ` · 매출 ×${c.guests.payMult}` : ''}</small></div>
+    el.innerHTML = `<div class="cbox"><div class="ctitle">${P.out.dwarf.guest ? '귀빈 ' : ''}${P.out.dwarf.name} <small>${P.lap}일째${P.fever ? ` · 🔥 더 묵는 날 ${P.fever}` : ''}${P.out.dwarf.guest ? ` · 매출 ×${c.guests.payMult}` : ''}</small></div>
       <div class="cbig">+${fmtBig(P.total)}</div>${P.banner ? `<div class="banner ${P.banner.cls}">${P.banner.html}</div>` : ''}</div>`;
   } else if (s.phase === 'judge') {
     const j = s.end;
@@ -1815,7 +1866,7 @@ function renderCenter() {
   } else if (s.phase === 'reward') {
     el.innerHTML = '<div class="cbox"><div class="ctitle">귀빈의 보상</div><div class="csub">특수 칸을 하나 골라 칸 사이의 틈(●)에 끼워 넣으세요.</div></div>';
   } else if (s.phase === 'prep') {
-    el.innerHTML = `<div class="cbox"><div class="ctitle">정비 <small>${wavePlain()}</small></div><div class="csub">상점에서 카드를 사고, 패의 카드를 보드에 놓으세요.<br>같은 업종의 매장은 겹쳐 놓으면 합쳐져요.</div></div>`;
+    el.innerHTML = `<div class="cbox"><div class="ctitle">정비 <small>${wavePlain()}</small></div><div class="csub">상점에서 카드를 사고, 패의 카드를 보드에 놓으세요.<br>같은 매장은 겹쳐 놓으면 합쳐져요(III까지). 서로 다른 업종의 III 둘은 랜드마크가 돼요.</div></div>`;
   } else if (s.phase === 'pick') {
     el.innerHTML = `<div class="cbox"><div class="ctitle">웨이브 <small>보내기 ${s.sendIndex + 1} / ${game.sendsNow()}</small></div><div class="csub">${E.offerSize(ix, s.st) === 3 ? '셋' : '넷'} 가운데 하나를 골라 보내세요.</div>${game.guestDay() ? `<div class="dayline">👑 귀빈의 날 · ${dayLine(game.guestDay())}</div>` : ''}</div>`;
   } else el.innerHTML = '';
@@ -1834,25 +1885,25 @@ function renderHud() {
   const s = game.state, P = ui.play, el = $('hud');
   if (P) {
     const d = P.out.dwarf, st = P.st;
-    const drunkOn = st.d >= c.thresholds.drunk, fullOn = -st.h >= c.thresholds.full;
-    const pos = Math.max(-6, Math.min(6, st.h));
+    const left = Math.max(0, ENERGY - st.tired), pos = Math.max(-6, Math.min(6, st.h));
+    const STATES = [['🍽', '허기짐', st.h > 0, '허기가 있어요. 술집에서 취기를 두 배로 받아요'], ['🫃', '배부름', st.h < 0, '포만감이 있어요. 식당을 지나쳐요'], ['🥴', '취함', st.d > 0, '취기가 있어요. 운동 매장을 지나쳐요. 좋아하는 매장의 행복이 두 배예요'], ['😩', '피곤함', st.tired >= ENERGY, '기운을 다 썼어요. 여관 말고는 모두 지나쳐요']];
+    const need = P.cost, hp = Math.min(100, (st.y / need) * 100);
     el.innerHTML = `<div class="hud ${P.fever ? 'fever' : ''}">
       <div class="hud-head"><b>${d.guest ? '👑' : '🧔'} ${d.name}</b>${d.likes.map(k => chip(k, '♥')).join('')}${d.dislike ? chip(d.dislike, '✕') : ''}${traitBadge(d)}
-        <span class="lapno">${P.fever ? `🔥 추가 바퀴 ${P.fever}` : `바퀴 ${P.lap} / 기본 ${P.out.baseLaps}`}</span></div>
+        <span class="lapno">${P.lap}일째 / 기본 ${P.out.baseLaps}일${P.fever ? ` · 🔥 더 묵는 날 ${P.fever}` : ''}</span></div>
       ${d.guest ? `<div class="hud-row"><span class="gq">버릇: ${d.text}</span><span class="state guest">매출 ×${c.guests.payMult}</span></div>` : P.out.day ? `<div class="hud-row"><span class="gq">👑 귀빈의 날 · ${dayLine(P.out.day)}</span></div>` : ''}
+      <div class="hud-row"><span class="st energy" title="기운 ${ENERGY}칸. 매장을 이용할 때마다 한 칸이 꺼지고, 여관에서 다 켜져요">⚡ 기운 <span class="epips">${Array.from({ length: ENERGY }, (_, k) => `<i class="${k < left ? 'on' : ''}">●</i>`).join('')}</span></span>
+        <span class="st happy ${st.y >= need ? 'over' : ''}" title="하루를 마칠 때 행복이 문턱 이상이면 하루 더 묵어요. 행복은 내지 않아요">😊 행복 <b>${st.y}</b> / ${need}<span class="hbar"><i style="width:${hp}%"></i></span>${st.y >= need ? '<em>하루 더!</em>' : ''}</span>
+        <span class="states">${STATES.map(([ic, nm, on, tip]) => `<span class="sico ${on ? 'on' : ''}" title="${nm}: ${tip}">${ic} ${nm}</span>`).join('')}</span></div>
       <div class="hud-row"><span class="gauge" title="허기와 포만감은 한 눈금의 양 끝이에요">
         <i class="gl">포만감</i><span class="gtrack"><em style="left:${50 + pos * (50 / 6)}%"></em></span><i class="gr">허기</i></span>
-        <b class="${st.h > 0 ? 'hungry' : st.h < 0 ? 'fullv' : ''}">${gaugeText(st.h)}</b>${fullOn ? '<span class="state full">포만 상태</span>' : ''}
-        <span class="st">🍺 ${SN.tipsy} <b>${st.d}</b></span>${drunkOn ? '<span class="state drunk">만취 상태</span>' : ''}
-        <span class="st">🎵 ${SN.hype} <b>${st.y}</b></span><span class="st">💤 ${SN.fatigue} <b>${st.tired}</b></span>${P.flags.map(f => `<span class="state flag2">${f}</span>`).join('')}</div>
-      <div class="hud-row sat"><span class="st">😊 만족도 <b class="${P.sat < 0 ? 'neg' : ''}">${P.sat}</b></span>
-        <span class="st">다음 추가 바퀴의 값 <b>${P.cost}</b></span>
-        <span class="pips">${Array.from({ length: Math.min(P.cost, 12) }, (_, k) => `<i class="${k < P.sat ? 'on' : ''}"></i>`).join('')}</span></div>
+        <b class="${st.h > 0 ? 'hungry' : st.h < 0 ? 'fullv' : ''}">${gaugeText(st.h)}</b>
+        <span class="st" title="취기는 건물을 하나 지날 때마다 1씩 깨요">🍺 ${SN.tipsy} <b>${st.d}</b></span>${P.flags.map(f => `<span class="state flag2">${f}</span>`).join('')}</div>
       <div class="hud-row sums"><span>이 ${d.guest ? '귀빈' : '드워프'}의 매출 <b>${fmtBig(P.total)}</b></span><span>이번 웨이브의 매출 <b>${fmtBig(P.waveSales)}</b> / ${fmtBig(P.out.target)}</span>${P.cps ? `<span class="tk">🎟 +${P.cps}</span>` : ''}</div></div>`;
     return;
   }
   const sends = [...s.waveSends, ...(s.guestRun ? [{ name: `귀빈 ${s.guestRun.name}`, sales: s.guestRun.sales, laps: s.guestRun.laps }] : [])]
-    .map((x, i) => `<li>${i + 1}. ${x.name} <b>${fmtBig(x.sales)}</b> <small>${x.laps}바퀴</small></li>`).join('');
+    .map((x, i) => `<li>${i + 1}. ${x.name} <b>${fmtBig(x.sales)}</b> <small>${x.laps}일</small></li>`).join('');
   const g = game.guestOfWave();
   const guestNote = g ? `<p class="gnote">${game.guestDay() ? `<b class="daytxt">👑 귀빈의 날(${g.name}): ${dayLine(g)}.</b> ` : '이번 웨이브에 귀빈이 와요. '}귀빈은 드워프를 다 보낸 뒤에 마지막으로 돌고, 매출이 ${c.guests.payMult}배예요.</p>` : '';
   const min = game.minOf(s.wave);
@@ -1860,7 +1911,7 @@ function renderHud() {
     const l = s.log[s.wave];
     el.innerHTML = `<h3>정비 <small>${wavePlain()} · ${s.st.board.length}칸 · 보낼 횟수 ${game.sendsNow()} · 최소 환전액 ${fmtBig(min)}</small></h3>
       ${guestNote}${s.wave >= c.interest.fromWave - 1 ? `<p class="${l.interest ? 'good' : 'dim'}">이자: 상품권 ${l.couponsBeforeInterest}장 → ${l.interest ? `이자 ${l.interest}장을 받았어요.` : `이자 없음(쥔 ${c.interest.per}장마다 1장).`}</p>` : ''}
-      <p class="dim">카드를 끌거나 누른 뒤 놓을 곳을 누르세요. 빈 칸과 틈(●)에는 짓고, 같은 업종의 매장 위에는 합치고, 다른 건물 위에는 바꿔 지어요. 설비는 건물 위에, 칸은 틈에 놓아요. 보드의 건물도 끌어서 옮기고 바꾸고 합칠 수 있어요. 모두 값이 없어요. 규칙이 헷갈리면 위의 <b>📖 가이드</b>를 누르세요.</p>`;
+      <p class="dim">카드를 끌거나 누른 뒤 놓을 곳을 누르세요. 빈 칸과 틈(●)에는 짓고, 같은 매장 위에는 합치고, 다른 건물 위에는 바꿔 지어요. 설비는 건물 위에, 칸은 틈에 놓아요. 보드의 건물도 끌어서 옮기고 바꾸고 합칠 수 있어요. 모두 값이 없어요. 규칙이 헷갈리면 위의 <b>📖 가이드</b>를 누르세요.</p>`;
   } else if (s.phase === 'pick' || s.phase === 'guest') {
     el.innerHTML = `<h3>웨이브 <small>${wavePlain()} · 보내기 ${Math.min(s.sendIndex + 1, game.sendsNow())} / ${game.sendsNow()}</small></h3>
       <ul class="sends">${sends}</ul>
@@ -1943,7 +1994,7 @@ function renderTray() {
 }
 
 // ── 살펴보기 창 ──────────────────────────────────────────────
-const PART = { support: '지원 건물과 칸', guest: '귀빈', fan: '단골', regulars_book: '단골 장부', famous: '맛집 인증', open_run: '오픈런', booth: '이벤트 부스', hall: '명예의 전당', night: '야간 개장', bonus: '매장의 덤', stamp: '스탬프 투어', night_light: '야간 조명' };
+const PART = { support: '지원 건물과 칸', guest: '귀빈', regulars_book: '단골 장부', famous: '맛집 인증', open_run: '오픈런', booth: '이벤트 부스', hall: '명예의 전당', night: '야간 개장', stamp: '스탬프 투어', night_light: '야간 조명' };
 // 광장, 금고, 쇼룸: 문구 뒤에 지금의 값을 셈해서 붙인다. "(지금 ×3)". 숫자는 데이터의 effect에서 읽는다(엔진의 셈과 같다)
 // tile: 보드에 놓인 건물의 첫 칸(카드면 null). 쇼룸은 보드에 놓였고 겨냥한 매장이 있을 때만 붙인다
 const x1 = v => String(Math.round(v * 10) / 10);
@@ -1985,14 +2036,18 @@ function detailTile(t) {
   const tags = [];
   if (p.top === i) tags.push('👑 가장 큰 매장');
   if (kinds.length > def.kinds.length) tags.push(`구름다리: 업종 ${kinds.slice(def.kinds.length).join(', ')}도 가져요`);
-  if (md.noPay) tags.push('<span class="bad">매출을 내지 않아요(이용은 해요)</span>'); if (md.vip) tags.push('VIP 라운지: 이 매장을 좋아하지 않는 드워프는 지나쳐요'); if (md.night) tags.push(`야간 개장: 기본 바퀴에는 닫아요. 추가 바퀴에서 매출 ×${md.night}`);
+  if (md.noPay) tags.push('<span class="bad">매출을 내지 않아요(이용은 해요)</span>'); if (md.vip) tags.push('VIP 라운지: 이 매장을 좋아하지 않는 드워프는 지나쳐요'); if (md.night) tags.push(`야간 개장: 기본 날수에는 닫아요. 더 묵는 날에 매출 ×${md.night}`);
   if (md.booth) tags.push(`이벤트 부스: 한 드워프가 ${md.booth.every}번째 이용할 때마다 매출 ×${md.booth.mult}`); if (md.hall) tags.push(`명예의 전당: 매출 ×${md.hall}`);
   if (md.repeat) tags.push('단골 손님: 이 매장을 좋아하는 드워프는 한 번 더 이용해요'); if (md.readAll) tags.push('종합 메뉴판: 모든 스택의 합을 읽어요'); if (md.giveMult !== 1) tags.push(`대학교: 주는 스택 ×${md.giveMult}`);
-  const mt = E.heads(st).filter(k => k !== i && isShop(st.board[k]) && E.nextTier(ix, id, st.board[k]));
+  const mt = E.heads(st).filter(k => k !== i && isShop(st.board[k]) && E.nextTier(ix, id, st.board[k]) && !isLm(E.nextTier(ix, id, st.board[k])));
   if (mt.length) tags.push(`⊕ 보드의 ${josa(mt.map(k => bldName(st.board[k])).join(', '), '을', '를')} 이 매장 위에 끌어다 놓으면 합쳐져요 → ${bldName(E.nextTier(ix, id, st.board[mt[0]]))}`);
-  return `<h3>${def.name} <small>${span} · ${ROMAN[def.tier]}등급</small> ${kinds.map(k => chip(k)).join('')}</h3><p>${rich(def.text)}</p>${fits}${spLine}${spOther}${paidLine}${acts}
+  for (const k of lmPartners(i)) tags.push(`🏛 ${josa(bldName(st.board[k]), '을', '를')} 이 매장 위에 끌어다 놓으면 랜드마크 <b>${bldName(E.nextTier(ix, id, st.board[k]))}</b>${josa(bldName(E.nextTier(ix, id, st.board[k])), '이', '가').slice(-1)} 서요 (시장의 인허가 🎟 ${c.landmark.permit}장)`);
+  if (def.landmark) tags.push('🏛 랜드마크: 더 합치지 못해요. 피곤할 때만 지나쳐요. 되팔면 재료에 낸 값의 절반을 받고 인허가료는 돌아오지 않아요');
+  else if (def.kindKey === 'rest') tags.push('여관은 합쳐지지 않아요. 기운을 쓰지 않아요');
+  else if (def.tier >= c.maxTier && !lmPartners(i).length) tags.push(`${ROMAN[c.maxTier]}에는 더 합치지 못해요. 다른 업종의 ${ROMAN[c.maxTier]}이 보드에 있으면 랜드마크로 합칠 수 있어요`);
+  return `<h3>${def.name} <small>${span} · ${tierLabel(def)}</small> ${kinds.map(k => chip(k)).join('')}</h3><p>${rich(def.text)}</p>${fits}${spLine}${spOther}${paidLine}${acts}
     <table class="calc"><tr><th>배율</th><td>(1 + 키운 배율 <span class="cmult">${fmtMult(g)}</span>)${md.num !== 1 || md.den !== 1 ? ` × <small>지원 건물과 칸</small> ${fmtX(md.num / md.den)}` : ''}${md.noPay ? ' × 0' : ''} = <b>×${fmtX(multAt(i))}</b></td></tr>
-    <tr><th>요금</th><td>${def.fee}${def.fanMult ? ` <small>· 이 매장을 좋아하는 드워프는 매출 ×${def.fanMult}</small>` : ''}</td></tr>
+    <tr><th>요금</th><td>${def.fee}</td></tr>
     ${by.length ? `<tr><th>겨냥하는 건물</th><td>${by.map(k => bldName(st.board[k])).join(', ')}</td></tr>` : ''}</table>
     ${tags.length ? `<p class="good">${tags.join('<br>')}</p>` : ''}`;
 }
@@ -2003,10 +2058,10 @@ function cardDetail(cd, from) {
   if (game.isLand(cd)) { const t = tileDef(cd.id); return `<h3>${SP_ICON[cd.id] || '✦'} ${t.name} <small>${from} · ${t.special ? '특수 칸' : '칸'}</small></h3><p>${rich(t.text)}</p><p class="dim">칸 사이의 틈에 끼워 넣어요(0번 칸의 앞과 건물이 걸친 칸 사이는 안 돼요). 한 번 놓으면 옮기지 못해요. 건물은 걸친 칸의 능력을 모두 얻어요.</p>`; }
   const def = bldDef(cd.id);
   if (cd.t !== 'shop') return `<h3>${def.name} <small>${from} · 지원 건물 ${def.size}칸</small> ${tagChips(def)}</h3><p>${rich(def.text)}${nowText(def)}</p>${tagNote(def)}<p class="dim">같은 지원 건물은 한 채만 지을 수 있어요. 빈 칸이 이어져 있지 않아도 돼요(사이의 건물이 밀려요).</p>`;
-  const mt = mergeTargets(cd.id), line = k => { const x = shopDef(`${def.kindKey}_${k}2`); return x ? `<li><b>${x.name}</b> <small>요금 ${x.fee}</small> ${rich(x.text)}</li>` : ''; };
+  const mt = mergeTargets(cd.id), line = t => { const x = shopDef(`${def.kindKey}_${t}`); return x ? `<li><b>${x.name}</b> <small>${t}칸 · 요금 ${x.fee}</small> ${rich(x.text)}</li>` : ''; };
   return `<h3>${def.name} <small>${from} · 매장 · 요금 ${def.fee}</small> ${def.kinds.map(k => chip(k)).join('')}</h3><p>${rich(def.text)}</p>
     ${mt.length ? `<p class="good">⊕ 보드의 ${mt.map(j => `${bldName(st.board[j])} → <b>${bldName(E.nextTier(ix, st.board[j], cd.id))}</b>`).join(', ')}</p>` : ''}
-    <p class="dim">같은 업종의 매장 위에 놓으면 합쳐져요. 같은 매장이면 그 매장의 길(4등급까지), 다른 매장이면 섞는 길(3등급까지).</p><ul class="lines">${line(def.line)}${line('M')}</ul>`;
+    ${def.kindKey === 'rest' ? '<p class="dim">여관은 합쳐지지 않아요. 기운을 쓰지 않아요.</p>' : `<p class="dim">같은 매장 위에 놓으면 합쳐져요(${ROMAN[c.maxTier]}까지). 서로 다른 업종의 ${ROMAN[c.maxTier]} 둘은 랜드마크로 합칠 수 있어요.</p><ul class="lines">${[2, 3].map(line).join('')}</ul>`}`;
 }
 function renderDetail() {
   const s = game.state, h = ui.hover || (ui.sel?.type === 'tile' ? { type: 'tile', i: ui.sel.i } : ui.sel?.type === 'card' ? { type: 'hand', h: ui.sel.h } : ui.sel?.type === 'reward' ? { type: 'reward', id: ui.sel.id } : null);
@@ -2024,7 +2079,7 @@ function renderDetail() {
       html = `<h3>${d.guest ? '👑' : '🧔'} ${d.name} ${traitBadge(d)}</h3><p>${d.likes.map(k => chip(k, '♥')).join('')} ${d.dislike ? chip(d.dislike, '✕') : ''}</p>
         ${d.trait ? `<p>${rich(traitOf(d.trait).text)}</p>` : d.guest ? `<p>${d.text}</p>` : ''}
         <p>보드에 좋아하는 매장 <b>${t.liked.filter(Boolean).length}곳</b>, 싫어하는 매장 <b>${t.disliked.filter(Boolean).length}곳</b></p>
-        <p class="dim">좋아하는 매장을 이용하면 만족도 +1과 피로 +1, 싫어하는 매장이면 만족도가 1 내려요. 기본 바퀴를 다 돈 뒤 만족도가 추가 바퀴의 값(3, 6, 12, 24…) 이상이면 그만큼 내고 한 바퀴를 더 돌아요.</p>`;
+        <p class="dim">좋아하는 매장을 이용하면 행복 +${c.happy.like}(취해 있으면 두 배), 싫어하는 매장이면 행복 ${c.happy.dislike}. 기본 날수를 채운 뒤로는 하루를 마칠 때 행복이 문턱(${[0, 1, 2].map(k => c.stay.first * Math.pow(c.stay.multiplier, k)).join(', ')}…) 이상이면 하루 더 묵어요. 행복은 내지 않아요.</p>`;
     }
   }
   if (!html) html = '<h3>살펴보기</h3><p class="dim">건물, 카드, 드워프, 귀빈에 마우스를 올리면 여기에 풀이가 나와요. 지원 건물을 올리거나 누르면 겨냥하는 매장이, 매장을 누르면 그 매장을 겨냥하는 지원 건물이 켜져요. 색이 다른 칸은 특수 칸이에요.</p>';
@@ -2056,7 +2111,7 @@ function applyHighlights() {
   }
   // 매장 카드나 보드의 1등급 매장을 들면 합칠 수 있는 매장이 켜진다. 설비를 들면 달 수 있는 건물이 켜진다
   const card = heldCard(), w = held(), m = mode();
-  if (m === 'bld') { const id = card ? card.id : st.board[w.i]; if (isShop(id)) for (const j of E.heads(st)) if (!(w.type === 'tile' && j === w.i) && isShop(st.board[j]) && E.nextTier(ix, st.board[j], id)) add(j, 'mergeable'); }
+  if (m === 'bld') { const id = card ? card.id : st.board[w.i]; if (isShop(id)) for (const j of E.heads(st)) if (!(w.type === 'tile' && j === w.i) && isShop(st.board[j]) && E.nextTier(ix, st.board[j], id) && (w.type === 'tile' || !isLm(E.nextTier(ix, st.board[j], id)))) add(j, 'mergeable'); }
   const fitId = m === 'fit' ? card.id : h?.type === 'packfit' ? h.id : null;   // 설비를 집거나 꾸러미의 설비에 올리면: 달 수 있는 건물은 빛나고 나머지는 어두워진다
   if (fitId) for (const j of E.heads(st)) add(j, game.simulate({ type: 'attach', tile: j, fitting: fitId, drop: st.fit[j][0] }).illegal ? 'fitno' : 'fitok');
   if (ui.sel?.type === 'tile' && st.board[ui.sel.i]) add(ui.sel.i, 'sel');
@@ -2072,8 +2127,9 @@ function applyHighlights() {
 // ── 놓으면 무슨 일이 되는가 (미리 보기와 실제로 놓는 것이 함께 쓴다) ──
 const ILLEGAL = { '빈 칸이 모자란다': '빈 칸이 모자라요.', '건물이 걸친 칸 사이': '건물이 걸친 칸 사이에는 놓을 수 없어요.', '같은 지원 건물은 한 채': '같은 지원 건물은 한 채만 지을 수 있어요.', '달 수 없는 건물': '이 건물에는 달 수 없는 설비예요.',
   '같은 설비가 이미 있다': '같은 설비가 이미 달려 있어요.', '빈 칸이다': '설비는 건물에 달아요.', '건물의 첫 칸에 단다': '설비는 건물에 달아요.', '끼워 넣을 수 없는 자리': '0번 칸의 앞에는 칸을 넣을 수 없어요.', '같은 특수 칸은 한 판에 한 번': '같은 특수 칸은 한 판에 한 번이에요.',
-  '합칠 수 없다': '합칠 수 없어요.', '맞바꿀 수 없다': '맞바꿀 수 없어요.', '덮을 설비를 골라야 한다': '설비 자리가 찼어요. 놓으면 덮을 설비를 골라요.', '설비 자리가 없다': '받는 건물에 설비 자리가 없어요.', '상품권이 모자라다': '상품권이 모자라요.', '같은 건물이다': '같은 건물이에요.' };
-const why = r => ILLEGAL[r.illegal] || r.illegal || '여기에는 놓을 수 없어요.';
+  '합칠 수 없다': '합칠 수 없어요.', '맞바꿀 수 없다': '맞바꿀 수 없어요.', '덮을 설비를 골라야 한다': '설비 자리가 찼어요. 놓으면 덮을 설비를 골라요.', '설비 자리가 없다': '받는 건물에 설비 자리가 없어요.', '상품권이 모자라다': '상품권이 모자라요.', '같은 건물이다': '같은 건물이에요.',
+  '인허가료가 모자란다': `인허가료가 모자랍니다. ${c.landmark.permit}장이 필요합니다.`, '랜드마크의 재료는 보드의 III 둘이다': '랜드마크의 재료는 보드의 III 둘이에요.' };
+const why = (r, op = null) => (op && r.illegal === '같은 건물이다' && shopDef(op.id)?.kindKey === 'rest' ? '여관은 합쳐지지 않아요.' : ILLEGAL[r.illegal] || r.illegal || '여기에는 놓을 수 없어요.');
 // 설비를 달 수 없는 까닭을 한 줄로: "곱 건물에만 달려요", "매장에만 달려요", "같은 설비가 이미 있어요"
 const attachWhy = (r, fitting) => (r.illegal === '달 수 없는 건물' ? `${whereOf(fitDef(fitting))}에만 달려요.` : r.illegal === '같은 설비가 이미 있다' ? '같은 설비가 이미 있어요.' : why(r));
 // where: { gap } | { tile }(아무 칸. 건물의 몸통이면 첫 칸으로 본다). 돌려주는 것: { op, to } 또는 { bad: 까닭 }. to는 game에 넘길 자리다
@@ -2113,7 +2169,7 @@ function previewAt(where) {
     el.classList.add('over');
     return game.needsDrop(op.tile, op.fitting) ? hint(el, `설비 자리가 찼어요(${st.fit[op.tile].map(f => fitDef(f).name).join(', ')}). 놓으면 덮을 설비를 골라요.`, 'warn') : hint(el, `${bldName(st.board[op.tile])}에 달기`, 'good');
   }
-  if (r.illegal) return hint(el, why(r), 'bad');
+  if (r.illegal) return hint(el, why(r, op), 'bad');
   el.classList.add(where.gap != null ? 'hot' : 'over');
   if (op.type === 'addTile') { for (let j = op.pos; j < st.board.length; j++) tileEl(j)?.classList.add('willshift'); return hint(el, `새 칸 ${tileDef(heldCard().id).name}: ${op.pos === st.board.length ? '맨 뒤' : `${op.pos - 1}번과 ${op.pos}번의 사이`}. 놓으면 옮기지 못해요.`, 'warn'); }
   // 밀리는 건물들: 표(uid)로 예전 자리와 새 자리를 잇는다
@@ -2133,7 +2189,7 @@ function previewAt(where) {
     else { const rc = E.reach(ix, r, dest, info2); for (const j of rc.hit) mark(j, 'pv-target'); for (const j of rc.zero) mark(j, 'pv-zero'); }
   }
   const z = dest >= 0 ? E.sizeAt(r, dest) : 1, at = dest >= 0 ? (z > 1 ? `${dest}~${dest + z - 1}번 칸` : `${dest}번 칸`) : '';
-  const text = op.type === 'build' ? `짓기 → ${at}` : op.type === 'move' ? `옮기기 → ${at}` : op.type === 'swap' ? '자리 바꾸기' : op.type === 'merge' ? `합치기 → ${bldName(newId)} (${at})` : `바꿔 짓기: ${josa(bldName(st.board[op.tile]), '을', '를')} ${game.sw.resale ? `되팔아요(🎟 +${game.sellValue(op.tile)}장)` : '철거해요'}.${lossText(op.tile)}`;
+  const text = op.type === 'build' ? `짓기 → ${at}` : op.type === 'move' ? `옮기기 → ${at}` : op.type === 'swap' ? '자리 바꾸기' : op.type === 'merge' ? (isLm(newId) ? `🏛 랜드마크 → ${bldName(newId)} (${at}) · 시장의 인허가 🎟 ${c.landmark.permit}장` : `합치기 → ${bldName(newId)} (${at})`) : `바꿔 짓기: ${josa(bldName(st.board[op.tile]), '을', '를')} ${game.sw.resale ? `되팔아요(🎟 +${game.sellValue(op.tile)}장)` : '철거해요'}.${lossText(op.tile)}`;
   hint(el, text, op.type === 'merge' ? 'good' : op.type === 'replace' ? 'warn' : '');
 }
 // 놓은 뒤: 밀린 건물들이 제자리로 미끄러져 들어간다
@@ -2157,7 +2213,7 @@ function runInfoHTML() {
       <td class="barcell"><span class="mark hate">✕</span><i class="b hate" style="width:${hates * 13}px"></i> ${hates}</td></tr>`;
   }).join('');
   return `<h3>귀빈</h3><ul class="guests">${s.guests.map((id, k) => `<li>${guestLine(ix.guests.get(id), c.guests.waves[k])}</li>`).join('')}</ul>
-    <p class="dim">귀빈은 그 웨이브의 드워프를 다 보낸 뒤에 마지막으로 돌아요. 매출이 ${c.guests.payMult}배예요. 웨이브 ${c.guests.rewardWaves.join(', ')}의 판정을 통과하면 특수 칸 후보가 ${c.guests.rewardBase}장은 늘 나오고, 귀빈이 추가 바퀴를 돌 때마다 하나 더 나와요(${c.guests.rewardMax}장까지).</p>
+    <p class="dim">귀빈은 그 웨이브의 드워프를 다 보낸 뒤에 마지막으로 돌아요. 매출이 ${c.guests.payMult}배예요. 웨이브 ${c.guests.rewardWaves.join(', ')}의 판정을 통과하면 특수 칸 후보가 ${c.guests.rewardBase}장은 늘 나오고, 귀빈이 하루를 더 묵을 때마다 하나 더 나와요(${c.guests.rewardMax}장까지).</p>
     ${game.sw.guestDay ? `<p class="daybox">👑 <b>귀빈의 날에는 버릇이 그 웨이브의 모든 드워프에게 걸려요.</b> 누가 몇째 웨이브에 오는지 지금 보고 거리를 짜 두세요.<br>${s.guests.map((id, k) => { const g = ix.guests.get(id); return `웨이브 ${c.guests.waves[k]}: 모든 드워프가 ${DAY_TEXT[g.quirk] || g.text}`; }).join(' · ')}</p>` : ''}
     <table class="targets"><tr><th>웨이브</th>${data.waves.map((x, w) => `<td class="${cur(w)}">${w + 1}${c.guests.waves.includes(w + 1) ? '👑' : ''}</td>`).join('')}</tr>
       <tr><th>최소 환전액</th>${data.waves.map((_, w) => `<td class="${cur(w)}">${fmtBig(game.minOf(w))}</td>`).join('')}</tr>
@@ -2178,25 +2234,50 @@ function oddsTable() {
 }
 // 가이드: 규칙을 한 장에. 표는 데이터에서 만든다
 function guideHTML() {
-  const t1 = data.shops.filter(x => x.tier === 1), kindsOf = f => [...new Set(t1.filter(f).flatMap(x => x.kinds))].map(k => chip(k)).join('') || '-';
-  const stackRow = st => `<tr><td><b>${SN[st]}</b></td><td>${kindsOf(x => x.give[st] > 0)}</td><td>${kindsOf(x => x.read.some(r => r.stack === st))}</td></tr>`;
-  const costs = [0, 1, 2, 3].map(k => c.extraLapCost.first * Math.pow(c.extraLapCost.multiplier, k)).join(', ');
+  const t1 = data.shops.filter(x => x.tier === 1), lms = data.shops.filter(x => x.landmark);
+  const stays = [0, 1, 2, 3].map(k => c.stay.first * Math.pow(c.stay.multiplier, k)).join(', ');
   const P = c.cardShop.prices;
   return `<h2>📖 가이드 <small>어느 화면에서든 위의 단추로 열 수 있어요</small></h2>
     <div class="guide">
-    <h3>스택</h3>
-    <table class="gt"><tr><th>스택</th><th>주는 곳</th><th>읽는 곳</th></tr>${['hunger', 'fullness', 'tipsy', 'hype'].map(stackRow).join('')}
-      <tr><td><b>피로</b></td><td>좋아하는 매장을 이용할 때 +${c.fatigue.perLikedUse}</td><td>${chip('휴식')} (만족도로 바꾼다)</td></tr></table>
-    <ul><li>허기와 포만감은 한 눈금의 양쪽이에요. 하나가 오르면 다른 하나가 깎여요.</li>
-      <li>취기 ${c.thresholds.drunk} 이상이면 운동 매장을, 포만감 ${c.thresholds.full} 이상이면 식당을 지나쳐요.</li>
+    <h3>매장 여섯과 합치기</h3>
+    <table class="gt"><tr><th>매장</th><th>업종</th><th>요금</th><th>하는 일</th><th>II · III</th></tr>${t1.map(x => { const up = [2, 3].map(t => shopDef(`${x.kindKey}_${t}`)).filter(Boolean);
+      return `<tr><td><b>${x.name}</b></td><td>${x.kinds.map(k => chip(k)).join('')}</td><td>${x.fee}</td><td>${rich(x.text)}</td><td>${up.length ? up.map(u => `요금 ${u.fee} · ${rich(u.text)}`).join('<br>') : '합쳐지지 않아요'}</td></tr>`; }).join('')}</table>
+    <ul><li><b>같은 매장끼리만</b> 합쳐져요. 보드의 매장에 같은 매장의 1칸 매장(패의 카드나 보드의 매장)을 합치면 등급이 하나 오르고 칸을 하나 더 차지해요. <b>${ROMAN[c.maxTier]}(${c.maxTier}칸)까지</b> 자라요.</li>
+      <li>다른 매장끼리는 합쳐지지 않아요. 여관은 합쳐지지 않아요. 상점에서 여관은 다른 매장의 절반 확률로 떠요.</li>
+      <li>키운 배율은 더하고 설비는 모두 가져요. 설비 자리는 등급만큼이에요. 합친 매장은 가르지 못해요. 보드에 빈 칸이 없으면 패의 카드는 합칠 수 없지만, 보드의 매장끼리는 합칠 수 있어요.</li>
       <li>스택은 드워프가 들고 다녀요. <b>주는 매장이 읽는 매장보다 앞에 있어야 해요.</b></li></ul>
+    <h3>랜드마크와 인허가</h3>
+    <p>보드에 지어 둔 <b>서로 다른 업종의 ${ROMAN[c.maxTier]} 둘</b>을 합치면 4칸의 <b>🏛 랜드마크</b>가 돼요. 한쪽을 다른 쪽에 끌어다 놓으면 확인 창이 뜨고, 받는 쪽(끌어다 놓인 쪽)의 자리에 서요. 3칸 둘이 4칸 하나가 되어 두 칸이 비어요. <b>시장의 인허가로 상품권 ${c.landmark.permit}장</b>을 내요. 모자라면 세우지 못해요.</p>
+    <table class="gt"><tr><th>랜드마크</th><th>재료</th><th>요금</th><th>하는 일</th></tr>${lms.map(x => `<tr class="${game.state.st.board.includes(x.id) ? 'cur' : ''}"><td><b>🏛 ${x.name}</b></td><td>${x.kinds.map(k => chip(k)).join(' + ')}</td><td>${x.fee}</td><td>${rich(x.text)}</td></tr>`).join('')}</table>
+    <ul><li>글에 적힌 일을 차례대로 해요. 먼저 주는 것은 주고 나서 읽어요.</li>
+      <li>배부름과 취함에 닫히지 않아요. 피곤하면 지나쳐요. 기운은 한 칸을 써요. 설비 자리는 넷이에요.</li>
+      <li>두 업종을 가져요. 하나를 좋아하면 좋아하는 매장이고, 하나를 좋아하고 하나를 싫어하면 어느 쪽도 아니에요.</li>
+      <li>더 합치지 못해요. 되팔면 재료에 낸 값의 절반을 받고 인허가료는 돌아오지 않아요.</li></ul>
+    <h3>드워프의 몸</h3>
+    <table class="gt"><tr><th>무엇</th><th>생기는 곳</th><th>성질</th></tr>
+      <tr><td><b>허기 ↔ 포만감</b></td><td>${chip('운동')}이 허기를 줘요. ${chip('식당')}이 허기를 포만감으로 뒤집어요(허기가 없어도 먹으면 포만감 1)</td><td>한 눈금의 양쪽이에요</td></tr>
+      <tr><td><b>🍺 취기</b></td><td>${chip('술집')}</td><td><b>건물을 하나 지날 때마다 1씩 깨요</b>(빈 칸은 세지 않아요. 그 건물에서 취기가 늘었으면 깨지 않아요). ${chip('오락')}이 읽어요</td></tr>
+      <tr><td><b>😊 행복</b></td><td>좋아하는 매장 +${c.happy.like}, 싫어하는 매장 ${c.happy.dislike}(0 아래로는 안 내려가요), 여관 +${c.happy.rest}</td><td>쌓여요. 하루를 마쳐도 남아요. ${chip('쇼핑')}이 읽고 모두 써요</td></tr>
+      <tr><td><b>⚡ 기운</b></td><td>${ENERGY}칸으로 하루를 시작해요</td><td>매장을 이용할 때마다 한 칸을 써요</td></tr></table>
+    <h3>상태 넷</h3><p><b>문턱이 없어요.</b> 스택이 1이라도 있으면 그 상태예요. 닫혔는가는 매장에 들어설 때 봐요.</p>
+    <table class="gt"><tr><th>상태</th><th>언제</th><th>하는 일</th></tr>
+      <tr><td>🍽 <b>허기짐</b></td><td>허기가 있다</td><td>술집에서 취기를 두 배로 받아요(빈속의 술)</td></tr>
+      <tr><td>🫃 <b>배부름</b></td><td>포만감이 있다</td><td>식당을 지나쳐요(“배불러서”)</td></tr>
+      <tr><td>🥴 <b>취함</b></td><td>취기가 있다</td><td>운동 매장을 지나쳐요(“취해서”). 좋아하는 매장에서 행복을 두 배로 받아요</td></tr>
+      <tr><td>😩 <b>피곤함</b></td><td>기운을 다 썼다</td><td>여관 말고는 모두 지나쳐요(“피곤해서”). 랜드마크도 지나쳐요</td></tr></table>
+    <h3>기운과 여관</h3>
+    <ul><li>기운은 ${ENERGY}칸(●●●)이에요. 좋아하는 매장이든 아니든 이용할 때마다 한 칸이 꺼져요. 지나친 매장은 쓰지 않아요.</li>
+      <li><b>여관</b>은 기운을 쓰지 않아요. 기운을 다 채우고, 취기와 포만감을 풀고(허기는 그대로), 행복 +${c.happy.rest}을 줘요.</li>
+      <li>2호점과 대관람차의 이용은 기운을 쓰지 않아요. 회전교차로, 단골 손님, 역 앞으로 한 번 더 이용하면 그때마다 한 칸을 써요.</li>
+      <li>맛집 인증을 단 매장은 한 칸을 더 써요. 야외 축제장을 지난 날에는 매장마다 두 칸씩 써요.</li></ul>
+    <h3>행복과 하루 더 묵기</h3>
+    <p>드워프가 거리를 한 번 도는 것이 <b>하루</b>예요. 기본으로 ${c.baseLaps}일을 묵어요. 기본 날수를 채운 뒤로는 <b>하루를 마칠 때 행복이 문턱 이상이면 하루 더 묵어요.</b> 행복은 내지 않아요. 문턱은 ${stays}…로 묵을 때마다 ${c.stay.multiplier}배가 돼요. 모자라면 떠나요. 취향은 매출을 바꾸지 않아요. 큰 매장도 지나갈 때 한 번만 이용해요(첫 칸에서).</p>
     <h3>언제 사라지는가</h3>
     <table class="gt"><tr><th>때</th><th>사라지는 것</th><th>남는 것</th></tr>
-      <tr><td>바퀴를 마칠 때</td><td>스택 전부(허기, 포만감, 취기, 흥, 피로). 가이드 투어, 야외 축제장, 스탬프 투어의 효과</td><td>만족도, 이벤트 부스의 횟수. 4등급 매장과 대형 전광판이 남기는 스택</td></tr>
-      <tr><td>드워프가 떠날 때</td><td>그 드워프의 만족도, 남아 있던 스택, 이벤트 부스의 횟수</td><td>매장의 키운 배율</td></tr>
+      <tr><td>하루를 마칠 때</td><td>허기, 포만감, 취기. 가이드 투어, 야외 축제장, 스탬프 투어의 효과</td><td>행복. 기운은 다 차요. 이벤트 부스의 횟수. 대형 전광판이 남기는 절반</td></tr>
+      <tr><td>드워프가 떠날 때</td><td>그 드워프의 행복, 남아 있던 스택, 이벤트 부스의 횟수</td><td>매장의 키운 배율</td></tr>
       <tr><td>웨이브가 끝날 때</td><td>이번 웨이브의 매출(상품권으로 바뀐다). 팁 상자, 면세점, 팁 항아리의 한도</td><td>보드, 키운 배율, 설비, 패, 상품권, 특혜</td></tr>
       <tr><td>판이 끝날 때까지</td><td></td><td>위의 모두. 보드는 초기화되지 않아요</td></tr></table>
-    <h3>바퀴</h3><p>기본 ${c.baseLaps}바퀴. 바퀴를 마칠 때 만족도가 값(${costs}…) 이상이면 내고 한 바퀴 더 돌아요. 좋아하는 매장을 이용하면 만족도 +${c.satisfaction.like}, 싫어하는 매장은 ${c.satisfaction.dislike}. 큰 매장도 지나갈 때 한 번만 이용해요(첫 칸에서).</p>
     <h3>꼬리표</h3><p>지원 건물 카드에 꼬리표가 그려져 있어요. 설비, 칸, 특혜는 <b>꼬리표로만</b> 건물을 갈라요. 꼬리표가 있으면 되고 없으면 안 돼요. 문구의 낱말로 따지지 않아요.</p>
     <table class="gt"><tr><th>꼬리표</th><th>뜻</th><th>이 꼬리표를 읽는 것</th><th>건물</th></tr>${TAG_KEYS.map(k => {
       const readers = [...data.fittings.filter(f => f.needs === k).map(f => `${f.name}(설비)`), ...data.tiles.filter(t => t.text.includes(`[${TAGS[k].name}]`)).map(t => `${t.name}(칸)`), ...data.perks.filter(q => q.text.includes(`[${TAGS[k].name}]`)).map(q => `${q.name}(특혜)`)];
@@ -2204,7 +2285,7 @@ function guideHTML() {
     <ul><li>한 건물이 꼬리표를 둘 가질 수 있어요. 꼬리표가 하나도 없는 건물(${data.supports.filter(x => !tagsOf(x).length).length}채)에는 지원 건물용 설비를 달 수 없어요.</li>
       <li>설비를 집으면 달 수 있는 건물이 빛나고 달 수 없는 건물은 어두워져요.</li></ul>
     <h3>겨냥</h3><p>지원 건물은 칸이 아니라 차례로 매장을 겨냥해요. <b>이전 매장</b>은 앞에서 가장 가까운 매장, <b>다음 매장</b>은 뒤에서 가장 가까운 매장이에요. 사이의 지원 건물과 빈 칸은 건너뛰어요. 거리는 고리라서 맨 앞과 맨 뒤가 이어져요. 건물을 누르면 지금 겨냥하는 매장이 켜져요.</p>
-    <h3>합치기</h3><p>같은 업종의 1등급 매장을 합치면 윗등급 매장이 돼요. 같은 매장 둘이면 그 매장의 길(${c.maxTier}등급까지), 다른 둘이면 섞는 길(${c.mixedMaxTier}등급까지). 합칠 때마다 칸을 하나 더 차지하고 설비 자리가 하나 늘어요. 키운 배율은 더하고 설비는 모두 가져요. 합친 매장은 가르지 못해요. 보드에 빈 칸이 없으면 패의 카드는 합칠 수 없지만, 보드의 매장끼리는 합칠 수 있어요.</p>
+
     <h3>매출</h3><p class="formula">(요금 + 스택으로 붙는 더하기) × (1 + 키운 배율) × 곱들 <small>(소수점 아래는 버려요)</small></p>
     <h3>상점</h3><p>카드 ${c.cardShop.slots}장이 깔리고 낱장으로 사요. 장마다 아래 확률로 갈래를 뽑아요. <b>확률은 판 내내 같아요.</b> 첫 정비만 달라요. 큰 지원 건물도 특수 칸도 둘째 정비부터 떠요.</p>
     ${oddsTable()}
@@ -2215,22 +2296,21 @@ function guideHTML() {
     <table class="gt"><tr><th>건물</th><th>낸 값</th><th>되파는 값</th></tr>
       <tr><td>1등급 매장</td><td>${P.shop}</td><td>${sellOf(P.shop)}</td></tr><tr><td>첫 구매 할인으로 산 1등급 매장</td><td>${c.cardShop.firstPrices.shop}</td><td>${sellOf(c.cardShop.firstPrices.shop)}</td></tr>
       <tr><td>지원 건물 1칸, 2칸, 3칸</td><td>${P.support1}, ${P.support2}, ${P.support3}</td><td>${sellOf(P.support1)}, ${sellOf(P.support2)}, ${sellOf(P.support3)}</td></tr>
-      <tr><td>합친 매장</td><td>들어간 카드에 낸 값을 모두 더한 것</td><td>그 절반(내림). ${P.shop}장짜리 넷이 든 4등급 매장은 ${sellOf(P.shop * 4)}</td></tr></table>
-    <h3>귀빈의 날</h3><p>웨이브 ${c.guests.waves.join(', ')}에 귀빈이 와요. ${game.sw.guestDay ? '<b>그 웨이브에는 귀빈의 버릇이 모든 드워프에게 걸려요.</b> 드워프의 취향과 특성은 그대로예요.' : '시험용 스위치로 귀빈의 날이 꺼져 있어요. 버릇은 귀빈에게만 걸려요.'} 귀빈은 마지막에 돌고 매출이 ${c.guests.payMult}배예요. 웨이브 ${c.guests.rewardWaves.join(', ')}의 판정을 통과하면 특수 칸 후보가 하나는 늘 나오고, 귀빈의 추가 바퀴마다 하나 더 나와요(${c.guests.rewardMax}장까지).</p>
+      <tr><td>합친 매장</td><td>들어간 카드에 낸 값을 모두 더한 것</td><td>그 절반(내림). ${P.shop}장짜리 셋이 든 ${ROMAN[c.maxTier]}은 ${sellOf(P.shop * c.maxTier)}</td></tr>
+      <tr><td>랜드마크</td><td>재료 둘에 낸 값을 더한 것(인허가료 ${c.landmark.permit}장은 넣지 않아요)</td><td>그 절반(내림). ${P.shop}장짜리 여섯이면 ${sellOf(P.shop * 6)}</td></tr></table>
+    <h3>귀빈의 날</h3><p>웨이브 ${c.guests.waves.join(', ')}에 귀빈이 와요. ${game.sw.guestDay ? '<b>그 웨이브에는 귀빈의 버릇이 모든 드워프에게 걸려요.</b> 드워프의 취향과 특성은 그대로예요.' : '시험용 스위치로 귀빈의 날이 꺼져 있어요. 버릇은 귀빈에게만 걸려요.'} 귀빈은 마지막에 돌고 매출이 ${c.guests.payMult}배예요. 웨이브 ${c.guests.rewardWaves.join(', ')}의 판정을 통과하면 특수 칸 후보가 하나는 늘 나오고, 귀빈이 하루를 더 묵을 때마다 하나 더 나와요(${c.guests.rewardMax}장까지).</p>
     <table class="gt"><tr><th>귀빈</th><th>좋아하는 업종</th><th>귀빈의 날에</th></tr>${data.guests.map(g => `<tr class="${game.state.guests.includes(g.id) ? 'cur' : ''}"><td><b>${g.name}</b>${game.state.guests.includes(g.id) ? ` <small>웨이브 ${c.guests.waves[game.state.guests.indexOf(g.id)]}</small>` : ''}</td><td>${g.likes.map(k => chip(k)).join('')}</td><td>모든 드워프가 ${DAY_TEXT[g.quirk] || g.text}</td></tr>`).join('')}</table>
     <h3>환전</h3><p>웨이브의 매출이 최소 환전액 이상이면 통과예요. 최소 환전액을 채우면 상품권 ${c.exchange.base}장, 두 배마다 +${c.exchange.bonusPerDoubling}장이에요.</p>
     </div><div class="mfoot"><button data-act="codex">도감 보기</button><button class="primary" data-act="close">닫기</button></div>`;
 }
-// 도감: 매장(업종마다 세 갈래의 1~4등급), 지원 건물, 설비, 칸, 특혜, 귀빈
+// 도감: 매장(여섯 매장의 I~III과 랜드마크 열 곳), 지원 건물, 설비, 칸, 특혜, 귀빈
 function codexHTML() {
   const s = game.state, tabs = [['shops', '매장'], ['supports', '지원 건물'], ['fittings', '설비'], ['tiles', '칸'], ['perks', '특혜'], ['guests', '귀빈']];
   let body = '';
   if (ui.tab === 'shops') {
-    const keys = [...new Set(data.shops.map(x => x.kindKey))];
-    body = keys.map(k => { const base = data.shops.filter(x => x.kindKey === k && x.tier === 1), kind = base[0].kinds[0];
-      const cell = x => (x ? `<td><b>${x.name}</b> <small>요금 ${x.fee}</small><br>${rich(x.text)}</td>` : '<td class="dim">-</td>');
-      const rowOf = line => `<tr><th>${line === 'M' ? '섞는 길' : `${base.find(x => x.line === line).name}의 길`}</th>${[1, 2, 3, 4].map(t => cell(t === 1 ? (line === 'M' ? null : base.find(x => x.line === line)) : shopDef(`${k}_${line}${t}`))).join('')}</tr>`;
-      return `<h3>${chip(kind)}</h3><table class="cx"><tr><th></th><th>I (1칸)</th><th>II (2칸)</th><th>III (3칸)</th><th>IV (4칸)</th></tr>${['A', 'B', 'M'].map(rowOf).join('')}</table>`; }).join('');
+    const cell = x => (x ? `<td class="${s.st.board.includes(x.id) ? 'got' : ''}"><b>${x.name}</b> <small>요금 ${x.fee}</small><br>${rich(x.text)}</td>` : '<td class="dim">합쳐지지 않아요</td>');
+    body = `<h3>매장 여섯 <small>같은 매장끼리 합쳐요</small></h3><table class="cx"><tr><th></th><th>I (1칸)</th><th>II (2칸)</th><th>III (3칸)</th></tr>${data.shops.filter(x => x.tier === 1).map(x => `<tr><th>${chip(x.kinds[0])}</th>${cell(x)}${[2, 3].map(t => cell(shopDef(`${x.kindKey}_${t}`))).join('')}</tr>`).join('')}</table>
+      <h3>🏛 랜드마크 열 곳 <small>서로 다른 업종의 III 둘 · 4칸 · 시장의 인허가 🎟 ${c.landmark.permit}장</small></h3><div class="cxlist">${data.shops.filter(x => x.landmark).map(x => `<div class="cxitem lmitem ${s.st.board.includes(x.id) ? 'got' : ''}"><b>🏛 ${x.name}</b> <small>${x.kinds.map(k => `${ICONS[k]}${k}`).join(' + ')} · 요금 ${x.fee}</small><p>${rich(x.text)}</p></div>`).join('')}</div>`;
   } else if (ui.tab === 'supports') {
     const funcs = [...new Set(data.supports.map(x => x.func))];
     body = funcs.map(f => `<h3>${f}</h3><div class="cxlist">${data.supports.filter(x => x.func === f).map(x => `<div class="cxitem ${s.st.board.includes(x.id) ? 'got' : ''}"><b>${x.name}</b> <small>${x.size}칸 · 🎟 ${c.cardShop.prices['support' + x.size]}장</small> ${tagChips(x)}<p>${rich(x.text)}</p></div>`).join('')}</div>`).join('');
@@ -2249,7 +2329,7 @@ function oddsHTML() {
   const cfg = c.cardShop;
   return `<h2>상점의 확률 <small>카드 ${cfg.slots}장을 장마다 아래 확률로 뽑아요. 판 내내 같고 첫 정비만 달라요</small></h2>
     ${oddsTable()}
-    <ul><li><b>매장</b>: 1등급 매장 ${data.shops.filter(x => x.tier === 1).length}곳에서 고르게. 겹쳐 나올 수 있어요. 윗등급 매장은 뜨지 않아요.</li>
+    <ul><li><b>매장</b>: 1칸 매장 ${data.shops.filter(x => x.tier === 1).length}곳에서. 여관은 다른 매장의 ${cfg.restWeight === 0.5 ? '절반' : `${cfg.restWeight}배`} 확률이에요(${(() => { const b = data.shops.filter(x => x.tier === 1), tot = b.reduce((a, x) => a + (x.kindKey === 'rest' ? cfg.restWeight : 1), 0); return b.map(x => `${x.name} ${Math.round((x.kindKey === 'rest' ? cfg.restWeight : 1) / tot * 100)}%`).join(', '); })()}). 겹쳐 나올 수 있어요. 윗등급 매장과 랜드마크는 뜨지 않아요.</li>
       <li><b>지원 건물</b>: 그 크기에서 보드와 패와 이 상점에 없는 것 가운데 고르게. 남은 것이 없으면 설비 꾸러미가 돼요.</li>
       <li><b>설비 꾸러미</b>: 사면 서로 다른 설비 ${cfg.packSize}개가 보이고 하나를 골라요(${data.fittings.length}가지에서 고르게).</li>
       <li><b>칸</b>: 빈 부지. ${Math.round(cfg.specialShare * 100)}%는 특수 칸이에요(보드와 패와 이 상점에 없는 것).</li>
@@ -2278,7 +2358,7 @@ function exchangeHTML() {
     <div class="exch"><div class="exsum"><div><label>이번 웨이브의 매출</label><b>${big(e.sales)}</b></div>${d ? `<div><label>기부 (${d.name})</label><b>− ${big(d.cost)}</b></div>` : ''}
       <div><label>환전하는 돈</label><b class="num">${big(x.exchanged)}</b></div><div class="gotc"><label>받는 상품권</label><b>🎟 +${x.coupons}장</b><small>쥔 상품권 ${x.couponsAfter}장 · 다음 이자 +${game.interestNext()}장</small></div></div>
       <div>${ladder}</div></div>
-    ${gr ? `<p>👑 귀빈의 날을 넘겼어요. 특수 칸 후보가 ${rwN}장 나와요 <small class="dim">(늘 ${c.guests.rewardBase}장${s.guestRun.extraLaps > 0 ? ` + 귀빈의 추가 바퀴 ${s.guestRun.extraLaps}번` : ''}, ${c.guests.rewardMax}장까지)</small>.</p>` : ''}
+    ${gr ? `<p>👑 귀빈의 날을 넘겼어요. 특수 칸 후보가 ${rwN}장 나와요 <small class="dim">(늘 ${c.guests.rewardBase}장${s.guestRun.extraLaps > 0 ? ` + 귀빈이 더 묵은 ${s.guestRun.extraLaps}일` : ''}, ${c.guests.rewardMax}장까지)</small>.</p>` : ''}
     <p class="fine">상품권은 이 게임 안에서만 쓰는 것이에요. 실제 결제는 없어요.</p>
     <div class="mfoot"><button class="primary" data-act="proceed">${next}</button></div>`;
 }
@@ -2300,7 +2380,7 @@ function perkHTML() {
   const card = (id, k, pickable) => { const p = perkDef(id); return `<div class="flip" style="animation-delay:${0.25 + k * 0.3}s"><div class="perkcard big g${p.grade}" ${pickable ? `data-act="choosePerk" data-id="${id}"` : ''}><small>${PERK_GRADE[p.grade]}</small><b>${p.name}</b><p>${tagText(p.text)}</p>${pickable ? '<button class="primary">이 특혜 받기</button>' : ''}</div></div>`; };
   return `<h2>특혜 <small>${e.donation.name} ${fmtBig(e.donation.cost)}</small></h2>${mayor(bigD ? '역시 통이 크군. 자네 같은 사람을 위한 제도가 하나 있네.' : '고맙네. 자네 몫으로 하나 마련해 두었네.')}
     <div class="opened">${pk.chosen ? card(pk.chosen, 0, false) : pk.offer.map((id, k) => card(id, k, true)).join('')}</div>
-    ${pk.chosen ? `${pk.cards ? `<p class="good">빈 부지 ${pk.cards}장이 패에 들어왔어요.</p>` : ''}${pk.chosen === 'far_bonus' ? '<p class="good">2등급 이상인 매장이 한 칸씩 줄었어요. 뒤쪽 끝의 칸이 비었어요.</p>' : ''}<div class="mfoot"><button class="primary" data-act="proceed">환전하러 가기</button></div>` : '<p class="dim">둘 가운데 하나를 골라요.</p>'}`;
+    ${pk.chosen ? `${pk.cards ? `<p class="good">빈 부지 ${pk.cards}장이 패에 들어왔어요.</p>` : ''}${pk.chosen === 'far_bonus' ? '<p class="good">II 이상인 매장이 한 칸씩 줄었어요. 뒤쪽 끝의 칸이 비었어요.</p>' : ''}<div class="mfoot"><button class="primary" data-act="proceed">환전하러 가기</button></div>` : '<p class="dim">둘 가운데 하나를 골라요.</p>'}`;
 }
 // 되묻는 창: 합치기, 바꿔 짓기, 되팔기(철거), 덮을 설비
 function askHTML() {
@@ -2310,12 +2390,22 @@ function askHTML() {
     <div class="mfoot left">${st.fit[a.tile].map(f => `<button data-act="askDrop" data-f="${f}">${josa(fitDef(f).name, '을', '를')} 덮기</button>`).join('')}<button data-act="askCancel">그만두기</button></div>`;
   if (a.kind === 'merge') {
     const recv = shopDef(st.board[a.tile]), matId = a.h != null ? s.hand[a.h].id : st.board[a.from], mat = shopDef(matId), now = shopDef(E.nextTier(ix, recv.id, matId)), r = game.simulate(a.op);
-    const path = recv.tier === 1 ? [2, 3, 4].map(t => shopDef(`${recv.kindKey}_${now.line}${t}`)).filter(Boolean) : [];
     const lost = !r.illegal && r.back.length ? `<p class="good">겹치거나 자리를 넘는 설비 ${r.back.map(f => fitDef(f).name).join(', ')}은(는) 패로 돌아와요.</p>` : '';
+    if (now.landmark) {   // 랜드마크: 재료 둘, 인허가료, 쥔 상품권을 보여 준다. 모자라면 세우지 못한다
+      const permit = c.landmark.permit, poor = st.coupons < permit, mb = x => `<div class="mb"><small>재료</small><b>${x.name}</b><span>${x.kinds.map(k => ICONS[k] + k).join('')} · 요금 ${x.fee}</span><p>${rich(x.text)}</p></div>`;
+      return `<h2>🏛 랜드마크 세우기 <small>${recv.name} + ${mat.name}</small></h2>${mayor(poor ? '인허가는 공짜가 아닐세.' : '이 거리에 랜드마크라… 인허가는 내가 내주지.', 'small')}
+        <div class="mergebox lmbox">${mb(recv)}<div class="arrowbig">＋</div>${mb(mat)}<div class="arrowbig">→</div>
+          <div class="mb now lmnow"><small>세워지는 랜드마크</small><b>🏛 ${now.name}</b><span>${now.kinds.map(k => ICONS[k] + k).join(' + ')} · ${E.footprint(ix, st, now.id)}칸 · 요금 ${now.fee} · 설비 자리 ${now.tier + (st.perks.includes('sign_dereg') ? 1 : 0)}</span><p>${rich(now.text)}</p></div></div>
+        <p class="permit ${poor ? 'bad' : ''}"><b>시장의 인허가: 상품권 ${permit}장</b> · 지금 쥔 상품권 <b>🎟 ${st.coupons}장</b>${poor ? '' : ` → 세우면 ${st.coupons - permit}장`}</p>
+        ${poor ? `<p class="bad"><b>인허가료가 모자랍니다. ${permit}장이 필요합니다.</b></p>` : ''}
+        <p class="dim">${recv.name}의 자리에 서요(${a.tile}번 칸부터). 3칸 둘이 4칸 하나가 되어 두 칸이 비어요. 키운 배율은 더하고 설비는 모두 가져요. 랜드마크에는 더 합치지 못하고 가르지도 못해요. 되팔면 재료에 낸 값의 절반을 받고 인허가료는 돌아오지 않아요.</p>${lost}
+        <div class="mfoot"><button data-act="askCancel">그만두기</button><button class="primary" data-act="askGo" ${poor || r.illegal ? 'disabled' : ''}>${poor ? `🎟 ${permit}장이 필요해요` : `🎟 ${permit}장 내고 세우기`}</button></div>`;
+    }
+    const next = shopDef(E.nextTier(ix, now.id, mat.id) || '');
     return `<h2>합치기 <small>${recv.name} + ${mat.name}${a.from != null ? '(보드)' : '(패)'}</small></h2>
       <div class="mergebox"><div class="mb"><small>지금</small><b>${recv.name}</b><span>${ROMAN[recv.tier]}등급 · 요금 ${recv.fee}</span><p>${rich(recv.text)}</p></div><div class="arrowbig">→</div>
         <div class="mb now"><small>합치면</small><b>${now.name}</b><span>${ROMAN[now.tier]}등급 · ${E.footprint(ix, st, now.id)}칸 · 요금 ${now.fee} · 설비 자리 ${now.tier + (st.perks.includes('sign_dereg') ? 1 : 0)}</span><p>${rich(now.text)}</p></div></div>
-      ${path.length ? `<p><b>${now.line === 'M' ? '섞는 길' : `${recv.name}의 길`}</b>로 정해져요. 갈래는 바뀌지 않아요.</p><ul class="lines">${path.map(x => `<li><b>${x.name}</b> <small>요금 ${x.fee}</small> ${rich(x.text)}</li>`).join('')}</ul>` : ''}
+      ${next ? `<p class="dim">한 장 더 합치면 <b>${next.name}</b> <small>요금 ${next.fee}</small> ${rich(next.text)}</p>` : `<p class="dim">${ROMAN[c.maxTier]}에는 더 합치지 못해요. 서로 다른 업종의 ${ROMAN[c.maxTier]} 둘은 랜드마크로 합칠 수 있어요(인허가 🎟 ${c.landmark.permit}장).</p>`}
       <p class="dim">키운 배율은 더하고 설비는 모두 가져요. 칸을 하나 더 차지해요(옆에 빈 칸이 없으면 건물들이 밀려요). <b>합친 매장은 가르지 못해요.</b></p>${lost}
       <div class="mfoot"><button data-act="askCancel">그만두기</button><button class="primary" data-act="askGo">합치기</button></div>`;
   }
@@ -2349,7 +2439,7 @@ function renderModal() {
   if (kind === 'intro' || kind === 'deck') {
     const intro = s.phase === 'intro';
     h = `<h2>${intro ? '판 시작' : '덱 · 귀빈'} <small>상품권 ${s.st.coupons}장 · 보드 ${s.st.board.length}칸 · 씨앗 ${s.seed}</small></h2>
-      ${intro ? `${mayor('이 거리에서 장사하고 싶다고? 좋네. 다만 여기서는 내 상품권만 통하네.')}<p>거리에 건물을 짓고, 드워프가 그 거리를 돌며 매장마다 돈을 내요. 웨이브 ${WAVES}번이고 보드는 처음부터 끝까지 하나예요. 웨이브마다 <b>그 웨이브의 매출이 시장의 최소 환전액 이상</b>이면 통과이고, 모자라면 쫓겨나요. 매출은 통째로 환전돼서 손에는 상품권이 남고, 상품권으로 시장의 상점에서 카드를 낱장으로 사요. 같은 업종의 매장은 합쳐서 윗등급으로 키워요. 총매출이 점수예요.</p>` : ''}
+      ${intro ? `${mayor('이 거리에서 장사하고 싶다고? 좋네. 다만 여기서는 내 상품권만 통하네.')}<p>거리에 건물을 짓고, 드워프가 그 거리를 돌며 매장마다 돈을 내요. 웨이브 ${WAVES}번이고 보드는 처음부터 끝까지 하나예요. 웨이브마다 <b>그 웨이브의 매출이 시장의 최소 환전액 이상</b>이면 통과이고, 모자라면 쫓겨나요. 매출은 통째로 환전돼서 손에는 상품권이 남고, 상품권으로 시장의 상점에서 카드를 낱장으로 사요. 같은 매장은 합쳐서 III까지 키우고, 서로 다른 업종의 III 둘은 랜드마크로 합쳐요. 총매출이 점수예요.</p>` : ''}
       ${runInfoHTML()}
       <div class="mfoot">${intro ? '<button data-act="settings">설정 · 시험용 스위치</button><button data-act="guide">📖 가이드</button><button data-act="codex">도감</button><button class="primary" data-act="begin">정비 시작</button>' : '<button data-act="close">닫기</button>'}</div>`;
   } else if (kind === 'guide') h = guideHTML();
@@ -2372,7 +2462,7 @@ function renderModal() {
     const last = s.results[s.results.length - 1];
     const rows = s.results.map(w => `<tr class="${w.passed ? '' : 'bad'}"><td>${w.wave + 1}${c.guests.waves.includes(w.wave + 1) ? '👑' : ''}</td><td>${fmtBig(w.min)}</td><td><b>${fmtBig(w.sales)}</b></td>
       <td>${w.passed ? `${fmtX(w.sales / w.min)}배` : '모자람'}</td><td>${w.coupons != null ? `+${w.coupons}` : '-'}</td><td class="l">${w.tier ? `${w.tier} ${fmtBig(w.donated)} → ${w.perk}` : ''}</td>
-      <td class="l">${w.sends.map(x => `${x.name} ${fmtBig(x.sales)}(${x.laps}바퀴)`).join(' · ')}${w.guest ? ` · 👑${w.guest.name} ${fmtBig(w.guest.sales)}(추가 ${w.guest.extraLaps})` : ''}</td></tr>`).join('');
+      <td class="l">${w.sends.map(x => `${x.name} ${fmtBig(x.sales)}(${x.laps}일)`).join(' · ')}${w.guest ? ` · 👑${w.guest.name} ${fmtBig(w.guest.sales)}(${w.guest.laps}일)` : ''}</td></tr>`).join('');
     const endBoard = game.boardSnap().map(b => `<span class="eb ${isShop(s.st.board[b.tile]) ? 'shop' : 'support'}">${b.tile}${b.size > 1 ? `~${b.tile + b.size - 1}` : ''}. ${b.building}${b.grow ? ` +${b.grow}` : ''}${b.fittings.length ? ` 🔧${b.fittings.join(',')}` : ''}</span>`).join('');
     h = `<h2>${s.outcome === 'clear' ? `🎉 완주! 웨이브 ${WAVES}개를 모두 통과했어요` : `${wavePlain()}에서 쫓겨났어요 <small>${last ? `최소 환전액에 ${fmtBig(last.min - last.sales)} 모자랐어요.` : ''}</small>`}</h2>
       ${s.outcome === 'clear' ? '' : mayor('유감이네. 이 자리는 다른 사람에게 주겠네.')}
@@ -2380,7 +2470,7 @@ function renderModal() {
         <div><label>총매출 (점수)</label><b class="big">${big(s.total)}</b></div>
         <div><label>닿은 곳</label><b>${s.outcome === 'clear' ? '완주' : `${wavePlain()} / ${WAVES}`}</b></div>
         <div><label>한 번의 이용에서 올린 최고 매출</label><b>${big(s.bestPay ? s.bestPay.pay : 0)}</b></div>
-        <div><label>최다 바퀴</label><b>${s.maxLaps}바퀴</b></div>
+        <div><label>가장 오래 묵은 날수</label><b>${s.maxLaps}일</b></div>
         <div><label>받은 특혜</label><b class="smallb">${s.st.perks.map(id => perkDef(id).name).join(', ') || '-'}</b></div></div>
       <div class="resultwrap"><table class="result"><tr><th>웨이브</th><th>최소 환전액</th><th>매출</th><th>몇 배</th><th>환전</th><th>기부와 특혜</th><th>보낸 드워프와 귀빈</th></tr>${rows}</table></div>
       <h3>끝의 보드 <small>${s.st.board.length}칸 · 이름 뒤의 +는 키운 배율</small></h3><div class="endboard">${endBoard}</div>
@@ -2405,11 +2495,10 @@ function toast(text, cls = '') {
   while (box.childElementCount > 4) box.firstElementChild.remove();
 }
 const diff = (label, a, b) => (a === b ? '' : `${label} ${a}→${b}`);
-const stackChanges = (a, b) => [a.h === b.h ? '' : `${gaugeText(a.h)}→${gaugeText(b.h)}`, diff(SN.tipsy, a.d, b.d), diff(SN.hype, a.y, b.y), diff(SN.fatigue, a.tired, b.tired)].filter(Boolean);
+const stackChanges = (a, b) => [a.h === b.h ? '' : `${gaugeText(a.h)}→${gaugeText(b.h)}`, diff(SN.tipsy, a.d, b.d), diff(SN.hype, a.y, b.y), a.tired === b.tired ? '' : `기운 ${Math.max(0, ENERGY - a.tired)}→${Math.max(0, ENERGY - b.tired)}칸`].filter(Boolean);
 function changes(ev) {
-  const a = ev.before, b = ev.after, parts = stackChanges(a, b);
-  if (a.sat !== b.sat) parts.push(`만족도 ${a.sat}→${b.sat}${ev.taste > 0 ? ' ♥' : ev.taste < 0 ? ' ✕' : ''}${ev.restGain ? ` (휴식 +${ev.restGain})` : ''}`);
-  return parts.join(' · ') || '변화 없음';
+  const parts = stackChanges(ev.before, ev.after);
+  return (parts.join(' · ') || '변화 없음') + (ev.taste > 0 ? ' ♥' : ev.taste < 0 ? ' ✕' : '');
 }
 function partsText(ev) {
   const list = [...(ev.base10 !== 10 ? [`배율 ${fmtMult(ev.base10)}`] : []), ...ev.parts.map(p => `${PART[p.label] || p.label} ${fmtX(p.x)}`)];
@@ -2418,7 +2507,7 @@ function partsText(ev) {
 const unitOf = n => (!Number.isFinite(n) ? 9 : n >= 1e16 ? 4 : n >= 1e12 ? 3 : n >= 1e8 ? 2 : n >= 1e4 ? 1 : 0), UNIT = ['', '만', '억', '조', '경'];
 
 // ── 재생: 엔진이 돌려준 기록을 차례로 보여 준다 ───────────────
-const TIME = { pass: 60, move: 170, use: 430, skip: 340, grow: 200, lapEnd: 1200, leave: 950 };
+const TIME = { pass: 60, move: 170, use: 430, skip: 340, grow: 200, sober: 150, lapEnd: 1200, leave: 950 };
 const feverRate = () => (ui.play ? Math.min(3, 1 + 0.35 * ui.play.fever) : 1);   // 추가 바퀴를 거듭할수록 빨라진다
 function wait(ms) {
   if (ui.skip) return Promise.resolve();
@@ -2451,11 +2540,11 @@ function flash(i, cls) {
   if (ui.skip) return;
   for (const k of (game.state.st.board[i] ? spanOf(headOf(i)) : [i])) { const el = tileEl(k); if (!el) continue; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 }
-const SKIP_TEXT = { drunk: '지나침 (만취)', full: '지나침 (포만)', unliked: '지나침 (미식가: 좋아하지 않는 매장)', vip: '지나침 (VIP 라운지: 좋아하지 않는 매장)', night: '닫혀 있어요 (야간 개장: 기본 바퀴)', line: '지나침 (단골의 길: 좋아하지 않는 매장)', top: '지나침 (감사관: 가장 큰 매장)' };
+const SKIP_TEXT = { full: '지나침 (배불러서)', drunk: '지나침 (취해서)', tired: '지나침 (피곤해서)', unliked: '지나침 (미식가: 좋아하지 않는 매장)', vip: '지나침 (VIP 라운지: 좋아하지 않는 매장)', night: '닫혀 있어요 (야간 개장: 기본 날수)', top: '지나침 (감사관: 가장 큰 매장)' };
 
 function applyUse(ev, P) {
   const out = P.out, shop = out.info.shopAt[ev.shopTile], here = bldName(game.state.st.board[ev.tile]);
-  P.st = { h: ev.after.h, d: ev.after.d, y: ev.after.y, tired: ev.after.tired }; P.sat = ev.after.sat; P.total = ev.total;
+  P.st = { h: ev.after.h, d: ev.after.d, y: ev.after.y, tired: ev.after.tired }; P.total = ev.total;
   if (ev.pay > P.bestPay) P.bestPay = ev.pay;
   const before = P.waveSales;
   P.waveSales = out.waveSalesBefore + ev.total;
@@ -2465,15 +2554,20 @@ function applyUse(ev, P) {
   const via = ev.via === 'roundabout' ? '<i class="via">↩ 회전교차로</i>' : ev.via === 'branch' ? `<i class="via">${here} → ${shop.name}</i>` : ev.via === 'again' ? '<i class="via">한 번 더</i>' : '';
   const size = Math.min(44, 16 + 4 * Math.log10(ev.pay + 1));
   const cps = (ev.coupon ? 1 : 0) + (ev.jar ? 1 : 0); if (cps) P.cps += cps;
-  const satUp = ev.after.sat - ev.before.sat - (ev.restGain || 0);
-  const satMark = (ev.delivery ? `<span class="s hate">🚫 ${SKIP_TEXT[ev.skip]} · 배달 창구로 절반</span>` : '') + (satUp > 0 ? `<span class="s like">♥ 만족도 +${satUp}</span>` : satUp < 0 ? `<span class="s hate">✕ 만족도 ${satUp}</span>` : '')
-    + (ev.restGain ? `<span class="s rest">💤 ${SN.fatigue} ${ev.restFrom} → 만족도 +${ev.restGain}</span>` : '') + (cps ? `<span class="s cp">🎟 상품권 +${cps}${ev.coupon ? ' (면세점)' : ''}${ev.jar ? ' (팁 항아리)' : ''}</span>` : '')
+  const tg = ev.tasteGain || 0, r0 = ev.rest;
+  const satMark = (ev.delivery ? `<span class="s hate">🚫 ${SKIP_TEXT[ev.skip]} · 배달 창구로 절반</span>` : '')
+    + (ev.pre ? `<span class="s pre">먼저 ${[ev.pre.hunger ? `허기 +${ev.pre.hunger}` : '', ev.pre.tipsy ? `취기 +${ev.pre.tipsy}` : ''].filter(Boolean).join(', ')}</span>` : '')
+    + (ev.empty && ev.after.d > ev.before.d ? '<span class="s pre">🍽 빈속이라 취기 두 배</span>' : '')
+    + (tg > 0 ? `<span class="s like">♥ 행복 +${tg}${ev.drunk0 && tg > 1 ? ' (취해서 두 배)' : ''}</span>` : tg < 0 ? `<span class="s hate">✕ 행복 ${tg}</span>` : ev.taste < 0 ? '<span class="s hate">✕ 행복은 0 아래로 내려가지 않아요</span>' : '')
+    + (r0 ? `<span class="s rest">🛏 기운을 다 채워요${r0.tipsy ? ` · 취기 ${r0.tipsy} 풂` : ''}${r0.fullness ? ` · 포만감 ${r0.fullness} 풂` : ''}${ev.restGain ? ` · 행복 +${ev.restGain}` : ''}</span>` : '')
+    + (ev.energyUsed > 0 ? `<span class="s en">⚡ 기운 −${ev.energyUsed}${ev.after.tired >= ENERGY ? ' · 😩 피곤함' : ''}</span>` : '')
+    + (cps ? `<span class="s cp">🎟 상품권 +${cps}${ev.coupon ? ' (면세점)' : ''}${ev.jar ? ' (팁 항아리)' : ''}</span>` : '')
     + (ev.grew && ev.grew.length ? `<span class="s grow">배율 +${fmtMult(ev.grew[0].amount)}</span>` : '');
   popup(ev.tile, `${via}<b style="font-size:${size}px">+${fmtBig(ev.pay)}</b><span class="f">${formula}</span>${satMark}`, ev.pay >= 1e6 ? 'pay huge' : ev.pay >= 5000 ? 'pay big' : 'pay');
   flash(ev.tile, ev.pay >= 1e5 ? 'paid-big' : 'paid');
   if (ev.via === 'branch') flash(ev.shopTile, 'paid');
   if (ev.grew) for (const ch of ev.grew) P.grow[ch.tile] = ch.now;
-  addLog(`<span class="lt">바퀴${ev.lap} · ${ev.tile}번</span><b>${where}</b><span class="lf">${formula}</span><span class="lp">+${fmtBig(ev.pay)}</span>${parts ? `<span class="lx">${parts}</span>` : ''}<span class="ls">${ev.delivery ? `${SKIP_TEXT[ev.skip]}, 배달 창구` : changes(ev)}${cps ? ` · 🎟 +${cps}` : ''}</span>`);
+  addLog(`<span class="lt">${ev.lap}일째 · ${ev.tile}번</span><b>${where}</b><span class="lf">${formula}</span><span class="lp">+${fmtBig(ev.pay)}</span>${parts ? `<span class="lx">${parts}</span>` : ''}<span class="ls">${ev.delivery ? `${SKIP_TEXT[ev.skip]}, 배달 창구` : changes(ev)}${cps ? ` · 🎟 +${cps}` : ''}</span>`);
   if (before < out.target && P.waveSales >= out.target) { toast(`🎯 최소 환전액 ${fmtBig(out.target)}을 넘었어요`, 'goal'); addLog(`🎯 이번 웨이브의 매출이 최소 환전액 ${fmtBig(out.target)}을 넘었어요`, 'mark'); }
   if (unitOf(P.waveSales) > P.unit) { P.unit = unitOf(P.waveSales); if (!ui.skip) { toast(`💥 이번 웨이브의 매출이 ${UNIT[P.unit] ? UNIT[P.unit] + ' 단위' : '셀 수 없는 수'}에 올랐어요`, 'record'); const m = $('top'); m.classList.remove('unitup'); void m.offsetWidth; m.classList.add('unitup'); } }
 }
@@ -2481,22 +2575,28 @@ function applySkip(ev, P) {
   const shop = P.out.info.shopAt[ev.shopTile], text = SKIP_TEXT[ev.skip];
   popup(ev.tile, `<b>🚫 ${text}</b>`, 'refuse');
   flash(ev.tile, 'refused');
-  addLog(`<span class="lt">바퀴${ev.lap} · ${ev.tile}번</span><b>${ev.via === 'branch' ? `${bldName(game.state.st.board[ev.tile])}→${shop.name}` : shop.name}</b><span class="lr">${text}</span><span class="ls">${ev.skip === 'drunk' ? `${SN.tipsy} ${ev.before.d}` : ev.skip === 'full' ? gaugeText(ev.before.h) : ''}</span>`, 'refuse');
+  addLog(`<span class="lt">${ev.lap}일째 · ${ev.tile}번</span><b>${ev.via === 'branch' ? `${bldName(game.state.st.board[ev.tile])}→${shop.name}` : shop.name}</b><span class="lr">${text}</span><span class="ls">${ev.skip === 'drunk' ? `${SN.tipsy} ${ev.before.d}` : ev.skip === 'full' ? gaugeText(ev.before.h) : ev.skip === 'tired' ? '기운 0칸' : ''}</span>`, 'refuse');
 }
-const NOTE = { guide: ['가이드 투어: 이 바퀴 동안 싫어하는 업종이 없어요', '가이드'], festival: ['야외 축제장: 이 바퀴 동안 만족도와 피로를 두 배로', '축제'], stamp: ['스탬프 투어: 이 바퀴가 끝날 때까지 매출 ×', '스탬프'] };
+const NOTE = { guide: ['가이드 투어: 오늘은 싫어하는 업종이 없어요', '가이드'], festival: ['야외 축제장: 오늘은 행복을 두 배로 얻고 기운을 두 칸씩 써요', '축제'], stamp: ['스탬프 투어: 오늘이 끝날 때까지 매출 ×', '스탬프'] };
 function applyPass(ev, P) {
+  if (ev.type === 'sober') {   // 취기는 건물을 하나 지날 때마다 1씩 깬다
+    P.st = { ...P.st, d: ev.d };
+    popup(ev.tile, `<b>🍺 취기 −1</b> <small>→ ${ev.d}</small>`, 'soberpop');
+    addLog(`<span class="lt">${ev.lap}일째 · ${ev.tile}번</span><b>${bldName(game.state.st.board[ev.tile])}</b><span class="ls">지나면서 취기가 깨요: ${SN.tipsy} ${ev.d + 1}→${ev.d}</span>`, 'passl sober');
+    return 'quick';
+  }
   if (ev.type === 'note') {
     const nm = bldName(game.state.st.board[ev.tile]);
-    if (!ev.on) { popup(ev.tile, '<b>업종 넷을 아직 이용하지 않았어요</b>', 'refuse'); addLog(`<span class="lt">바퀴${ev.lap} · ${ev.tile}번</span><b>${nm}</b><span class="ls">서로 다른 업종 넷을 이용하지 않아서 일하지 않았어요</span>`, 'passl'); return true; }
+    if (!ev.on) { popup(ev.tile, '<b>업종 넷을 아직 이용하지 않았어요</b>', 'refuse'); addLog(`<span class="lt">${ev.lap}일째 · ${ev.tile}번</span><b>${nm}</b><span class="ls">서로 다른 업종 넷을 이용하지 않아서 일하지 않았어요</span>`, 'passl'); return true; }
     const text = NOTE[ev.what][0] + (ev.what === 'stamp' ? ix.supports.get('stamp_tour').effect.mult : '');
-    P.flags.push(NOTE[ev.what][1]); popup(ev.tile, `<b>${text}</b>`, 'passpop'); flash(ev.tile, 'fired'); addLog(`<span class="lt">바퀴${ev.lap} · ${ev.tile}번</span><b>${nm}</b><span class="ls">${text}</span>`, 'passl'); return true;
+    P.flags.push(NOTE[ev.what][1]); popup(ev.tile, `<b>${text}</b>`, 'passpop'); flash(ev.tile, 'fired'); addLog(`<span class="lt">${ev.lap}일째 · ${ev.tile}번</span><b>${nm}</b><span class="ls">${text}</span>`, 'passl'); return true;
   }
   const ch = stackChanges(ev.before, ev.after);
   P.st = { h: ev.after.h, d: ev.after.d, y: ev.after.y, tired: ev.after.tired };
   if (!ch.length) return false;
   popup(ev.tile, `<b>${ch.join('<br>')}</b>`, 'passpop');
   flash(ev.tile, 'paid');
-  addLog(`<span class="lt">바퀴${ev.lap} · ${ev.tile}번</span><b>${bldName(game.state.st.board[ev.tile])}</b><span class="ls">${ch.join(' · ')}</span>`, 'passl');
+  addLog(`<span class="lt">${ev.lap}일째 · ${ev.tile}번</span><b>${bldName(game.state.st.board[ev.tile])}</b><span class="ls">${ch.join(' · ')}</span>`, 'passl');
   return true;
 }
 function applyGrow(ev, P) {
@@ -2509,25 +2609,25 @@ function applyGrow(ev, P) {
     popup(ch.tile, `<b>배율 +${fmtMult(ch.amount)}</b>`, 'growpop');
     flash(ch.tile, 'grew');
   }
-  addLog(`<span class="lt">바퀴${ev.lap} · ${ev.tile}번</span><b>${bldName(st.board[ev.tile])}</b><span class="ls grow">${ev.changes.map(ch => `${bldName(st.board[ch.tile])} 배율 +${fmtMult(ch.amount)} → 키운 배율 ${fmtMult(ch.now)}`).join(' · ')}</span>`, 'growl');
+  addLog(`<span class="lt">${ev.lap}일째 · ${ev.tile}번</span><b>${bldName(st.board[ev.tile])}</b><span class="ls grow">${ev.states ? `상태 ${ev.states}개 · ` : ''}${ev.changes.map(ch => `${bldName(st.board[ch.tile])} 배율 +${fmtMult(ch.amount)} → 키운 배율 ${fmtMult(ch.now)}`).join(' · ')}</span>`, 'growl');
 }
-const stackList = st => [st.h ? gaugeText(st.h) : '', st.d ? `${SN.tipsy} ${st.d}` : '', st.y ? `${SN.hype} ${st.y}` : '', st.tired ? `${SN.fatigue} ${st.tired}` : ''].filter(Boolean).join(', ');
+const stackList = st => [st.h ? gaugeText(st.h) : '', st.d ? `${SN.tipsy} ${st.d}` : ''].filter(Boolean).join(', ');
 function applyLapEnd(ev, P) {
   const had = stackList(ev.stacksBefore), kept = ev.result !== 'leave' && ev.carried ? stackList(ev.next) : '';
-  const cleared = (had ? `<span class="gone">사라지는 스택: ${had}</span>` : '스택 없음') + (kept ? ` · <span class="kept">다음 바퀴에 갖고 시작: ${kept}</span>` : '');
+  const cleared = (had ? `<span class="gone">사라지는 것: ${had}</span>` : '사라지는 것 없음') + (kept ? ` · <span class="kept">내일 갖고 시작: ${kept}</span>` : '') + (ev.result !== 'leave' ? ' · 기운이 다 차요' : '');
   let line, cls;
-  if (ev.result === 'base') { line = `기본 바퀴라 계속 돌아요 (만족도 ${ev.sat})`; cls = 'base'; }
-  else if (ev.result === 'extra') { line = `만족도 ${ev.satBefore}에서 ${ev.paid}를 내고 <b>🔥 추가 바퀴!</b> (남은 만족도 ${ev.sat}, 다음 값 ${ev.cost})`; cls = 'extra'; }
-  else { line = `만족도 ${ev.sat}, 추가 바퀴의 값 ${ev.needed} → 떠나요`; cls = 'leave'; }
-  P.sat = ev.sat; P.cost = ev.cost; P.flags = [];
-  P.banner = { cls, html: `바퀴 ${ev.lap} 끝 · ${cleared}<br>${line}` };
-  addLog(`<span class="lt">바퀴${ev.lap} 끝</span><span class="ls">${cleared.replace(/<[^>]+>/g, '')} · ${line.replace(/<[^>]+>/g, '')}</span>`, 'lap ' + cls);
+  if (ev.result === 'base') { line = `기본 날수라 계속 묵어요 (행복 ${ev.happy}. 행복은 남아요)`; cls = 'base'; }
+  else if (ev.result === 'extra') { line = `행복 ${ev.happy} ≥ 문턱 ${ev.need} → <b>🔥 하루 더 묵습니다!</b> (행복은 내지 않아요. 다음 문턱 ${ev.cost})`; cls = 'extra'; }
+  else if (ev.capped) { line = `가장 긴 날수(${c.maxLaps}일)를 채워 떠나요`; cls = 'leave'; }
+  else { line = `행복 ${ev.happy}, 문턱 ${ev.need} → 떠나요`; cls = 'leave'; }
+  P.cost = ev.cost; P.flags = [];
+  P.banner = { cls, html: `${ev.lap}일째 끝 · ${cleared}<br>${line}` };
+  addLog(`<span class="lt">${ev.lap}일째 끝</span><span class="ls">${cleared.replace(/<[^>]+>/g, '')} · ${line.replace(/<[^>]+>/g, '')}</span>`, 'lap ' + cls);
   if (ev.result === 'extra' && !ui.skip) { const b = $('board'); b.classList.remove('burst'); void b.offsetWidth; b.classList.add('burst'); }
 }
-
 async function playRun(out) {
   const s = game.state, d = out.dwarf, N = out.info.N;
-  const P = ui.play = { out, lap: 1, fever: 0, tile: 0, st: { h: 0, d: 0, y: 0, tired: 0 }, sat: 0, cost: c.extraLapCost.first, total: 0, bestPay: 0, grow: [...out.growBefore], waveSales: out.waveSalesBefore, banner: null, flags: [], cps: 0, unit: unitOf(out.waveSalesBefore) };
+  const P = ui.play = { out, lap: 1, fever: 0, tile: 0, st: { h: 0, d: 0, y: 0, tired: 0 }, cost: c.stay.first, total: 0, bestPay: 0, grow: [...out.growBefore], waveSales: out.waveSalesBefore, banner: null, flags: [], cps: 0, unit: unitOf(out.waveSalesBefore) };
   Object.assign(ui, { playing: true, skip: settings.autoSkip, sel: null, hover: null });
   clearPreview();
   if (d.guest) { toast(`귀빈 ${josa(d.name, '이', '가')} 왔어요.`, 'record'); addLog(`👑 ${wavePlain(out.wave)} · 귀빈 <b>${d.name}</b> (♥ ${d.likes.join(', ')}) · ${d.text} · 매출 ×${c.guests.payMult}`, 'head'); }
@@ -2537,13 +2637,14 @@ async function playRun(out) {
   let k = 0;
   const show = async e => {
     const shown = e.type === 'use' ? (applyUse(e, P), true) : e.type === 'skip' ? (applySkip(e, P), true) : e.type === 'grow' ? (applyGrow(e, P), true) : applyPass(e, P);
-    if (!ui.skip && shown) { renderHud(); renderCenter(); renderTop(); await wait(e.type === 'use' ? TIME.use : e.type === 'grow' ? TIME.grow : TIME.skip); }
+    if (!ui.skip && shown === 'quick') { renderHud(); await wait(TIME.sober); }
+    else if (!ui.skip && shown) { renderHud(); renderCenter(); renderTop(); await wait(e.type === 'use' ? TIME.use : e.type === 'grow' ? TIME.grow : TIME.skip); }
   };
   while (k < evs.length) {
     const ev = evs[k];
     if (ev.type === 'lapStart') {
       k++;
-      Object.assign(P, { lap: ev.lap, cost: ev.cost, sat: ev.sat, st: { h: ev.stacks.h, d: ev.stacks.d, y: ev.stacks.y, tired: ev.stacks.tired } });
+      Object.assign(P, { lap: ev.lap, cost: ev.cost, st: { h: ev.stacks.h, d: ev.stacks.d, y: ev.stacks.y, tired: ev.stacks.tired } });
       if (ev.extraNo !== P.fever) { P.fever = ev.extraNo; if (!ui.skip) $('board').className = sizeClass(N) + (P.fever ? ` fever f${Math.min(P.fever, 4)}` : ''); }
       if (ev.lap > 1 && !ui.skip) await wait(TIME.pass);
       if (ev.lap > 1) P.banner = P.banner && P.banner.cls === 'extra' ? P.banner : null;
@@ -2567,9 +2668,9 @@ async function playRun(out) {
       if (!ui.skip) { renderHud(); renderCenter(); renderTop(); await wait(ev.result === 'leave' ? TIME.leave : TIME.lapEnd); }
     } else { k++; await show(ev); }
   }
-  addLog(`■ ${d.guest ? '귀빈 ' : ''}${d.name} · ${out.laps}바퀴(추가 ${out.extraLaps}) · 매출 <b>+${fmtBig(out.sales)}</b> · 이번 웨이브 ${fmtBig(out.waveSalesBefore + out.sales)} / ${fmtBig(out.target)}`, 'tail');
+  addLog(`■ ${d.guest ? '귀빈 ' : ''}${d.name} · ${out.laps}일을 묵음(더 묵은 날 ${out.extraLaps}) · 하루마다의 행복 ${out.happyByDay.join(', ')} · 매출 <b>+${fmtBig(out.sales)}</b> · 이번 웨이브 ${fmtBig(out.waveSalesBefore + out.sales)} / ${fmtBig(out.target)}`, 'tail');
   if (!Number.isFinite(out.sales)) { toast('매출이 셀 수 없는 수가 됐어요. 기록에 남겼어요.', 'record'); addLog('⚠ 매출이 유한하지 않은 수(셀 수 없음)가 됐어요', 'mark'); }
-  if (ui.skip) toast(`${d.guest ? '귀빈 ' : ''}${d.name}: +${fmtBig(out.sales)} (${out.laps}바퀴)`, 'sum');
+  if (ui.skip) toast(`${d.guest ? '귀빈 ' : ''}${d.name}: +${fmtBig(out.sales)} (${out.laps}일)`, 'sum');
   if (ui.skip && out.waveSalesBefore < out.target && out.waveSalesBefore + out.sales >= out.target) toast(`🎯 최소 환전액 ${fmtBig(out.target)}을 넘었어요`, 'goal');
   Object.assign(ui, { playing: false, play: null, skip: false });
   if (s.phase === 'guest') return playRun(game.runGuest());
@@ -2614,7 +2715,8 @@ function place(where) {
     return doOp(src, plan.to, {}, before);
   }
   const sim = game.simulate(op);
-  if (sim.illegal) { toast(why(sim)); return finish(before); }
+  if (sim.illegal === '인허가료가 모자란다') return openAsk({ kind: 'merge', ...src, tile: op.tile, op });
+  if (sim.illegal) { toast(why(sim, op)); return finish(before); }
   if (op.type === 'merge') return openAsk({ kind: 'merge', ...src, tile: op.tile, op });
   if (op.type === 'replace') return openAsk({ kind: 'replace', h: w.h, tile: op.tile, to: null, fits: [] });
   return doOp(src, plan.to, {}, before);
@@ -2652,7 +2754,7 @@ function act(name, el) {
       const no = () => { const t = $('rec-out'); if (t) { t.focus(); t.select(); } let done = false; try { done = document.execCommand('copy'); } catch { /* 막힌 곳 */ } toast(done ? '기록을 복사했어요.' : '복사가 막혀 있어요. 선택된 글을 직접 복사해 주세요(Ctrl+C).', done ? 'coin' : ''); };
       try { navigator.clipboard.writeText(text).then(ok, no); } catch { no(); }
       return; }
-    case 'recFile': download(`yolodwarf51_${s.seed}.json`, ui.recText); return;
+    case 'recFile': download(`yolodwarf52_${s.seed}.json`, ui.recText); return;
     case 'restart': if (s.phase === 'over' || s.phase === 'intro' || twice('restart', '한 번 더 누르면 지금 판을 버리고 새 판을 시작해요')) return newGame();
       return;
     case 'sameSeed': return newGame(s.seed);

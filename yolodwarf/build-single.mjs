@@ -1,4 +1,4 @@
-// 화면·엔진·데이터를 HTML 한 파일로 묶는다. 쓰는 법: node build-single.mjs → dist/yolodwarf51-single.html
+// 화면·엔진·데이터를 HTML 한 파일로 묶는다. 쓰는 법: node build-single.mjs → dist/yolodwarf52-single.html
 // 웹에 올리는 용도다. 묶은 파일은 <html>/<body> 없이 내용만 담는다(올리는 곳이 감싼다. 브라우저로 직접 열어도 된다).
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +16,7 @@ if (/^export \{|^export default/m.test(engineSrc)) throw new Error('engine.js: �
 const engine = `// ── js/engine.js\nconst E = (() => {\n${strip(engineSrc)}\nreturn { ${names.join(', ')} };\n})();`;
 const js = [engine, ...['js/rng.js', 'js/game.js', 'js/ui.js'].map(f => `// ── ${f}\n${strip(read(f))}`)].join('\n');
 
-const html = `<title>욜로드워프 데모 5.1</title>
+const html = `<title>욜로드워프 데모 5.2</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 ${read('css/style.css')}
@@ -30,5 +30,5 @@ ${js}
 </script>
 `;
 mkdirSync(join(root, 'dist'), { recursive: true });
-writeFileSync(join(root, 'dist/yolodwarf51-single.html'), html);
-console.log(`dist/yolodwarf51-single.html (${(html.length / 1024).toFixed(0)}KB)`);
+writeFileSync(join(root, 'dist/yolodwarf52-single.html'), html);
+console.log(`dist/yolodwarf52-single.html (${(html.length / 1024).toFixed(0)}KB)`);

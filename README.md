@@ -6,7 +6,7 @@
 
 ## 욜로드워프 데모 (별도 폴더)
 
-`yolodwarf/` 폴더에 따로 들어 있다(이 브랜치는 데모 5.1). 실행·검증 방법은 [`yolodwarf/README.md`](yolodwarf/README.md).
+`yolodwarf/` 폴더에 따로 들어 있다(이 브랜치는 데모 5.2). 실행·검증 방법은 [`yolodwarf/README.md`](yolodwarf/README.md).
 
 ## 실행
 

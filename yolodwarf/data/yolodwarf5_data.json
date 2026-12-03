@@ -1,6 +1,6 @@
 {
- "version": "demo5.1",
- "date": "2026-12-02",
+ "version": "demo5.2",
+ "date": "2026-12-03",
  "constants": {
   "waves": 9,
   "wavesPerQuarter": 3,
@@ -10,28 +10,11 @@
   "offerSize": 3,
   "baseLaps": 2,
   "maxLaps": 60,
-  "extraLapCost": {
-   "first": 3,
-   "multiplier": 2
-  },
-  "thresholds": {
-   "drunk": 3,
-   "full": 3,
-   "nightMarket": 3
-  },
-  "satisfaction": {
-   "like": 1,
-   "dislike": -1
-  },
-  "fatigue": {
-   "perLikedUse": 1
-  },
   "growth": {
    "unit": 0.1,
    "note": "키운 배율(grow)은 0.1 단위의 정수다. 한도는 없다. 매출 = floor((요금 + 더하기들) × (10 + grow) × 곱들의 분자 ÷ (10 × 곱들의 분모))"
   },
-  "maxTier": 4,
-  "mixedMaxTier": 3,
+  "maxTier": 3,
   "hand": {
    "cap": 5,
    "note": "패는 정비를 마칠 때 5장까지 남긴다. 정비 동안은 넘어도 된다. 넘는 카드는 플레이어가 골라 버린다"
@@ -83,7 +66,8 @@
     "support3": 4,
     "tile": 3
    },
-   "note": "카드 다섯 장을 장마다 확률로 뽑는다(odds는 %). 자리에 갈래를 맡기지 않는다. 확률은 판 내내 같고 첫 정비만 firstOdds다. 지은 건물이 더 잘 뜨는 보정은 없다. 설비는 꾸러미로 뜬다(사면 서로 다른 설비 packSize개가 보이고 하나를 고른다). 칸 카드는 specialShare의 확률로 특수 칸이다. 첫 정비의 값은 반값(올림)이다"
+   "note": "카드 다섯 장을 장마다 확률로 뽑는다(odds는 %). 매장 카드는 1칸 매장 여섯에서 뽑고 여관은 다른 매장의 절반 확률이다(restWeight). 그 밖은 5.1과 같다",
+   "restWeight": 0.5
   },
   "resale": {
    "num": 1,
@@ -154,10 +138,8 @@
   "kinds": [
    "운동",
    "식당",
-   "카페",
    "술집",
    "오락",
-   "공연",
    "쇼핑",
    "휴식"
   ],
@@ -169,71 +151,77 @@
    "handCap": 5,
    "guestDay": true,
    "resale": true
+  },
+  "energy": 3,
+  "happy": {
+   "like": 1,
+   "dislike": -1,
+   "rest": 1
+  },
+  "stay": {
+   "first": 3,
+   "multiplier": 3,
+   "note": "기본 날수를 채운 뒤, 하루를 마칠 때 행복이 문턱 이상이면 하루 더 묵는다. 행복은 내지 않는다. 문턱은 3에서 시작해 묵을 때마다 세 배(3, 9, 27)"
+  },
+  "landmark": {
+   "permit": 10,
+   "note": "서로 다른 업종의 III 둘을 합치면 랜드마크(4칸)가 된다. 세울 때 시장에게 인허가료로 상품권 10장을 낸다"
   }
  },
  "waves": [
   {
    "wave": 1,
-   "minExchange": 140,
+   "minExchange": 150,
    "guest": false,
-   "donation": false,
-   "shopLevel": 1
+   "donation": false
   },
   {
    "wave": 2,
-   "minExchange": 550,
+   "minExchange": 670,
    "guest": false,
-   "donation": true,
-   "shopLevel": 1
+   "donation": true
   },
   {
    "wave": 3,
-   "minExchange": 2300,
+   "minExchange": 3200,
    "guest": true,
-   "donation": false,
-   "shopLevel": 1
+   "donation": false
   },
   {
    "wave": 4,
-   "minExchange": 7000,
+   "minExchange": 7600,
    "guest": false,
-   "donation": false,
-   "shopLevel": 2
+   "donation": false
   },
   {
    "wave": 5,
-   "minExchange": 20000,
+   "minExchange": 18000,
    "guest": false,
-   "donation": true,
-   "shopLevel": 2
+   "donation": true
   },
   {
    "wave": 6,
-   "minExchange": 51000,
+   "minExchange": 36000,
    "guest": true,
-   "donation": false,
-   "shopLevel": 2
+   "donation": false
   },
   {
    "wave": 7,
-   "minExchange": 140000,
+   "minExchange": 130000,
    "guest": false,
-   "donation": false,
-   "shopLevel": 3
+   "donation": false
   },
   {
    "wave": 8,
-   "minExchange": 370000,
+   "minExchange": 340000,
    "guest": false,
-   "donation": true,
-   "shopLevel": 3
+   "donation": true
   },
   {
    "wave": 9,
-   "minExchange": 950000,
+   "minExchange": 900000,
    "guest": true,
-   "donation": false,
-   "shopLevel": 3
+   "donation": false
   }
  ],
  "shops": [
@@ -245,10 +233,8 @@
     "운동"
    ],
    "kindKey": "gym",
-   "line": "A",
    "tier": 1,
    "fee": 6,
-   "skip": "drunk",
    "read": [],
    "give": {
     "hunger": 2,
@@ -256,32 +242,54 @@
     "tipsy": 0,
     "hype": 0
    },
-   "fanMult": null,
    "rest": null,
-   "text": "만취 상태의 드워프는 지나칩니다. 허기 +2."
+   "convert": null,
+   "landmark": null,
+   "text": "허기 +2."
   },
   {
-   "id": "climbing_wall",
-   "name": "클라이밍장",
-   "nameEn": "Climbing Wall",
+   "id": "gym_2",
+   "name": "수영장 II",
+   "nameEn": "Swimming Pool II",
    "kinds": [
     "운동"
    ],
    "kindKey": "gym",
-   "line": "B",
-   "tier": 1,
-   "fee": 6,
-   "skip": "drunk",
+   "tier": 2,
+   "fee": 24,
    "read": [],
    "give": {
-    "hunger": 1,
+    "hunger": 5,
     "fullness": 0,
     "tipsy": 0,
     "hype": 0
    },
-   "fanMult": 3,
    "rest": null,
-   "text": "만취 상태의 드워프는 지나칩니다. 허기 +1. 이 매장을 좋아하는 드워프가 이용하면 매출 ×3."
+   "convert": null,
+   "landmark": null,
+   "text": "허기 +5."
+  },
+  {
+   "id": "gym_3",
+   "name": "수영장 III",
+   "nameEn": "Swimming Pool III",
+   "kinds": [
+    "운동"
+   ],
+   "kindKey": "gym",
+   "tier": 3,
+   "fee": 54,
+   "read": [],
+   "give": {
+    "hunger": 8,
+    "fullness": 0,
+    "tipsy": 0,
+    "hype": 0
+   },
+   "rest": null,
+   "convert": null,
+   "landmark": null,
+   "text": "허기 +8."
   },
   {
    "id": "noodle_shop",
@@ -291,10 +299,8 @@
     "식당"
    ],
    "kindKey": "food",
-   "line": "A",
    "tier": 1,
    "fee": 4,
-   "skip": "full",
    "read": [
     {
      "stack": "hunger",
@@ -304,59 +310,29 @@
    ],
    "give": {
     "hunger": 0,
-    "fullness": 1,
+    "fullness": 0,
     "tipsy": 0,
     "hype": 0
    },
-   "fanMult": null,
    "rest": null,
-   "text": "포만 상태의 드워프는 지나칩니다. 허기 1당 요금 +4. 포만감 +1."
+   "convert": "all",
+   "landmark": null,
+   "text": "허기 1당 요금 +4. 허기를 포만감으로 뒤집습니다."
   },
   {
-   "id": "steakhouse",
-   "name": "고깃집",
-   "nameEn": "Steakhouse",
+   "id": "food_2",
+   "name": "국숫집 II",
+   "nameEn": "Noodle Shop II",
    "kinds": [
     "식당"
    ],
    "kindKey": "food",
-   "line": "B",
-   "tier": 1,
-   "fee": 6,
-   "skip": "full",
+   "tier": 2,
+   "fee": 16,
    "read": [
     {
      "stack": "hunger",
-     "per": 6,
-     "consume": false
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 3,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "포만 상태의 드워프는 지나칩니다. 허기 1당 요금 +6. 포만감 +3."
-  },
-  {
-   "id": "coffee_shop",
-   "name": "커피숍",
-   "nameEn": "Coffee Shop",
-   "kinds": [
-    "카페"
-   ],
-   "kindKey": "cafe",
-   "line": "A",
-   "tier": 1,
-   "fee": 6,
-   "skip": null,
-   "read": [
-    {
-     "stack": "fullness",
-     "per": 4,
+     "per": 16,
      "consume": false
     }
    ],
@@ -366,27 +342,26 @@
     "tipsy": 0,
     "hype": 0
    },
-   "fanMult": null,
    "rest": null,
-   "text": "포만감 1당 요금 +4."
+   "convert": "all",
+   "landmark": null,
+   "text": "허기 1당 요금 +16. 허기를 포만감으로 뒤집습니다."
   },
   {
-   "id": "tea_room",
-   "name": "찻집",
-   "nameEn": "Tea Room",
+   "id": "food_3",
+   "name": "국숫집 III",
+   "nameEn": "Noodle Shop III",
    "kinds": [
-    "카페"
+    "식당"
    ],
-   "kindKey": "cafe",
-   "line": "B",
-   "tier": 1,
-   "fee": 4,
-   "skip": null,
+   "kindKey": "food",
+   "tier": 3,
+   "fee": 36,
    "read": [
     {
-     "stack": "fullness",
-     "per": 8,
-     "consume": true
+     "stack": "hunger",
+     "per": 36,
+     "consume": false
     }
    ],
    "give": {
@@ -395,9 +370,10 @@
     "tipsy": 0,
     "hype": 0
    },
-   "fanMult": null,
    "rest": null,
-   "text": "포만감을 모두 소모합니다. 소모한 포만감 1당 요금 +8."
+   "convert": "all",
+   "landmark": null,
+   "text": "허기 1당 요금 +36. 허기를 포만감으로 뒤집습니다."
   },
   {
    "id": "dive_bar",
@@ -407,43 +383,63 @@
     "술집"
    ],
    "kindKey": "bar",
-   "line": "A",
    "tier": 1,
    "fee": 2,
-   "skip": null,
    "read": [],
    "give": {
     "hunger": 0,
     "fullness": 0,
-    "tipsy": 3,
+    "tipsy": 2,
     "hype": 0
    },
-   "fanMult": null,
    "rest": null,
-   "text": "취기 +3."
+   "convert": null,
+   "landmark": null,
+   "text": "취기 +2."
   },
   {
-   "id": "pub",
-   "name": "펍",
-   "nameEn": "Pub",
+   "id": "bar_2",
+   "name": "선술집 II",
+   "nameEn": "Dive Bar II",
    "kinds": [
     "술집"
    ],
    "kindKey": "bar",
-   "line": "B",
-   "tier": 1,
-   "fee": 6,
-   "skip": null,
+   "tier": 2,
+   "fee": 8,
    "read": [],
    "give": {
     "hunger": 0,
     "fullness": 0,
-    "tipsy": 1,
+    "tipsy": 7,
     "hype": 0
    },
-   "fanMult": 3,
    "rest": null,
-   "text": "취기 +1. 이 매장을 좋아하는 드워프가 이용하면 매출 ×3."
+   "convert": null,
+   "landmark": null,
+   "text": "취기 +7."
+  },
+  {
+   "id": "bar_3",
+   "name": "선술집 III",
+   "nameEn": "Dive Bar III",
+   "kinds": [
+    "술집"
+   ],
+   "kindKey": "bar",
+   "tier": 3,
+   "fee": 18,
+   "read": [],
+   "give": {
+    "hunger": 0,
+    "fullness": 0,
+    "tipsy": 12,
+    "hype": 0
+   },
+   "rest": null,
+   "convert": null,
+   "landmark": null,
+   "text": "취기 +12."
   },
   {
    "id": "photo_booth",
@@ -453,10 +449,8 @@
     "오락"
    ],
    "kindKey": "fun",
-   "line": "A",
    "tier": 1,
    "fee": 8,
-   "skip": null,
    "read": [
     {
      "stack": "tipsy",
@@ -470,27 +464,26 @@
     "tipsy": 0,
     "hype": 0
    },
-   "fanMult": null,
    "rest": null,
+   "convert": null,
+   "landmark": null,
    "text": "취기 1당 요금 +4."
   },
   {
-   "id": "billiard_hall",
-   "name": "당구장",
-   "nameEn": "Billiard Hall",
+   "id": "fun_2",
+   "name": "포토 부스 II",
+   "nameEn": "Photo Booth II",
    "kinds": [
     "오락"
    ],
    "kindKey": "fun",
-   "line": "B",
-   "tier": 1,
-   "fee": 4,
-   "skip": null,
+   "tier": 2,
+   "fee": 32,
    "read": [
     {
      "stack": "tipsy",
-     "per": 8,
-     "consume": true
+     "per": 16,
+     "consume": false
     }
    ],
    "give": {
@@ -499,55 +492,38 @@
     "tipsy": 0,
     "hype": 0
    },
-   "fanMult": null,
    "rest": null,
-   "text": "취기를 모두 소모합니다. 소모한 취기 1당 요금 +8."
+   "convert": null,
+   "landmark": null,
+   "text": "취기 1당 요금 +16."
   },
   {
-   "id": "outdoor_stage",
-   "name": "야외무대",
-   "nameEn": "Outdoor Stage",
+   "id": "fun_3",
+   "name": "포토 부스 III",
+   "nameEn": "Photo Booth III",
    "kinds": [
-    "공연"
+    "오락"
    ],
-   "kindKey": "show",
-   "line": "A",
-   "tier": 1,
-   "fee": 4,
-   "skip": null,
-   "read": [],
+   "kindKey": "fun",
+   "tier": 3,
+   "fee": 72,
+   "read": [
+    {
+     "stack": "tipsy",
+     "per": 36,
+     "consume": false
+    }
+   ],
    "give": {
     "hunger": 0,
     "fullness": 0,
     "tipsy": 0,
-    "hype": 2
+    "hype": 0
    },
-   "fanMult": null,
    "rest": null,
-   "text": "흥 +2."
-  },
-  {
-   "id": "opera_house",
-   "name": "오페라 하우스",
-   "nameEn": "Opera House",
-   "kinds": [
-    "공연"
-   ],
-   "kindKey": "show",
-   "line": "B",
-   "tier": 1,
-   "fee": 6,
-   "skip": null,
-   "read": [],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 1
-   },
-   "fanMult": 3,
-   "rest": null,
-   "text": "흥 +1. 이 매장을 좋아하는 드워프가 이용하면 매출 ×3."
+   "convert": null,
+   "landmark": null,
+   "text": "취기 1당 요금 +36."
   },
   {
    "id": "gift_shop",
@@ -557,43 +533,12 @@
     "쇼핑"
    ],
    "kindKey": "mall",
-   "line": "A",
    "tier": 1,
    "fee": 10,
-   "skip": null,
    "read": [
     {
      "stack": "hype",
-     "per": 3,
-     "consume": false
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "흥 1당 요금 +3."
-  },
-  {
-   "id": "jewelry_store",
-   "name": "보석상",
-   "nameEn": "Jewelry Store",
-   "kinds": [
-    "쇼핑"
-   ],
-   "kindKey": "mall",
-   "line": "B",
-   "tier": 1,
-   "fee": 4,
-   "skip": null,
-   "read": [
-    {
-     "stack": "hype",
-     "per": 8,
+     "per": 6,
      "consume": true
     }
    ],
@@ -603,36 +548,66 @@
     "tipsy": 0,
     "hype": 0
    },
-   "fanMult": null,
    "rest": null,
-   "text": "흥을 모두 소모합니다. 소모한 흥 1당 요금 +8."
+   "convert": null,
+   "landmark": null,
+   "text": "행복 1당 요금 +6. 행복을 모두 씁니다."
   },
   {
-   "id": "park",
-   "name": "공원",
-   "nameEn": "Park",
+   "id": "mall_2",
+   "name": "기념품 가게 II",
+   "nameEn": "Gift Shop II",
    "kinds": [
-    "휴식"
+    "쇼핑"
    ],
-   "kindKey": "rest",
-   "line": "A",
-   "tier": 1,
-   "fee": 0,
-   "skip": null,
-   "read": [],
+   "kindKey": "mall",
+   "tier": 2,
+   "fee": 40,
+   "read": [
+    {
+     "stack": "hype",
+     "per": 24,
+     "consume": true
+    }
+   ],
    "give": {
     "hunger": 0,
     "fullness": 0,
     "tipsy": 0,
     "hype": 0
    },
-   "fanMult": null,
-   "rest": {
-    "mode": "per",
-    "per": 2,
-    "gain": 1
+   "rest": null,
+   "convert": null,
+   "landmark": null,
+   "text": "행복 1당 요금 +24. 행복을 모두 씁니다."
+  },
+  {
+   "id": "mall_3",
+   "name": "기념품 가게 III",
+   "nameEn": "Gift Shop III",
+   "kinds": [
+    "쇼핑"
+   ],
+   "kindKey": "mall",
+   "tier": 3,
+   "fee": 90,
+   "read": [
+    {
+     "stack": "hype",
+     "per": 54,
+     "consume": true
+    }
+   ],
+   "give": {
+    "hunger": 0,
+    "fullness": 0,
+    "tipsy": 0,
+    "hype": 0
    },
-   "text": "피로 2당 만족도 +1."
+   "rest": null,
+   "convert": null,
+   "landmark": null,
+   "text": "행복 1당 요금 +54. 행복을 모두 씁니다."
   },
   {
    "id": "inn",
@@ -642,10 +617,8 @@
     "휴식"
    ],
    "kindKey": "rest",
-   "line": "B",
    "tier": 1,
    "fee": 4,
-   "skip": null,
    "read": [],
    "give": {
     "hunger": 0,
@@ -653,1491 +626,29 @@
     "tipsy": 0,
     "hype": 0
    },
-   "fanMult": null,
    "rest": {
-    "mode": "consumePer",
-    "per": 3,
-    "gain": 2
+    "energy": "full",
+    "clear": [
+     "tipsy",
+     "fullness"
+    ],
+    "happy": 1
    },
-   "text": "피로를 모두 소모합니다. 소모한 피로 3당 만족도 +2."
+   "convert": null,
+   "landmark": null,
+   "text": "기운을 다 채웁니다. 취기와 포만감을 풉니다. 행복 +1."
   },
   {
-   "id": "gym_A2",
-   "name": "수영장 II",
-   "nameEn": "Swimming Pool II",
+   "id": "lm_food_gym",
+   "name": "프로틴 식당",
+   "nameEn": "Protein Diner",
    "kinds": [
-    "운동"
+    "운동",
+    "식당"
    ],
-   "kindKey": "gym",
-   "line": "A",
-   "tier": 2,
-   "fee": 24,
-   "skip": "drunk",
-   "read": [],
-   "give": {
-    "hunger": 5,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "만취 상태의 드워프는 지나칩니다. 허기 +5."
-  },
-  {
-   "id": "gym_B2",
-   "name": "클라이밍장 II",
-   "nameEn": "Climbing Wall II",
-   "kinds": [
-    "운동"
-   ],
-   "kindKey": "gym",
-   "line": "B",
-   "tier": 2,
-   "fee": 12,
-   "skip": "drunk",
-   "read": [],
-   "give": {
-    "hunger": 2,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": 6,
-   "rest": null,
-   "skipUnliked": true,
-   "text": "만취 상태의 드워프는 지나칩니다. 이 매장을 좋아하지 않는 드워프는 지나칩니다. 허기 +2. 이 매장을 좋아하는 드워프가 이용하면 매출 ×6."
-  },
-  {
-   "id": "gym_M2",
-   "name": "수영장·클라이밍장 II",
-   "nameEn": "Swimming Pool & Climbing Wall II",
-   "kinds": [
-    "운동"
-   ],
-   "kindKey": "gym",
-   "line": "M",
-   "tier": 2,
-   "fee": 14,
-   "skip": "drunk",
-   "read": [],
-   "give": {
-    "hunger": 4,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": 3,
-   "rest": null,
-   "text": "만취 상태의 드워프는 지나칩니다. 허기 +4. 이 매장을 좋아하는 드워프가 이용하면 매출 ×3."
-  },
-  {
-   "id": "gym_A3",
-   "name": "수영장 III",
-   "nameEn": "Swimming Pool III",
-   "kinds": [
-    "운동"
-   ],
-   "kindKey": "gym",
-   "line": "A",
-   "tier": 3,
-   "fee": 54,
-   "skip": "drunk",
-   "read": [],
-   "give": {
-    "hunger": 8,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "만취 상태의 드워프는 지나칩니다. 허기 +8."
-  },
-  {
-   "id": "gym_B3",
-   "name": "클라이밍장 III",
-   "nameEn": "Climbing Wall III",
-   "kinds": [
-    "운동"
-   ],
-   "kindKey": "gym",
-   "line": "B",
-   "tier": 3,
-   "fee": 18,
-   "skip": "drunk",
-   "read": [],
-   "give": {
-    "hunger": 3,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": 9,
-   "rest": null,
-   "skipUnliked": true,
-   "text": "만취 상태의 드워프는 지나칩니다. 이 매장을 좋아하지 않는 드워프는 지나칩니다. 허기 +3. 이 매장을 좋아하는 드워프가 이용하면 매출 ×9."
-  },
-  {
-   "id": "gym_M3",
-   "name": "수영장·클라이밍장 III",
-   "nameEn": "Swimming Pool & Climbing Wall III",
-   "kinds": [
-    "운동"
-   ],
-   "kindKey": "gym",
-   "line": "M",
-   "tier": 3,
-   "fee": 22,
-   "skip": "drunk",
-   "read": [],
-   "give": {
-    "hunger": 6,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": 5,
-   "rest": null,
-   "text": "만취 상태의 드워프는 지나칩니다. 허기 +6. 이 매장을 좋아하는 드워프가 이용하면 매출 ×5."
-  },
-  {
-   "id": "gym_A4",
-   "name": "수영장 IV",
-   "nameEn": "Swimming Pool IV",
-   "kinds": [
-    "운동"
-   ],
-   "kindKey": "gym",
-   "line": "A",
-   "tier": 4,
-   "fee": 96,
-   "skip": "drunk",
-   "read": [],
-   "give": {
-    "hunger": 12,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "keep": "hunger",
-   "text": "만취 상태의 드워프는 지나칩니다. 허기 +12. 드워프의 허기는 바퀴를 마쳐도 사라지지 않습니다."
-  },
-  {
-   "id": "gym_B4",
-   "name": "클라이밍장 IV",
-   "nameEn": "Climbing Wall IV",
-   "kinds": [
-    "운동"
-   ],
-   "kindKey": "gym",
-   "line": "B",
-   "tier": 4,
-   "fee": 24,
-   "skip": "drunk",
-   "read": [],
-   "give": {
-    "hunger": 4,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": 12,
-   "rest": null,
-   "skipUnliked": true,
-   "likeSat": 2,
-   "text": "만취 상태의 드워프는 지나칩니다. 이 매장을 좋아하지 않는 드워프는 지나칩니다. 허기 +4. 이 매장을 좋아하는 드워프가 이용하면 매출 ×12. 이 매장을 좋아하는 드워프가 이용하면 만족도 +2."
-  },
-  {
-   "id": "bar_A2",
-   "name": "선술집 II",
-   "nameEn": "Dive Bar II",
-   "kinds": [
-    "술집"
-   ],
-   "kindKey": "bar",
-   "line": "A",
-   "tier": 2,
-   "fee": 8,
-   "skip": null,
-   "read": [],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 7,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "취기 +7."
-  },
-  {
-   "id": "bar_B2",
-   "name": "펍 II",
-   "nameEn": "Pub II",
-   "kinds": [
-    "술집"
-   ],
-   "kindKey": "bar",
-   "line": "B",
-   "tier": 2,
-   "fee": 12,
-   "skip": null,
-   "read": [],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 2,
-    "hype": 0
-   },
-   "fanMult": 6,
-   "rest": null,
-   "skipUnliked": true,
-   "text": "이 매장을 좋아하지 않는 드워프는 지나칩니다. 취기 +2. 이 매장을 좋아하는 드워프가 이용하면 매출 ×6."
-  },
-  {
-   "id": "bar_M2",
-   "name": "선술집·펍 II",
-   "nameEn": "Dive Bar & Pub II",
-   "kinds": [
-    "술집"
-   ],
-   "kindKey": "bar",
-   "line": "M",
-   "tier": 2,
-   "fee": 10,
-   "skip": null,
-   "read": [],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 5,
-    "hype": 0
-   },
-   "fanMult": 3,
-   "rest": null,
-   "text": "취기 +5. 이 매장을 좋아하는 드워프가 이용하면 매출 ×3."
-  },
-  {
-   "id": "bar_A3",
-   "name": "선술집 III",
-   "nameEn": "Dive Bar III",
-   "kinds": [
-    "술집"
-   ],
-   "kindKey": "bar",
-   "line": "A",
-   "tier": 3,
-   "fee": 18,
-   "skip": null,
-   "read": [],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 12,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "취기 +12."
-  },
-  {
-   "id": "bar_B3",
-   "name": "펍 III",
-   "nameEn": "Pub III",
-   "kinds": [
-    "술집"
-   ],
-   "kindKey": "bar",
-   "line": "B",
-   "tier": 3,
-   "fee": 18,
-   "skip": null,
-   "read": [],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 3,
-    "hype": 0
-   },
-   "fanMult": 9,
-   "rest": null,
-   "skipUnliked": true,
-   "text": "이 매장을 좋아하지 않는 드워프는 지나칩니다. 취기 +3. 이 매장을 좋아하는 드워프가 이용하면 매출 ×9."
-  },
-  {
-   "id": "bar_M3",
-   "name": "선술집·펍 III",
-   "nameEn": "Dive Bar & Pub III",
-   "kinds": [
-    "술집"
-   ],
-   "kindKey": "bar",
-   "line": "M",
-   "tier": 3,
-   "fee": 16,
-   "skip": null,
-   "read": [],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 8,
-    "hype": 0
-   },
-   "fanMult": 5,
-   "rest": null,
-   "text": "취기 +8. 이 매장을 좋아하는 드워프가 이용하면 매출 ×5."
-  },
-  {
-   "id": "bar_A4",
-   "name": "선술집 IV",
-   "nameEn": "Dive Bar IV",
-   "kinds": [
-    "술집"
-   ],
-   "kindKey": "bar",
-   "line": "A",
-   "tier": 4,
-   "fee": 32,
-   "skip": null,
-   "read": [],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 18,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "keep": "tipsy",
-   "text": "취기 +18. 드워프의 취기는 바퀴를 마쳐도 사라지지 않습니다."
-  },
-  {
-   "id": "bar_B4",
-   "name": "펍 IV",
-   "nameEn": "Pub IV",
-   "kinds": [
-    "술집"
-   ],
-   "kindKey": "bar",
-   "line": "B",
-   "tier": 4,
-   "fee": 24,
-   "skip": null,
-   "read": [],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 4,
-    "hype": 0
-   },
-   "fanMult": 12,
-   "rest": null,
-   "skipUnliked": true,
-   "likeSat": 2,
-   "text": "이 매장을 좋아하지 않는 드워프는 지나칩니다. 취기 +4. 이 매장을 좋아하는 드워프가 이용하면 매출 ×12. 이 매장을 좋아하는 드워프가 이용하면 만족도 +2."
-  },
-  {
-   "id": "show_A2",
-   "name": "야외무대 II",
-   "nameEn": "Outdoor Stage II",
-   "kinds": [
-    "공연"
-   ],
-   "kindKey": "show",
-   "line": "A",
-   "tier": 2,
-   "fee": 16,
-   "skip": null,
-   "read": [],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 5
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "흥 +5."
-  },
-  {
-   "id": "show_B2",
-   "name": "오페라 하우스 II",
-   "nameEn": "Opera House II",
-   "kinds": [
-    "공연"
-   ],
-   "kindKey": "show",
-   "line": "B",
-   "tier": 2,
-   "fee": 12,
-   "skip": null,
-   "read": [],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 2
-   },
-   "fanMult": 6,
-   "rest": null,
-   "skipUnliked": true,
-   "text": "이 매장을 좋아하지 않는 드워프는 지나칩니다. 흥 +2. 이 매장을 좋아하는 드워프가 이용하면 매출 ×6."
-  },
-  {
-   "id": "show_M2",
-   "name": "야외무대·오페라 하우스 II",
-   "nameEn": "Outdoor Stage & Opera House II",
-   "kinds": [
-    "공연"
-   ],
-   "kindKey": "show",
-   "line": "M",
-   "tier": 2,
-   "fee": 12,
-   "skip": null,
-   "read": [],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 4
-   },
-   "fanMult": 3,
-   "rest": null,
-   "text": "흥 +4. 이 매장을 좋아하는 드워프가 이용하면 매출 ×3."
-  },
-  {
-   "id": "show_A3",
-   "name": "야외무대 III",
-   "nameEn": "Outdoor Stage III",
-   "kinds": [
-    "공연"
-   ],
-   "kindKey": "show",
-   "line": "A",
-   "tier": 3,
-   "fee": 36,
-   "skip": null,
-   "read": [],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 8
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "흥 +8."
-  },
-  {
-   "id": "show_B3",
-   "name": "오페라 하우스 III",
-   "nameEn": "Opera House III",
-   "kinds": [
-    "공연"
-   ],
-   "kindKey": "show",
-   "line": "B",
-   "tier": 3,
-   "fee": 18,
-   "skip": null,
-   "read": [],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 3
-   },
-   "fanMult": 9,
-   "rest": null,
-   "skipUnliked": true,
-   "text": "이 매장을 좋아하지 않는 드워프는 지나칩니다. 흥 +3. 이 매장을 좋아하는 드워프가 이용하면 매출 ×9."
-  },
-  {
-   "id": "show_M3",
-   "name": "야외무대·오페라 하우스 III",
-   "nameEn": "Outdoor Stage & Opera House III",
-   "kinds": [
-    "공연"
-   ],
-   "kindKey": "show",
-   "line": "M",
-   "tier": 3,
-   "fee": 18,
-   "skip": null,
-   "read": [],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 6
-   },
-   "fanMult": 5,
-   "rest": null,
-   "text": "흥 +6. 이 매장을 좋아하는 드워프가 이용하면 매출 ×5."
-  },
-  {
-   "id": "show_A4",
-   "name": "야외무대 IV",
-   "nameEn": "Outdoor Stage IV",
-   "kinds": [
-    "공연"
-   ],
-   "kindKey": "show",
-   "line": "A",
-   "tier": 4,
-   "fee": 64,
-   "skip": null,
-   "read": [],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 12
-   },
-   "fanMult": null,
-   "rest": null,
-   "keep": "hype",
-   "text": "흥 +12. 드워프의 흥은 바퀴를 마쳐도 사라지지 않습니다."
-  },
-  {
-   "id": "show_B4",
-   "name": "오페라 하우스 IV",
-   "nameEn": "Opera House IV",
-   "kinds": [
-    "공연"
-   ],
-   "kindKey": "show",
-   "line": "B",
-   "tier": 4,
-   "fee": 24,
-   "skip": null,
-   "read": [],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 4
-   },
-   "fanMult": 12,
-   "rest": null,
-   "skipUnliked": true,
-   "likeSat": 2,
-   "text": "이 매장을 좋아하지 않는 드워프는 지나칩니다. 흥 +4. 이 매장을 좋아하는 드워프가 이용하면 매출 ×12. 이 매장을 좋아하는 드워프가 이용하면 만족도 +2."
-  },
-  {
-   "id": "cafe_A2",
-   "name": "커피숍 II",
-   "nameEn": "Coffee Shop II",
-   "kinds": [
-    "카페"
-   ],
-   "kindKey": "cafe",
-   "line": "A",
-   "tier": 2,
-   "fee": 24,
-   "skip": null,
-   "read": [
-    {
-     "stack": "fullness",
-     "per": 16,
-     "consume": false
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "포만감 1당 요금 +16."
-  },
-  {
-   "id": "cafe_B2",
-   "name": "찻집 II",
-   "nameEn": "Tea Room II",
-   "kinds": [
-    "카페"
-   ],
-   "kindKey": "cafe",
-   "line": "B",
-   "tier": 2,
-   "fee": 16,
-   "skip": null,
-   "read": [
-    {
-     "stack": "fullness",
-     "per": 32,
-     "consume": true
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "포만감을 모두 소모합니다. 소모한 포만감 1당 요금 +32."
-  },
-  {
-   "id": "cafe_M2",
-   "name": "커피숍·찻집 II",
-   "nameEn": "Coffee Shop & Tea Room II",
-   "kinds": [
-    "카페"
-   ],
-   "kindKey": "cafe",
-   "line": "M",
-   "tier": 2,
-   "fee": 20,
-   "skip": null,
-   "read": [
-    {
-     "stack": "fullness",
-     "per": 24,
-     "consume": false,
-     "half": true
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "포만감 1당 요금 +24. 그 뒤 포만감의 절반을 소모합니다."
-  },
-  {
-   "id": "cafe_A3",
-   "name": "커피숍 III",
-   "nameEn": "Coffee Shop III",
-   "kinds": [
-    "카페"
-   ],
-   "kindKey": "cafe",
-   "line": "A",
-   "tier": 3,
-   "fee": 54,
-   "skip": null,
-   "read": [
-    {
-     "stack": "fullness",
-     "per": 36,
-     "consume": false
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "포만감 1당 요금 +36."
-  },
-  {
-   "id": "cafe_B3",
-   "name": "찻집 III",
-   "nameEn": "Tea Room III",
-   "kinds": [
-    "카페"
-   ],
-   "kindKey": "cafe",
-   "line": "B",
-   "tier": 3,
-   "fee": 36,
-   "skip": null,
-   "read": [
-    {
-     "stack": "fullness",
-     "per": 72,
-     "consume": true
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "포만감을 모두 소모합니다. 소모한 포만감 1당 요금 +72."
-  },
-  {
-   "id": "cafe_M3",
-   "name": "커피숍·찻집 III",
-   "nameEn": "Coffee Shop & Tea Room III",
-   "kinds": [
-    "카페"
-   ],
-   "kindKey": "cafe",
-   "line": "M",
-   "tier": 3,
-   "fee": 45,
-   "skip": null,
-   "read": [
-    {
-     "stack": "fullness",
-     "per": 54,
-     "consume": false,
-     "half": true
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "포만감 1당 요금 +54. 그 뒤 포만감의 절반을 소모합니다."
-  },
-  {
-   "id": "cafe_A4",
-   "name": "커피숍 IV",
-   "nameEn": "Coffee Shop IV",
-   "kinds": [
-    "카페"
-   ],
-   "kindKey": "cafe",
-   "line": "A",
-   "tier": 4,
-   "fee": 96,
-   "skip": null,
-   "read": [
-    {
-     "stack": "fullness",
-     "per": 64,
-     "consume": false
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "bonusAt": {
-    "stack": "fullness",
-    "min": 10,
-    "mult": 2
-   },
-   "text": "포만감 1당 요금 +64. 포만감이 10 이상이면 매출 ×2."
-  },
-  {
-   "id": "cafe_B4",
-   "name": "찻집 IV",
-   "nameEn": "Tea Room IV",
-   "kinds": [
-    "카페"
-   ],
-   "kindKey": "cafe",
-   "line": "B",
-   "tier": 4,
-   "fee": 64,
-   "skip": null,
-   "read": [
-    {
-     "stack": "fullness",
-     "per": 128,
-     "consume": true
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "carryHalf": true,
-   "text": "포만감을 모두 소모합니다. 소모한 포만감 1당 요금 +128. 소모한 포만감의 절반을 다음 바퀴에 갖고 시작합니다."
-  },
-  {
-   "id": "fun_A2",
-   "name": "포토 부스 II",
-   "nameEn": "Photo Booth II",
-   "kinds": [
-    "오락"
-   ],
-   "kindKey": "fun",
-   "line": "A",
-   "tier": 2,
-   "fee": 32,
-   "skip": null,
-   "read": [
-    {
-     "stack": "tipsy",
-     "per": 16,
-     "consume": false
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "취기 1당 요금 +16."
-  },
-  {
-   "id": "fun_B2",
-   "name": "당구장 II",
-   "nameEn": "Billiard Hall II",
-   "kinds": [
-    "오락"
-   ],
-   "kindKey": "fun",
-   "line": "B",
-   "tier": 2,
-   "fee": 16,
-   "skip": null,
-   "read": [
-    {
-     "stack": "tipsy",
-     "per": 32,
-     "consume": true
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "취기를 모두 소모합니다. 소모한 취기 1당 요금 +32."
-  },
-  {
-   "id": "fun_M2",
-   "name": "포토 부스·당구장 II",
-   "nameEn": "Photo Booth & Billiard Hall II",
-   "kinds": [
-    "오락"
-   ],
-   "kindKey": "fun",
-   "line": "M",
-   "tier": 2,
-   "fee": 24,
-   "skip": null,
-   "read": [
-    {
-     "stack": "tipsy",
-     "per": 24,
-     "consume": false,
-     "half": true
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "취기 1당 요금 +24. 그 뒤 취기의 절반을 소모합니다."
-  },
-  {
-   "id": "fun_A3",
-   "name": "포토 부스 III",
-   "nameEn": "Photo Booth III",
-   "kinds": [
-    "오락"
-   ],
-   "kindKey": "fun",
-   "line": "A",
-   "tier": 3,
-   "fee": 72,
-   "skip": null,
-   "read": [
-    {
-     "stack": "tipsy",
-     "per": 36,
-     "consume": false
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "취기 1당 요금 +36."
-  },
-  {
-   "id": "fun_B3",
-   "name": "당구장 III",
-   "nameEn": "Billiard Hall III",
-   "kinds": [
-    "오락"
-   ],
-   "kindKey": "fun",
-   "line": "B",
-   "tier": 3,
-   "fee": 36,
-   "skip": null,
-   "read": [
-    {
-     "stack": "tipsy",
-     "per": 72,
-     "consume": true
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "취기를 모두 소모합니다. 소모한 취기 1당 요금 +72."
-  },
-  {
-   "id": "fun_M3",
-   "name": "포토 부스·당구장 III",
-   "nameEn": "Photo Booth & Billiard Hall III",
-   "kinds": [
-    "오락"
-   ],
-   "kindKey": "fun",
-   "line": "M",
-   "tier": 3,
-   "fee": 54,
-   "skip": null,
-   "read": [
-    {
-     "stack": "tipsy",
-     "per": 54,
-     "consume": false,
-     "half": true
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "취기 1당 요금 +54. 그 뒤 취기의 절반을 소모합니다."
-  },
-  {
-   "id": "fun_A4",
-   "name": "포토 부스 IV",
-   "nameEn": "Photo Booth IV",
-   "kinds": [
-    "오락"
-   ],
-   "kindKey": "fun",
-   "line": "A",
-   "tier": 4,
-   "fee": 128,
-   "skip": null,
-   "read": [
-    {
-     "stack": "tipsy",
-     "per": 64,
-     "consume": false
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "bonusAt": {
-    "stack": "tipsy",
-    "min": 10,
-    "mult": 2
-   },
-   "text": "취기 1당 요금 +64. 취기가 10 이상이면 매출 ×2."
-  },
-  {
-   "id": "fun_B4",
-   "name": "당구장 IV",
-   "nameEn": "Billiard Hall IV",
-   "kinds": [
-    "오락"
-   ],
-   "kindKey": "fun",
-   "line": "B",
-   "tier": 4,
-   "fee": 64,
-   "skip": null,
-   "read": [
-    {
-     "stack": "tipsy",
-     "per": 128,
-     "consume": true
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "carryHalf": true,
-   "text": "취기를 모두 소모합니다. 소모한 취기 1당 요금 +128. 소모한 취기의 절반을 다음 바퀴에 갖고 시작합니다."
-  },
-  {
-   "id": "mall_A2",
-   "name": "기념품 가게 II",
-   "nameEn": "Gift Shop II",
-   "kinds": [
-    "쇼핑"
-   ],
-   "kindKey": "mall",
-   "line": "A",
-   "tier": 2,
-   "fee": 40,
-   "skip": null,
-   "read": [
-    {
-     "stack": "hype",
-     "per": 12,
-     "consume": false
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "흥 1당 요금 +12."
-  },
-  {
-   "id": "mall_B2",
-   "name": "보석상 II",
-   "nameEn": "Jewelry Store II",
-   "kinds": [
-    "쇼핑"
-   ],
-   "kindKey": "mall",
-   "line": "B",
-   "tier": 2,
-   "fee": 16,
-   "skip": null,
-   "read": [
-    {
-     "stack": "hype",
-     "per": 32,
-     "consume": true
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "흥을 모두 소모합니다. 소모한 흥 1당 요금 +32."
-  },
-  {
-   "id": "mall_M2",
-   "name": "기념품 가게·보석상 II",
-   "nameEn": "Gift Shop & Jewelry Store II",
-   "kinds": [
-    "쇼핑"
-   ],
-   "kindKey": "mall",
-   "line": "M",
-   "tier": 2,
-   "fee": 28,
-   "skip": null,
-   "read": [
-    {
-     "stack": "hype",
-     "per": 22,
-     "consume": false,
-     "half": true
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "흥 1당 요금 +22. 그 뒤 흥의 절반을 소모합니다."
-  },
-  {
-   "id": "mall_A3",
-   "name": "기념품 가게 III",
-   "nameEn": "Gift Shop III",
-   "kinds": [
-    "쇼핑"
-   ],
-   "kindKey": "mall",
-   "line": "A",
-   "tier": 3,
-   "fee": 90,
-   "skip": null,
-   "read": [
-    {
-     "stack": "hype",
-     "per": 27,
-     "consume": false
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "흥 1당 요금 +27."
-  },
-  {
-   "id": "mall_B3",
-   "name": "보석상 III",
-   "nameEn": "Jewelry Store III",
-   "kinds": [
-    "쇼핑"
-   ],
-   "kindKey": "mall",
-   "line": "B",
-   "tier": 3,
-   "fee": 36,
-   "skip": null,
-   "read": [
-    {
-     "stack": "hype",
-     "per": 72,
-     "consume": true
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "흥을 모두 소모합니다. 소모한 흥 1당 요금 +72."
-  },
-  {
-   "id": "mall_M3",
-   "name": "기념품 가게·보석상 III",
-   "nameEn": "Gift Shop & Jewelry Store III",
-   "kinds": [
-    "쇼핑"
-   ],
-   "kindKey": "mall",
-   "line": "M",
-   "tier": 3,
-   "fee": 63,
-   "skip": null,
-   "read": [
-    {
-     "stack": "hype",
-     "per": 50,
-     "consume": false,
-     "half": true
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "흥 1당 요금 +50. 그 뒤 흥의 절반을 소모합니다."
-  },
-  {
-   "id": "mall_A4",
-   "name": "기념품 가게 IV",
-   "nameEn": "Gift Shop IV",
-   "kinds": [
-    "쇼핑"
-   ],
-   "kindKey": "mall",
-   "line": "A",
+   "kindKey": "landmark",
    "tier": 4,
    "fee": 160,
-   "skip": null,
-   "read": [
-    {
-     "stack": "hype",
-     "per": 48,
-     "consume": false
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "bonusAt": {
-    "stack": "hype",
-    "min": 10,
-    "mult": 2
-   },
-   "text": "흥 1당 요금 +48. 흥이 10 이상이면 매출 ×2."
-  },
-  {
-   "id": "mall_B4",
-   "name": "보석상 IV",
-   "nameEn": "Jewelry Store IV",
-   "kinds": [
-    "쇼핑"
-   ],
-   "kindKey": "mall",
-   "line": "B",
-   "tier": 4,
-   "fee": 64,
-   "skip": null,
-   "read": [
-    {
-     "stack": "hype",
-     "per": 128,
-     "consume": true
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "carryHalf": true,
-   "text": "흥을 모두 소모합니다. 소모한 흥 1당 요금 +128. 소모한 흥의 절반을 다음 바퀴에 갖고 시작합니다."
-  },
-  {
-   "id": "food_A2",
-   "name": "국숫집 II",
-   "nameEn": "Noodle Shop II",
-   "kinds": [
-    "식당"
-   ],
-   "kindKey": "food",
-   "line": "A",
-   "tier": 2,
-   "fee": 16,
-   "skip": "full",
-   "read": [
-    {
-     "stack": "hunger",
-     "per": 16,
-     "consume": false
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 1,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "포만 상태의 드워프는 지나칩니다. 허기 1당 요금 +16. 포만감 +1."
-  },
-  {
-   "id": "food_B2",
-   "name": "고깃집 II",
-   "nameEn": "Steakhouse II",
-   "kinds": [
-    "식당"
-   ],
-   "kindKey": "food",
-   "line": "B",
-   "tier": 2,
-   "fee": 24,
-   "skip": "full",
-   "read": [
-    {
-     "stack": "hunger",
-     "per": 12,
-     "consume": false
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 3,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "convert": "all",
-   "text": "포만 상태의 드워프는 지나칩니다. 허기 1당 요금 +12. 허기를 모두 포만감으로 바꿉니다. 포만감 +3."
-  },
-  {
-   "id": "food_M2",
-   "name": "국숫집·고깃집 II",
-   "nameEn": "Noodle Shop & Steakhouse II",
-   "kinds": [
-    "식당"
-   ],
-   "kindKey": "food",
-   "line": "M",
-   "tier": 2,
-   "fee": 20,
-   "skip": "full",
-   "read": [
-    {
-     "stack": "hunger",
-     "per": 14,
-     "consume": false
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 2,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "convert": "half",
-   "text": "포만 상태의 드워프는 지나칩니다. 허기 1당 요금 +14. 허기를 없애고 그 절반만큼 포만감을 얻습니다. 포만감 +2."
-  },
-  {
-   "id": "food_A3",
-   "name": "국숫집 III",
-   "nameEn": "Noodle Shop III",
-   "kinds": [
-    "식당"
-   ],
-   "kindKey": "food",
-   "line": "A",
-   "tier": 3,
-   "fee": 36,
-   "skip": "full",
-   "read": [
-    {
-     "stack": "hunger",
-     "per": 36,
-     "consume": false
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 1,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "text": "포만 상태의 드워프는 지나칩니다. 허기 1당 요금 +36. 포만감 +1."
-  },
-  {
-   "id": "food_B3",
-   "name": "고깃집 III",
-   "nameEn": "Steakhouse III",
-   "kinds": [
-    "식당"
-   ],
-   "kindKey": "food",
-   "line": "B",
-   "tier": 3,
-   "fee": 54,
-   "skip": "full",
-   "read": [
-    {
-     "stack": "hunger",
-     "per": 27,
-     "consume": false
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 3,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "convert": "all",
-   "text": "포만 상태의 드워프는 지나칩니다. 허기 1당 요금 +27. 허기를 모두 포만감으로 바꿉니다. 포만감 +3."
-  },
-  {
-   "id": "food_M3",
-   "name": "국숫집·고깃집 III",
-   "nameEn": "Noodle Shop & Steakhouse III",
-   "kinds": [
-    "식당"
-   ],
-   "kindKey": "food",
-   "line": "M",
-   "tier": 3,
-   "fee": 45,
-   "skip": "full",
-   "read": [
-    {
-     "stack": "hunger",
-     "per": 32,
-     "consume": false
-    }
-   ],
-   "give": {
-    "hunger": 0,
-    "fullness": 2,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": null,
-   "convert": "half",
-   "text": "포만 상태의 드워프는 지나칩니다. 허기 1당 요금 +32. 허기를 없애고 그 절반만큼 포만감을 얻습니다. 포만감 +2."
-  },
-  {
-   "id": "food_A4",
-   "name": "국숫집 IV",
-   "nameEn": "Noodle Shop IV",
-   "kinds": [
-    "식당"
-   ],
-   "kindKey": "food",
-   "line": "A",
-   "tier": 4,
-   "fee": 64,
-   "skip": "full",
    "read": [
     {
      "stack": "hunger",
@@ -2147,251 +658,188 @@
    ],
    "give": {
     "hunger": 0,
-    "fullness": 1,
+    "fullness": 0,
     "tipsy": 0,
     "hype": 0
    },
-   "fanMult": null,
    "rest": null,
-   "bonusAt": {
-    "stack": "hunger",
-    "min": 10,
-    "mult": 2
+   "convert": null,
+   "landmark": {
+    "preHunger": 12
    },
-   "text": "포만 상태의 드워프는 지나칩니다. 허기 1당 요금 +64. 포만감 +1. 허기가 10 이상이면 매출 ×2."
+   "text": "허기 +12. 허기 1당 요금 +64. 허기를 뒤집지 않습니다."
   },
   {
-   "id": "food_B4",
-   "name": "고깃집 IV",
-   "nameEn": "Steakhouse IV",
+   "id": "lm_bar_fun",
+   "name": "다트 바",
+   "nameEn": "Darts Bar",
    "kinds": [
-    "식당"
+    "술집",
+    "오락"
    ],
-   "kindKey": "food",
-   "line": "B",
+   "kindKey": "landmark",
    "tier": 4,
-   "fee": 96,
-   "skip": "full",
+   "fee": 160,
    "read": [
     {
-     "stack": "hunger",
-     "per": 48,
+     "stack": "tipsy",
+     "per": 40,
      "consume": false
     }
    ],
    "give": {
     "hunger": 0,
-    "fullness": 3,
+    "fullness": 0,
     "tipsy": 0,
     "hype": 0
    },
-   "fanMult": null,
    "rest": null,
-   "convert": "double",
-   "text": "포만 상태의 드워프는 지나칩니다. 허기 1당 요금 +48. 허기를 두 배의 포만감으로 바꿉니다. 포만감 +3."
+   "convert": null,
+   "landmark": {
+    "preTipsy": 12
+   },
+   "text": "취기 +12. 취기 1당 요금 +40."
   },
   {
-   "id": "rest_A2",
-   "name": "공원 II",
-   "nameEn": "Park II",
+   "id": "lm_bar_food",
+   "name": "다이닝 바",
+   "nameEn": "Dining Bar",
    "kinds": [
-    "휴식"
+    "식당",
+    "술집"
    ],
-   "kindKey": "rest",
-   "line": "A",
-   "tier": 2,
-   "fee": 0,
-   "skip": null,
-   "read": [],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": {
-    "mode": "per",
-    "per": 1,
-    "gain": 1
-   },
-   "text": "피로 1당 만족도 +1."
-  },
-  {
-   "id": "rest_B2",
-   "name": "여관 II",
-   "nameEn": "Inn II",
-   "kinds": [
-    "휴식"
-   ],
-   "kindKey": "rest",
-   "line": "B",
-   "tier": 2,
-   "fee": 16,
-   "skip": null,
-   "read": [],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": {
-    "mode": "consumePer",
-    "per": 1,
-    "gain": 2
-   },
-   "text": "피로를 모두 소모합니다. 소모한 피로 1당 만족도 +2."
-  },
-  {
-   "id": "rest_M2",
-   "name": "공원·여관 II",
-   "nameEn": "Park & Inn II",
-   "kinds": [
-    "휴식"
-   ],
-   "kindKey": "rest",
-   "line": "M",
-   "tier": 2,
-   "fee": 8,
-   "skip": null,
-   "read": [],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": {
-    "mode": "halfPer",
-    "per": 1,
-    "gain": 1
-   },
-   "text": "피로 1당 만족도 +1. 그 뒤 피로의 절반을 소모합니다."
-  },
-  {
-   "id": "rest_A3",
-   "name": "공원 III",
-   "nameEn": "Park III",
-   "kinds": [
-    "휴식"
-   ],
-   "kindKey": "rest",
-   "line": "A",
-   "tier": 3,
-   "fee": 0,
-   "skip": null,
-   "read": [],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": {
-    "mode": "per",
-    "per": 1,
-    "gain": 2
-   },
-   "text": "피로 1당 만족도 +2."
-  },
-  {
-   "id": "rest_B3",
-   "name": "여관 III",
-   "nameEn": "Inn III",
-   "kinds": [
-    "휴식"
-   ],
-   "kindKey": "rest",
-   "line": "B",
-   "tier": 3,
-   "fee": 36,
-   "skip": null,
-   "read": [],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": {
-    "mode": "consumePer",
-    "per": 1,
-    "gain": 3
-   },
-   "text": "피로를 모두 소모합니다. 소모한 피로 1당 만족도 +3."
-  },
-  {
-   "id": "rest_M3",
-   "name": "공원·여관 III",
-   "nameEn": "Park & Inn III",
-   "kinds": [
-    "휴식"
-   ],
-   "kindKey": "rest",
-   "line": "M",
-   "tier": 3,
-   "fee": 18,
-   "skip": null,
-   "read": [],
-   "give": {
-    "hunger": 0,
-    "fullness": 0,
-    "tipsy": 0,
-    "hype": 0
-   },
-   "fanMult": null,
-   "rest": {
-    "mode": "halfPer",
-    "per": 1,
-    "gain": 2
-   },
-   "text": "피로 1당 만족도 +2. 그 뒤 피로의 절반을 소모합니다."
-  },
-  {
-   "id": "rest_A4",
-   "name": "공원 IV",
-   "nameEn": "Park IV",
-   "kinds": [
-    "휴식"
-   ],
-   "kindKey": "rest",
-   "line": "A",
+   "kindKey": "landmark",
    "tier": 4,
-   "fee": 0,
-   "skip": null,
-   "read": [],
+   "fee": 96,
+   "read": [
+    {
+     "stack": "hunger",
+     "per": 112,
+     "consume": false
+    }
+   ],
    "give": {
     "hunger": 0,
     "fullness": 0,
     "tipsy": 0,
     "hype": 0
    },
-   "fanMult": null,
-   "rest": {
-    "mode": "per",
-    "per": 1,
-    "gain": 3
+   "rest": null,
+   "convert": "all",
+   "landmark": {
+    "from": "hunger",
+    "to": "tipsy",
+    "emptyStomach": true
    },
-   "keep": "tired",
-   "text": "피로 1당 만족도 +3. 드워프의 피로는 바퀴를 마쳐도 사라지지 않습니다."
+   "text": "허기 1당 요금 +112. 읽은 허기만큼 취기를 줍니다. 허기를 뒤집습니다."
   },
   {
-   "id": "rest_B4",
-   "name": "여관 IV",
-   "nameEn": "Inn IV",
+   "id": "lm_fun_gym",
+   "name": "볼링장",
+   "nameEn": "Bowling Alley",
    "kinds": [
-    "휴식"
+    "운동",
+    "오락"
    ],
-   "kindKey": "rest",
-   "line": "B",
+   "kindKey": "landmark",
    "tier": 4,
-   "fee": 64,
-   "skip": null,
+   "fee": 224,
+   "read": [
+    {
+     "stack": "tipsy",
+     "per": 88,
+     "consume": false
+    }
+   ],
+   "give": {
+    "hunger": 0,
+    "fullness": 0,
+    "tipsy": 0,
+    "hype": 0
+   },
+   "rest": null,
+   "convert": null,
+   "landmark": {
+    "from": "tipsy",
+    "to": "hunger"
+   },
+   "text": "취기 1당 요금 +88. 읽은 취기만큼 허기를 줍니다."
+  },
+  {
+   "id": "lm_gym_mall",
+   "name": "스포츠 용품점",
+   "nameEn": "Sporting Goods",
+   "kinds": [
+    "운동",
+    "쇼핑"
+   ],
+   "kindKey": "landmark",
+   "tier": 4,
+   "fee": 256,
+   "read": [
+    {
+     "stack": "hype",
+     "per": 320,
+     "consume": true
+    }
+   ],
+   "give": {
+    "hunger": 0,
+    "fullness": 0,
+    "tipsy": 0,
+    "hype": 0
+   },
+   "rest": null,
+   "convert": null,
+   "landmark": {
+    "from": "hype",
+    "to": "hunger"
+   },
+   "text": "행복 1당 요금 +320. 행복을 모두 씁니다. 쓴 행복만큼 허기를 줍니다."
+  },
+  {
+   "id": "lm_bar_mall",
+   "name": "와인 가게",
+   "nameEn": "Wine Shop",
+   "kinds": [
+    "술집",
+    "쇼핑"
+   ],
+   "kindKey": "landmark",
+   "tier": 4,
+   "fee": 192,
+   "read": [
+    {
+     "stack": "hype",
+     "per": 360,
+     "consume": true
+    }
+   ],
+   "give": {
+    "hunger": 0,
+    "fullness": 0,
+    "tipsy": 0,
+    "hype": 0
+   },
+   "rest": null,
+   "convert": null,
+   "landmark": {
+    "from": "hype",
+    "to": "tipsy"
+   },
+   "text": "행복 1당 요금 +360. 행복을 모두 씁니다. 쓴 행복만큼 취기를 줍니다."
+  },
+  {
+   "id": "lm_food_fun",
+   "name": "테마 레스토랑",
+   "nameEn": "Theme Restaurant",
+   "kinds": [
+    "식당",
+    "오락"
+   ],
+   "kindKey": "landmark",
+   "tier": 4,
+   "fee": 192,
    "read": [],
    "give": {
     "hunger": 0,
@@ -2399,14 +847,112 @@
     "tipsy": 0,
     "hype": 0
    },
-   "fanMult": null,
-   "rest": {
-    "mode": "consumePer",
-    "per": 1,
-    "gain": 5
+   "rest": null,
+   "convert": "all",
+   "landmark": {
+    "product": {
+     "a": "hunger",
+     "b": "tipsy",
+     "per": 10
+    }
    },
-   "carryHalf": true,
-   "text": "피로를 모두 소모합니다. 소모한 피로 1당 만족도 +5. 소모한 피로의 절반을 다음 바퀴에 갖고 시작합니다."
+   "text": "허기와 취기를 곱한 수 1당 요금 +10. 허기를 뒤집습니다."
+  },
+  {
+   "id": "lm_food_mall",
+   "name": "야시장",
+   "nameEn": "Night Market",
+   "kinds": [
+    "식당",
+    "쇼핑"
+   ],
+   "kindKey": "landmark",
+   "tier": 4,
+   "fee": 224,
+   "read": [
+    {
+     "stack": "hype",
+     "per": 0,
+     "consume": true
+    }
+   ],
+   "give": {
+    "hunger": 0,
+    "fullness": 0,
+    "tipsy": 0,
+    "hype": 0
+   },
+   "rest": null,
+   "convert": "all",
+   "landmark": {
+    "product": {
+     "a": "hunger",
+     "b": "hype",
+     "per": 72
+    }
+   },
+   "text": "허기와 행복을 곱한 수 1당 요금 +72. 허기를 뒤집고 행복을 모두 씁니다."
+  },
+  {
+   "id": "lm_fun_mall",
+   "name": "장난감 가게",
+   "nameEn": "Toy Store",
+   "kinds": [
+    "오락",
+    "쇼핑"
+   ],
+   "kindKey": "landmark",
+   "tier": 4,
+   "fee": 288,
+   "read": [
+    {
+     "stack": "hype",
+     "per": 0,
+     "consume": true
+    }
+   ],
+   "give": {
+    "hunger": 0,
+    "fullness": 0,
+    "tipsy": 0,
+    "hype": 0
+   },
+   "rest": null,
+   "convert": null,
+   "landmark": {
+    "product": {
+     "a": "tipsy",
+     "b": "hype",
+     "per": 32
+    }
+   },
+   "text": "취기와 행복을 곱한 수 1당 요금 +32. 행복을 모두 씁니다."
+  },
+  {
+   "id": "lm_bar_gym",
+   "name": "스포츠 바",
+   "nameEn": "Sports Bar",
+   "kinds": [
+    "운동",
+    "술집"
+   ],
+   "kindKey": "landmark",
+   "tier": 4,
+   "fee": 128,
+   "read": [],
+   "give": {
+    "hunger": 0,
+    "fullness": 0,
+    "tipsy": 0,
+    "hype": 0
+   },
+   "rest": null,
+   "convert": null,
+   "landmark": {
+    "preHunger": 14,
+    "preTipsy": 14
+   },
+   "text": "허기 +14. 취기 +14."
   }
  ],
  "supports": [
@@ -2429,22 +975,6 @@
    "text": "드워프가 지나갈 때 포만감을 모두 소모합니다. 허기 +1."
   },
   {
-   "id": "busking_spot",
-   "name": "버스킹 존",
-   "nameEn": "Busking Spot",
-   "func": "채운다",
-   "size": 1,
-   "effect": {
-    "type": "pass",
-    "convert": {
-     "from": "tipsy",
-     "to": "hype"
-    }
-   },
-   "passing": true,
-   "text": "드워프가 지나갈 때 취기를 모두 흥으로 바꿉니다."
-  },
-  {
    "id": "university",
    "name": "대학교",
    "nameEn": "University",
@@ -2460,22 +990,6 @@
    "text": "앞뒤 매장은 매출 ×½. 그 매장이 주는 스택 두 배."
   },
   {
-   "id": "photo_zone",
-   "name": "포토존",
-   "nameEn": "Photo Zone",
-   "func": "채운다",
-   "size": 1,
-   "effect": {
-    "type": "pass",
-    "convert": {
-     "from": "tired",
-     "to": "hype"
-    }
-   },
-   "passing": true,
-   "text": "드워프가 지나갈 때 피로를 모두 흥으로 바꿉니다."
-  },
-  {
    "id": "jumbotron",
    "name": "대형 전광판",
    "nameEn": "Jumbotron",
@@ -2485,7 +999,7 @@
     "type": "keepHalf",
     "div": 2
    },
-   "text": "모든 스택이 바퀴를 마쳐도 절반 남습니다."
+   "text": "허기, 포만감, 취기가 하루를 마쳐도 절반 남습니다."
   },
   {
    "id": "convention",
@@ -2498,7 +1012,7 @@
     "multiply": 4,
     "once": true
    },
-   "text": "바퀴마다 한 번, 이 건물에 온 드워프의 허기, 포만감, 취기, 흥이 네 배가 됩니다."
+   "text": "하루에 한 번, 이 건물에 온 드워프의 허기, 포만감, 취기가 네 배가 됩니다."
   },
   {
    "id": "vip_lounge",
@@ -2600,7 +1114,7 @@
    },
    "aim": true,
    "mult": true,
-   "text": "다음 매장은 추가 바퀴에서 매출 ×3. 기본 바퀴에는 닫습니다."
+   "text": "다음 매장은 더 묵는 날에 매출 ×3. 기본 날수에는 닫습니다."
   },
   {
    "id": "vault",
@@ -2661,20 +1175,20 @@
    "text": "이 건물 뒤의 매장은 모두 매출 ×8. 이 건물 앞의 매장은 매출을 내지 않습니다."
   },
   {
-   "id": "night_market",
-   "name": "야시장",
-   "nameEn": "Night Market",
+   "id": "downtown",
+   "name": "번화가",
+   "nameEn": "Downtown",
    "func": "키운다",
    "size": 1,
    "effect": {
     "type": "grower",
-    "cond": "stacks3",
+    "cond": "states",
     "target": "next",
     "amount": 2
    },
    "aim": true,
    "passing": true,
-   "text": "드워프가 지나갈 때, 3 이상인 스택 하나마다 다음 매장은 배율 +0.2."
+   "text": "드워프가 지나갈 때, 드워프의 상태 하나마다 다음 매장은 배율 +0.2."
   },
   {
    "id": "regular_ledger",
@@ -2753,7 +1267,7 @@
     "times": 1
    },
    "passing": true,
-   "text": "드워프가 지나갈 때, 가장 큰 매장을 여기서도 이용합니다."
+   "text": "드워프가 지나갈 때, 가장 큰 매장을 여기서도 이용합니다. 기운을 쓰지 않습니다."
   },
   {
    "id": "regular_customer",
@@ -2778,7 +1292,7 @@
     "type": "festival",
     "mult": 2
    },
-   "text": "이 건물을 지난 드워프는 그 바퀴 동안 만족도를 두 배로 얻습니다. 피로도 두 배로 쌓입니다."
+   "text": "이 건물을 지난 드워프는 그날 행복을 두 배로 얻습니다. 기운도 두 칸씩 씁니다."
   },
   {
    "id": "ferris",
@@ -2791,7 +1305,7 @@
     "times": 4
    },
    "passing": true,
-   "text": "드워프가 지나갈 때, 가장 큰 매장을 여기서 네 번 이용합니다."
+   "text": "드워프가 지나갈 때, 가장 큰 매장을 여기서 네 번 이용합니다. 기운을 쓰지 않습니다."
   },
   {
    "id": "skybridge",
@@ -2813,7 +1327,7 @@
    "effect": {
     "type": "guide"
    },
-   "text": "이 건물을 지난 드워프는 그 바퀴 동안 싫어하는 업종이 없습니다."
+   "text": "이 건물을 지난 드워프는 그날 싫어하는 업종이 없습니다."
   },
   {
    "id": "combined_menu",
@@ -2840,7 +1354,7 @@
     "mult": 6
    },
    "mult": true,
-   "text": "이번 바퀴에 서로 다른 업종 넷을 이용한 드워프가 이 건물을 지나면, 그 바퀴가 끝날 때까지 이용하는 매장은 매출 ×6."
+   "text": "오늘 서로 다른 업종 넷을 이용한 드워프가 이 건물을 지나면, 그날이 끝날 때까지 이용하는 매장은 매출 ×6."
   },
   {
    "id": "bank",
@@ -2899,7 +1413,7 @@
     "type": "tip_box",
     "cap": 3
    },
-   "text": "드워프가 추가 바퀴를 돌 때마다 상품권 1장. 웨이브마다 3장까지."
+   "text": "드워프가 하루를 더 묵을 때마다 상품권 1장. 웨이브마다 3장까지."
   },
   {
    "id": "duty_free",
@@ -3013,9 +1527,9 @@
    "on": "shop",
    "where": "매장",
    "effect": {
-    "giveHype": 3
+    "giveHype": 1
    },
-   "text": "이 매장을 이용한 드워프는 흥 +3."
+   "text": "이 매장을 이용한 드워프는 행복 +1."
   },
   {
    "id": "famous",
@@ -3025,9 +1539,9 @@
    "where": "매장",
    "effect": {
     "mult": 2,
-    "tired": 2
+    "tired": 1
    },
-   "text": "이 매장은 매출 ×2. 이용한 드워프는 피로 +2."
+   "text": "이 매장은 매출 ×2. 이용한 드워프는 기운을 한 칸 더 씁니다."
   },
   {
    "id": "open_run",
@@ -3038,7 +1552,7 @@
    "effect": {
     "emptyMult": 3
    },
-   "text": "이 매장은 스택이 하나도 없는 드워프에게 매출 ×3."
+   "text": "이 매장은 상태가 하나도 없는 드워프에게 매출 ×3."
   },
   {
    "id": "delivery",
@@ -3061,17 +1575,6 @@
     "grow": 1
    },
    "text": "드워프가 이 매장을 이용할 때마다 배율 +0.1."
-  },
-  {
-   "id": "playroom",
-   "name": "놀이방",
-   "nameEn": "Playroom",
-   "on": "shop",
-   "where": "매장",
-   "effect": {
-    "sat": 1
-   },
-   "text": "이 매장을 이용한 드워프는 만족도 +1."
   },
   {
    "id": "tip_jar",
@@ -3118,7 +1621,7 @@
    "effect": {
     "extraLapMult": 2
    },
-   "text": "이 건물이 주는 매출의 곱이 추가 바퀴에서 두 배가 됩니다."
+   "text": "이 건물이 주는 매출의 곱이 더 묵는 날에 두 배가 됩니다."
   }
  ],
  "tiles": [
@@ -3192,8 +1695,8 @@
    "nameEn": "Gourmet",
    "likes": [
     "식당",
-    "카페",
-    "술집"
+    "술집",
+    "오락"
    ],
    "dislike": null,
    "quirk": "skipUnliked",
@@ -3204,13 +1707,13 @@
    "name": "순례자",
    "nameEn": "Pilgrim",
    "likes": [
-    "공연",
     "쇼핑",
-    "카페"
+    "운동",
+    "오락"
    ],
    "dislike": null,
    "quirk": "oneLap",
-   "text": "기본으로 1바퀴만 돕니다.",
+   "text": "기본으로 하루만 묵습니다.",
    "baseLaps": 1
   },
   {
@@ -3219,8 +1722,8 @@
    "nameEn": "Teetotaler",
    "likes": [
     "운동",
-    "카페",
-    "쇼핑"
+    "쇼핑",
+    "식당"
    ],
    "dislike": null,
    "quirk": "noTipsy",
@@ -3233,7 +1736,7 @@
    "likes": [
     "술집",
     "오락",
-    "공연"
+    "쇼핑"
    ],
    "dislike": null,
    "quirk": "noHunger",
@@ -3250,7 +1753,7 @@
    ],
    "dislike": null,
    "quirk": "noHype",
-   "text": "흥을 받지 않습니다."
+   "text": "행복을 받지 않습니다."
   },
   {
    "id": "auditor",
@@ -3315,7 +1818,7 @@
    "effect": {
     "baseLaps": 1
    },
-   "text": "모든 드워프가 기본으로 1바퀴를 더 돕니다."
+   "text": "모든 드워프가 기본으로 하루를 더 묵습니다."
   },
   {
    "id": "sign_dereg",
@@ -3368,7 +1871,7 @@
      "hunger": 2
     }
    },
-   "text": "바퀴를 시작할 때 허기 +2."
+   "text": "하루를 시작할 때 허기 +2."
   },
   {
    "id": "well_fed",
@@ -3379,7 +1882,7 @@
      "fullness": 2
     }
    },
-   "text": "바퀴를 시작할 때 포만감 +2."
+   "text": "하루를 시작할 때 포만감 +2."
   },
   {
    "id": "tipsy",
@@ -3390,7 +1893,7 @@
      "tipsy": 2
     }
    },
-   "text": "바퀴를 시작할 때 취기 +2."
+   "text": "하루를 시작할 때 취기 +2."
   },
   {
    "id": "cheerful",
@@ -3398,10 +1901,10 @@
    "nameEn": "Cheerful",
    "effect": {
     "lapStart": {
-     "hype": 2
+     "hype": 1
     }
    },
-   "text": "바퀴를 시작할 때 흥 +2."
+   "text": "하루를 시작할 때 행복 +1."
   },
   {
    "id": "easygoing",
@@ -3410,7 +1913,7 @@
    "effect": {
     "baseLaps": 3
    },
-   "text": "기본으로 3바퀴를 돕니다."
+   "text": "기본으로 사흘을 묵습니다."
   }
  ],
  "dwarves": [
@@ -3419,10 +1922,9 @@
    "name": "누가딤",
    "nameEn": "Nugadim",
    "likes": [
-    "운동",
-    "식당"
+    "운동"
    ],
-   "dislike": "카페",
+   "dislike": "식당",
    "gender": "m"
   },
   {
@@ -3430,10 +1932,9 @@
    "name": "아두마",
    "nameEn": "Aduma",
    "likes": [
-    "운동",
     "식당"
    ],
-   "dislike": "술집",
+   "dislike": "쇼핑",
    "gender": "f"
   },
   {
@@ -3441,10 +1942,9 @@
    "name": "틴카",
    "nameEn": "Tinka",
    "likes": [
-    "운동",
-    "식당"
+    "오락"
    ],
-   "dislike": "오락",
+   "dislike": "술집",
    "gender": "f"
   },
   {
@@ -3452,10 +1952,9 @@
    "name": "히보리",
    "nameEn": "Hibori",
    "likes": [
-    "운동",
-    "식당"
+    "운동"
    ],
-   "dislike": "공연",
+   "dislike": "술집",
    "gender": "f"
   },
   {
@@ -3463,10 +1962,9 @@
    "name": "기라",
    "nameEn": "Gira",
    "likes": [
-    "운동",
-    "식당"
+    "술집"
    ],
-   "dislike": "쇼핑",
+   "dislike": "운동",
    "gender": "f"
   },
   {
@@ -3474,10 +1972,9 @@
    "name": "룸본",
    "nameEn": "Rumbon",
    "likes": [
-    "운동",
-    "카페"
+    "오락"
    ],
-   "dislike": "술집",
+   "dislike": "쇼핑",
    "gender": "m"
   },
   {
@@ -3485,8 +1982,7 @@
    "name": "라모티",
    "nameEn": "Ramoti",
    "likes": [
-    "운동",
-    "카페"
+    "운동"
    ],
    "dislike": "오락",
    "gender": "f"
@@ -3496,10 +1992,9 @@
    "name": "타림",
    "nameEn": "Tarim",
    "likes": [
-    "운동",
-    "카페"
+    "술집"
    ],
-   "dislike": "공연",
+   "dislike": "식당",
    "gender": "m"
   },
   {
@@ -3507,10 +2002,9 @@
    "name": "투마니",
    "nameEn": "Tumani",
    "likes": [
-    "운동",
-    "카페"
+    "쇼핑"
    ],
-   "dislike": "쇼핑",
+   "dislike": "운동",
    "gender": "f"
   },
   {
@@ -3518,10 +2012,9 @@
    "name": "라문",
    "nameEn": "Ramun",
    "likes": [
-    "운동",
-    "술집"
+    "운동"
    ],
-   "dislike": "카페",
+   "dislike": "쇼핑",
    "gender": "m"
   },
   {
@@ -3529,7 +2022,6 @@
    "name": "도바니",
    "nameEn": "Dobani",
    "likes": [
-    "운동",
     "술집"
    ],
    "dislike": "오락",
@@ -3540,10 +2032,9 @@
    "name": "구로빈",
    "nameEn": "Gurobin",
    "likes": [
-    "운동",
-    "술집"
+    "쇼핑"
    ],
-   "dislike": "공연",
+   "dislike": "식당",
    "gender": "m"
   },
   {
@@ -3551,10 +2042,9 @@
    "name": "에룬",
    "nameEn": "Erun",
    "likes": [
-    "운동",
-    "술집"
+    "식당"
    ],
-   "dislike": "쇼핑",
+   "dislike": "운동",
    "gender": "m"
   },
   {
@@ -3562,10 +2052,9 @@
    "name": "발둔",
    "nameEn": "Baldun",
    "likes": [
-    "운동",
-    "오락"
+    "술집"
    ],
-   "dislike": "카페",
+   "dislike": "쇼핑",
    "gender": "m"
   },
   {
@@ -3573,8 +2062,7 @@
    "name": "두가밀",
    "nameEn": "Dugamil",
    "likes": [
-    "운동",
-    "오락"
+    "쇼핑"
    ],
    "dislike": "술집",
    "gender": "m"
@@ -3584,10 +2072,9 @@
    "name": "니바돈",
    "nameEn": "Nibadon",
    "likes": [
-    "운동",
-    "오락"
+    "식당"
    ],
-   "dislike": "공연",
+   "dislike": "술집",
    "gender": "m"
   },
   {
@@ -3595,10 +2082,9 @@
    "name": "헤단",
    "nameEn": "Hedan",
    "likes": [
-    "운동",
     "오락"
    ],
-   "dislike": "쇼핑",
+   "dislike": "운동",
    "gender": "m"
   },
   {
@@ -3606,10 +2092,9 @@
    "name": "호라빈",
    "nameEn": "Horabin",
    "likes": [
-    "운동",
-    "공연"
+    "쇼핑"
    ],
-   "dislike": "카페",
+   "dislike": "오락",
    "gender": "m"
   },
   {
@@ -3617,10 +2102,9 @@
    "name": "온디",
    "nameEn": "Ondi",
    "likes": [
-    "운동",
-    "공연"
+    "식당"
    ],
-   "dislike": "술집",
+   "dislike": "오락",
    "gender": "f"
   },
   {
@@ -3628,10 +2112,9 @@
    "name": "오빌",
    "nameEn": "Obil",
    "likes": [
-    "운동",
-    "공연"
+    "오락"
    ],
-   "dislike": "오락",
+   "dislike": "식당",
    "gender": "m"
   },
   {
@@ -3639,10 +2122,9 @@
    "name": "할디",
    "nameEn": "Haldi",
    "likes": [
-    "운동",
-    "공연"
+    "운동"
    ],
-   "dislike": "쇼핑",
+   "dislike": "식당",
    "gender": "f"
   },
   {
@@ -3650,10 +2132,9 @@
    "name": "카돔",
    "nameEn": "Kadom",
    "likes": [
-    "운동",
-    "쇼핑"
+    "식당"
    ],
-   "dislike": "카페",
+   "dislike": "쇼핑",
    "gender": "m"
   },
   {
@@ -3661,8 +2142,7 @@
    "name": "우바리",
    "nameEn": "Ubari",
    "likes": [
-    "운동",
-    "쇼핑"
+    "오락"
    ],
    "dislike": "술집",
    "gender": "f"
@@ -3672,10 +2152,9 @@
    "name": "투리",
    "nameEn": "Turi",
    "likes": [
-    "운동",
-    "쇼핑"
+    "운동"
    ],
-   "dislike": "오락",
+   "dislike": "술집",
    "gender": "f"
   },
   {
@@ -3683,10 +2162,9 @@
    "name": "이바곤",
    "nameEn": "Ibagon",
    "likes": [
-    "운동",
-    "쇼핑"
+    "술집"
    ],
-   "dislike": "공연",
+   "dislike": "운동",
    "gender": "m"
   },
   {
@@ -3694,10 +2172,9 @@
    "name": "칸다",
    "nameEn": "Kanda",
    "likes": [
-    "식당",
-    "카페"
+    "오락"
    ],
-   "dislike": "운동",
+   "dislike": "쇼핑",
    "gender": "f"
   },
   {
@@ -3705,10 +2182,9 @@
    "name": "볼가",
    "nameEn": "Bolga",
    "likes": [
-    "식당",
-    "카페"
+    "운동"
    ],
-   "dislike": "술집",
+   "dislike": "오락",
    "gender": "f"
   },
   {
@@ -3716,10 +2192,9 @@
    "name": "테곤",
    "nameEn": "Tegon",
    "likes": [
-    "식당",
-    "카페"
+    "술집"
    ],
-   "dislike": "오락",
+   "dislike": "식당",
    "gender": "m"
   },
   {
@@ -3727,10 +2202,9 @@
    "name": "다누비",
    "nameEn": "Danubi",
    "likes": [
-    "식당",
-    "카페"
+    "쇼핑"
    ],
-   "dislike": "공연",
+   "dislike": "운동",
    "gender": "f"
   },
   {
@@ -3738,8 +2212,7 @@
    "name": "감빌",
    "nameEn": "Gambil",
    "likes": [
-    "식당",
-    "카페"
+    "운동"
    ],
    "dislike": "쇼핑",
    "gender": "m"
@@ -3749,10 +2222,9 @@
    "name": "보나둔",
    "nameEn": "Bonadun",
    "likes": [
-    "식당",
     "술집"
    ],
-   "dislike": "운동",
+   "dislike": "오락",
    "gender": "m"
   },
   {
@@ -3760,10 +2232,9 @@
    "name": "몰칸",
    "nameEn": "Molkan",
    "likes": [
-    "식당",
-    "술집"
+    "쇼핑"
    ],
-   "dislike": "카페",
+   "dislike": "식당",
    "gender": "m"
   },
   {
@@ -3771,10 +2242,9 @@
    "name": "코리단",
    "nameEn": "Koridan",
    "likes": [
-    "식당",
-    "술집"
+    "식당"
    ],
-   "dislike": "오락",
+   "dislike": "운동",
    "gender": "m"
   },
   {
@@ -3782,10 +2252,9 @@
    "name": "할곤",
    "nameEn": "Halgon",
    "likes": [
-    "식당",
     "술집"
    ],
-   "dislike": "공연",
+   "dislike": "쇼핑",
    "gender": "m"
   },
   {
@@ -3793,10 +2262,9 @@
    "name": "히바",
    "nameEn": "Hiba",
    "likes": [
-    "식당",
-    "술집"
+    "쇼핑"
    ],
-   "dislike": "쇼핑",
+   "dislike": "술집",
    "gender": "f"
   },
   {
@@ -3804,10 +2272,9 @@
    "name": "토빈",
    "nameEn": "Tobin",
    "likes": [
-    "식당",
-    "오락"
+    "식당"
    ],
-   "dislike": "운동",
+   "dislike": "술집",
    "gender": "m"
   },
   {
@@ -3815,10 +2282,9 @@
    "name": "마론",
    "nameEn": "Maron",
    "likes": [
-    "식당",
     "오락"
    ],
-   "dislike": "카페",
+   "dislike": "운동",
    "gender": "m"
   },
   {
@@ -3826,10 +2292,9 @@
    "name": "가도니",
    "nameEn": "Gadoni",
    "likes": [
-    "식당",
-    "오락"
+    "쇼핑"
    ],
-   "dislike": "술집",
+   "dislike": "오락",
    "gender": "f"
   },
   {
@@ -3837,10 +2302,9 @@
    "name": "토구람",
    "nameEn": "Toguram",
    "likes": [
-    "식당",
-    "오락"
+    "식당"
    ],
-   "dislike": "공연",
+   "dislike": "오락",
    "gender": "m"
   },
   {
@@ -3848,10 +2312,9 @@
    "name": "틸키",
    "nameEn": "Tilki",
    "likes": [
-    "식당",
     "오락"
    ],
-   "dislike": "쇼핑",
+   "dislike": "식당",
    "gender": "f"
   },
   {
@@ -3859,10 +2322,9 @@
    "name": "다고림",
    "nameEn": "Dagorim",
    "likes": [
-    "식당",
-    "공연"
+    "운동"
    ],
-   "dislike": "운동",
+   "dislike": "식당",
    "gender": "m"
   },
   {
@@ -3870,10 +2332,9 @@
    "name": "로기",
    "nameEn": "Rogi",
    "likes": [
-    "식당",
-    "공연"
+    "식당"
    ],
-   "dislike": "카페",
+   "dislike": "쇼핑",
    "gender": "f"
   },
   {
@@ -3881,8 +2342,7 @@
    "name": "두가라",
    "nameEn": "Dugara",
    "likes": [
-    "식당",
-    "공연"
+    "오락"
    ],
    "dislike": "술집",
    "gender": "f"
@@ -3892,10 +2352,9 @@
    "name": "기돈",
    "nameEn": "Gidon",
    "likes": [
-    "식당",
-    "공연"
+    "운동"
    ],
-   "dislike": "오락",
+   "dislike": "술집",
    "gender": "m"
   },
   {
@@ -3903,10 +2362,9 @@
    "name": "카무디",
    "nameEn": "Kamudi",
    "likes": [
-    "식당",
-    "공연"
+    "술집"
    ],
-   "dislike": "쇼핑",
+   "dislike": "운동",
    "gender": "f"
   },
   {
@@ -3914,10 +2372,9 @@
    "name": "나툰",
    "nameEn": "Natun",
    "likes": [
-    "식당",
-    "쇼핑"
+    "오락"
    ],
-   "dislike": "운동",
+   "dislike": "쇼핑",
    "gender": "m"
   },
   {
@@ -3925,10 +2382,9 @@
    "name": "바리나",
    "nameEn": "Barina",
    "likes": [
-    "식당",
-    "쇼핑"
+    "운동"
    ],
-   "dislike": "카페",
+   "dislike": "오락",
    "gender": "f"
   },
   {
@@ -3936,10 +2392,9 @@
    "name": "간티",
    "nameEn": "Ganti",
    "likes": [
-    "식당",
-    "쇼핑"
+    "술집"
    ],
-   "dislike": "술집",
+   "dislike": "식당",
    "gender": "f"
   },
   {
@@ -3947,10 +2402,9 @@
    "name": "군타",
    "nameEn": "Gunta",
    "likes": [
-    "식당",
     "쇼핑"
    ],
-   "dislike": "오락",
+   "dislike": "운동",
    "gender": "f"
   },
   {
@@ -3958,10 +2412,9 @@
    "name": "솔마",
    "nameEn": "Solma",
    "likes": [
-    "식당",
-    "쇼핑"
+    "운동"
    ],
-   "dislike": "공연",
+   "dislike": "쇼핑",
    "gender": "f"
   },
   {
@@ -3969,10 +2422,9 @@
    "name": "발타",
    "nameEn": "Balta",
    "likes": [
-    "카페",
     "술집"
    ],
-   "dislike": "운동",
+   "dislike": "오락",
    "gender": "f"
   },
   {
@@ -3980,10 +2432,9 @@
    "name": "고바디",
    "nameEn": "Gobadi",
    "likes": [
-    "카페",
-    "술집"
+    "쇼핑"
    ],
-   "dislike": "오락",
+   "dislike": "식당",
    "gender": "f"
   },
   {
@@ -3991,10 +2442,9 @@
    "name": "에두가",
    "nameEn": "Eduga",
    "likes": [
-    "카페",
-    "술집"
+    "식당"
    ],
-   "dislike": "공연",
+   "dislike": "운동",
    "gender": "f"
   },
   {
@@ -4002,7 +2452,6 @@
    "name": "부나돔",
    "nameEn": "Bunadom",
    "likes": [
-    "카페",
     "술집"
    ],
    "dislike": "쇼핑",
@@ -4013,10 +2462,9 @@
    "name": "노다림",
    "nameEn": "Nodarim",
    "likes": [
-    "카페",
-    "오락"
+    "쇼핑"
    ],
-   "dislike": "운동",
+   "dislike": "술집",
    "gender": "m"
   },
   {
@@ -4024,8 +2472,7 @@
    "name": "모로간",
    "nameEn": "Morogan",
    "likes": [
-    "카페",
-    "오락"
+    "식당"
    ],
    "dislike": "술집",
    "gender": "m"
@@ -4035,10 +2482,9 @@
    "name": "오루기",
    "nameEn": "Orugi",
    "likes": [
-    "카페",
     "오락"
    ],
-   "dislike": "공연",
+   "dislike": "운동",
    "gender": "f"
   },
   {
@@ -4046,10 +2492,9 @@
    "name": "타누가",
    "nameEn": "Tanuga",
    "likes": [
-    "카페",
-    "오락"
+    "쇼핑"
    ],
-   "dislike": "쇼핑",
+   "dislike": "오락",
    "gender": "f"
   },
   {
@@ -4057,10 +2502,9 @@
    "name": "엘다",
    "nameEn": "Elda",
    "likes": [
-    "카페",
-    "공연"
+    "식당"
    ],
-   "dislike": "운동",
+   "dislike": "오락",
    "gender": "f"
   },
   {
@@ -4068,10 +2512,9 @@
    "name": "마노둔",
    "nameEn": "Manodun",
    "likes": [
-    "카페",
-    "공연"
+    "오락"
    ],
-   "dislike": "술집",
+   "dislike": "식당",
    "gender": "m"
   },
   {
@@ -4079,10 +2522,9 @@
    "name": "다군",
    "nameEn": "Dagun",
    "likes": [
-    "카페",
-    "공연"
+    "운동"
    ],
-   "dislike": "오락",
+   "dislike": "식당",
    "gender": "m"
   },
   {
@@ -4090,8 +2532,7 @@
    "name": "부라미",
    "nameEn": "Burami",
    "likes": [
-    "카페",
-    "공연"
+    "식당"
    ],
    "dislike": "쇼핑",
    "gender": "f"
@@ -4101,10 +2542,9 @@
    "name": "니마",
    "nameEn": "Nima",
    "likes": [
-    "카페",
-    "쇼핑"
+    "오락"
    ],
-   "dislike": "운동",
+   "dislike": "술집",
    "gender": "f"
   },
   {
@@ -4112,8 +2552,7 @@
    "name": "네고타",
    "nameEn": "Negota",
    "likes": [
-    "카페",
-    "쇼핑"
+    "운동"
    ],
    "dislike": "술집",
    "gender": "f"
@@ -4123,10 +2562,9 @@
    "name": "사로긴",
    "nameEn": "Sarogin",
    "likes": [
-    "카페",
-    "쇼핑"
+    "술집"
    ],
-   "dislike": "오락",
+   "dislike": "운동",
    "gender": "m"
   },
   {
@@ -4134,10 +2572,9 @@
    "name": "말바",
    "nameEn": "Malba",
    "likes": [
-    "카페",
-    "쇼핑"
+    "오락"
    ],
-   "dislike": "공연",
+   "dislike": "쇼핑",
    "gender": "f"
   },
   {
@@ -4145,10 +2582,9 @@
    "name": "돔발",
    "nameEn": "Dombal",
    "likes": [
-    "술집",
-    "오락"
+    "운동"
    ],
-   "dislike": "운동",
+   "dislike": "오락",
    "gender": "m"
   },
   {
@@ -4156,10 +2592,9 @@
    "name": "비루카",
    "nameEn": "Biruka",
    "likes": [
-    "술집",
-    "오락"
+    "술집"
    ],
-   "dislike": "카페",
+   "dislike": "식당",
    "gender": "f"
   },
   {
@@ -4167,10 +2602,9 @@
    "name": "하도비",
    "nameEn": "Hadobi",
    "likes": [
-    "술집",
-    "오락"
+    "쇼핑"
    ],
-   "dislike": "공연",
+   "dislike": "운동",
    "gender": "f"
   },
   {
@@ -4178,8 +2612,7 @@
    "name": "카디룬",
    "nameEn": "Kadirun",
    "likes": [
-    "술집",
-    "오락"
+    "운동"
    ],
    "dislike": "쇼핑",
    "gender": "m"
@@ -4189,10 +2622,9 @@
    "name": "돌카",
    "nameEn": "Dolka",
    "likes": [
-    "술집",
-    "공연"
+    "술집"
    ],
-   "dislike": "운동",
+   "dislike": "오락",
    "gender": "f"
   },
   {
@@ -4200,10 +2632,9 @@
    "name": "후바론",
    "nameEn": "Hubaron",
    "likes": [
-    "술집",
-    "공연"
+    "쇼핑"
    ],
-   "dislike": "카페",
+   "dislike": "식당",
    "gender": "m"
   },
   {
@@ -4211,10 +2642,9 @@
    "name": "하라군",
    "nameEn": "Haragun",
    "likes": [
-    "술집",
-    "공연"
+    "식당"
    ],
-   "dislike": "오락",
+   "dislike": "운동",
    "gender": "m"
   },
   {
@@ -4222,8 +2652,7 @@
    "name": "호디마",
    "nameEn": "Hodima",
    "likes": [
-    "술집",
-    "공연"
+    "술집"
    ],
    "dislike": "쇼핑",
    "gender": "f"
@@ -4233,10 +2662,9 @@
    "name": "이도바",
    "nameEn": "Idoba",
    "likes": [
-    "술집",
     "쇼핑"
    ],
-   "dislike": "운동",
+   "dislike": "술집",
    "gender": "f"
   },
   {
@@ -4244,10 +2672,9 @@
    "name": "누란",
    "nameEn": "Nuran",
    "likes": [
-    "술집",
-    "쇼핑"
+    "식당"
    ],
-   "dislike": "카페",
+   "dislike": "술집",
    "gender": "m"
   },
   {
@@ -4255,10 +2682,9 @@
    "name": "둘미",
    "nameEn": "Dulmi",
    "likes": [
-    "술집",
-    "쇼핑"
+    "오락"
    ],
-   "dislike": "오락",
+   "dislike": "운동",
    "gender": "f"
   },
   {
@@ -4266,10 +2692,9 @@
    "name": "바로딘",
    "nameEn": "Barodin",
    "likes": [
-    "술집",
     "쇼핑"
    ],
-   "dislike": "공연",
+   "dislike": "오락",
    "gender": "m"
   },
   {
@@ -4277,10 +2702,9 @@
    "name": "소구란",
    "nameEn": "Soguran",
    "likes": [
-    "오락",
-    "공연"
+    "식당"
    ],
-   "dislike": "운동",
+   "dislike": "오락",
    "gender": "m"
   },
   {
@@ -4288,10 +2712,9 @@
    "name": "무키",
    "nameEn": "Muki",
    "likes": [
-    "오락",
-    "공연"
+    "오락"
    ],
-   "dislike": "카페",
+   "dislike": "식당",
    "gender": "f"
   },
   {
@@ -4299,10 +2722,9 @@
    "name": "타보린",
    "nameEn": "Taborin",
    "likes": [
-    "오락",
-    "공연"
+    "운동"
    ],
-   "dislike": "술집",
+   "dislike": "식당",
    "gender": "m"
   },
   {
@@ -4310,8 +2732,7 @@
    "name": "소무티",
    "nameEn": "Somuti",
    "likes": [
-    "오락",
-    "공연"
+    "식당"
    ],
    "dislike": "쇼핑",
    "gender": "f"
@@ -4321,10 +2742,9 @@
    "name": "우돌",
    "nameEn": "Udol",
    "likes": [
-    "오락",
-    "쇼핑"
+    "오락"
    ],
-   "dislike": "운동",
+   "dislike": "술집",
    "gender": "m"
   },
   {
@@ -4332,10 +2752,9 @@
    "name": "두나",
    "nameEn": "Duna",
    "likes": [
-    "오락",
-    "쇼핑"
+    "운동"
    ],
-   "dislike": "카페",
+   "dislike": "술집",
    "gender": "f"
   },
   {
@@ -4343,10 +2762,9 @@
    "name": "하딘",
    "nameEn": "Hadin",
    "likes": [
-    "오락",
-    "쇼핑"
+    "술집"
    ],
-   "dislike": "술집",
+   "dislike": "운동",
    "gender": "m"
   },
   {
@@ -4354,10 +2772,9 @@
    "name": "루간",
    "nameEn": "Rugan",
    "likes": [
-    "오락",
-    "쇼핑"
+    "오락"
    ],
-   "dislike": "공연",
+   "dislike": "쇼핑",
    "gender": "m"
   },
   {
@@ -4365,10 +2782,9 @@
    "name": "탈비",
    "nameEn": "Talbi",
    "likes": [
-    "공연",
-    "쇼핑"
+    "운동"
    ],
-   "dislike": "운동",
+   "dislike": "오락",
    "gender": "f"
   },
   {
@@ -4376,10 +2792,9 @@
    "name": "루미돈",
    "nameEn": "Rumidon",
    "likes": [
-    "공연",
-    "쇼핑"
+    "술집"
    ],
-   "dislike": "카페",
+   "dislike": "식당",
    "gender": "m"
   },
   {
@@ -4387,10 +2802,9 @@
    "name": "쿠바린",
    "nameEn": "Kubarin",
    "likes": [
-    "공연",
     "쇼핑"
    ],
-   "dislike": "술집",
+   "dislike": "운동",
    "gender": "m"
   },
   {
@@ -4398,10 +2812,9 @@
    "name": "고람",
    "nameEn": "Goram",
    "likes": [
-    "공연",
-    "쇼핑"
+    "운동"
    ],
-   "dislike": "오락",
+   "dislike": "쇼핑",
    "gender": "m"
   }
  ]
