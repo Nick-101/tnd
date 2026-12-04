@@ -172,9 +172,8 @@ export function createGame(data, { seed, dislike = true, difficulty, traits = tr
   return api;
 }
 
-// 6.0: 설정의 "꽃밭의 새 효과"를 끈 판에 쓰는 데이터. 데이터를 둘로 두지 않고 꽃밭의 효과만 데모 1의 것으로 바꾼다.
-// 데모 1의 꽃밭: 보드의 공원 요금 +(같은 값). 값은 데이터의 것을 그대로 쓴다.
-export function dataWithOldFlowerbed(data) {
-  return { ...data, buildings: data.buildings.map(b => (b.effect && b.effect.type === 'feeKindAll' && b.name === '꽃밭'
-    ? { ...b, effect: { type: 'feeBuildingAll', building: '공원', amount: b.effect.amount }, text: `보드의 공원 요금 +${b.effect.amount}` } : b)) };
+// 6.0: 설정의 "꽃밭의 새 효과"를 끈 판에 쓰는 데이터. 데이터의 oldTexts(1.0의 효과와 글)로 그 건물만 바꾼다.
+export function dataWithOldTexts(data) {
+  const old = data.oldTexts || {};
+  return { ...data, buildings: data.buildings.map(b => (old[b.name] ? { ...b, ...old[b.name] } : b)) };
 }

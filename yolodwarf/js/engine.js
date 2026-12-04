@@ -110,8 +110,8 @@ export function makeEngine(data) {
       let add = (e.feePerHunger ?? 0) * hunger + (e.feePerDrunk ?? 0) * drunk + (e.feePerHype ?? 0) * hype;
       if (e.consumeAllHypeFeePer) add += e.consumeAllHypeFeePer * hype;
       const terms = [];
-      if (e.feePerHunger) terms.push({ stack: '허기짐', count: hunger, per: e.feePerHunger });
-      if (e.feePerDrunk) terms.push({ stack: '취함', count: drunk, per: e.feePerDrunk });
+      if (e.feePerHunger) terms.push({ stack: '허기', count: hunger, per: e.feePerHunger });
+      if (e.feePerDrunk) terms.push({ stack: '취기', count: drunk, per: e.feePerDrunk });
       if (e.feePerHype) terms.push({ stack: '흥', count: hype, per: e.feePerHype });
       if (e.consumeAllHypeFeePer) terms.push({ stack: '흥', count: hype, per: e.consumeAllHypeFeePer });
       // 3. 낸 돈
@@ -208,11 +208,11 @@ export function formulaText(ev) {
   const sum = [fmtNum(ev.fee), ...terms].join(' + ');
   const mults = [];
   if (ev.baseMult !== 1) mults.push(fmtNum(ev.baseMult));
-  if (ev.arcadeDoubled) mults.push('2(만취)');
+  if (ev.arcadeDoubled) mults.push('2(만취 상태)');
   if (!mults.length) return terms.length ? `${sum} = ${ev.pay}` : `요금 ${ev.pay}`;
   const floored = ev.raw !== ev.pay ? ' (소수 버림)' : '';
   return `${terms.length ? `(${sum})` : sum} × ${mults.join(' × ')} = ${ev.pay}${floored}`;
 }
 
 // 눈금 숫자를 글자로. 양수면 허기짐, 음수면 포만감.
-export const gaugeText = g => (g > 0 ? `허기짐 ${g}` : g < 0 ? `포만감 ${-g}` : '눈금 0');
+export const gaugeText = g => (g > 0 ? `허기 ${g}` : g < 0 ? `포만감 ${-g}` : '허기 0');

@@ -4,15 +4,19 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { makeEngine, formulaText } from '../js/engine.js';
-import { createGame, dataWithOldFlowerbed } from '../js/game.js';
+import { createGame, dataWithOldTexts } from '../js/game.js';
 import { makeRng } from '../js/rng.js';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'data');
 const data = JSON.parse(readFileSync(join(dir, 'yolodwarf6_data.json'), 'utf8'));
-const tests = JSON.parse(readFileSync(join(dir, 'demo1_testcases.json'), 'utf8'));          // 데모 1의 사례 136개
+// 데모 1의 사례와 기준은 1.0의 이름으로 적혀 있다. 데이터의 oldName으로 6.0의 이름으로 옮겨 읽는다(낱말 바꾸기가 아니라 이름 통째로).
+const rename = new Map(data.buildings.filter(b => b.oldName).map(b => [b.oldName, b.name]));
+const newNames = new Set(data.buildings.map(b => b.name));
+const renamed = v => (Array.isArray(v) ? v.map(renamed) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, renamed(x)])) : typeof v === 'string' && rename.has(v) ? rename.get(v) : v);
+const tests = renamed(JSON.parse(readFileSync(join(dir, 'demo1_testcases.json'), 'utf8')));          // 데모 1의 사례 136개
 const tests6 = JSON.parse(readFileSync(join(dir, 'yolodwarf6_testcases.json'), 'utf8'));    // 6.0의 사례 424개
-const baseline = JSON.parse(readFileSync(join(dir, 'demo1_baseline.json'), 'utf8'));        // 데모 1의 코드로 굴린 24판
-const data1 = dataWithOldFlowerbed(data);       // "꽃밭의 새 효과"를 끈 데이터
+const baseline = renamed(JSON.parse(readFileSync(join(dir, 'demo1_baseline.json'), 'utf8')));        // 데모 1의 코드로 굴린 24판
+const data1 = dataWithOldTexts(data);       // "꽃밭의 새 효과"를 끈 데이터
 const engine6 = makeEngine(data);
 const engine = makeEngine(data1);               // 아래 1과 3은 데모 1의 사례라서 꽃밭이 옛 효과인 엔진으로 본다
 
@@ -79,7 +83,7 @@ fail += caseFail;
   const lap1 = r.events.filter(e => e.type === 'use' && e.lap === 1);
   check(same(lap1.map(e => e.pay), [6, 8, 30, 4, 16, 28]), '9.2 첫 바퀴 칸마다 낸 돈');
   check(same(lap1.map(e => e.after.satisfaction), [1, 2, 3, 3, 3, 3]), '9.2 첫 바퀴 만족도');
-  check(formulaText(lap1[2]) === '6 + 허기짐 3 × 8 = 30', '9.2 고깃집 계산식: ' + formulaText(lap1[2]));
+  check(formulaText(lap1[2]) === '6 + 허기 3 × 8 = 30', '9.2 고깃집 계산식: ' + formulaText(lap1[2]));
   check(lap1[2].after.gauge === 0, '9.2 고깃집 뒤 눈금 0');
   check(same(r.events.filter(e => e.type === 'lapEnd').map(e => e.result), ['base', 'extra', 'extra', 'leave']), '9.2 바퀴 결과');
   check(same(r.events.filter(e => e.type === 'lapEnd').map(e => e.satisfaction), [3, 3, 0, 3]), '9.2 바퀴 뒤 남은 만족도');
@@ -87,8 +91,8 @@ fail += caseFail;
   check(d.income === 190 && d.laps === 2, '9.2 도르카 190');
   check(engine.simulateDwarf(p, '삼두 브롬', 4).incomePerLap[0] === 116, '9.2 g=4에서 첫 바퀴 116');
   // 10절: 광산 + 변전소 = 6.25배, 관광 안내소 2 × 광산 2.5 × 도매 시장 1.5 = 7.5배
-  check(engine.prepareBoard(['보석상', null, '광산', '변전소', null, null, null, null, null, null, null, null]).mult[0] === 6.25, '변전소 붙은 광산 6.25배');
-  check(engine.prepareBoard(['보석상', null, '광산', null, '관광 안내소', null, '도매 시장', null, null, null, null, null]).mult[0] === 7.5, '곱 셋이 걸리면 7.5배');
+  check(engine.prepareBoard(['보석상', null, '광산', '발전소', null, null, null, null, null, null, null, null]).mult[0] === 6.25, '발전소(옛 변전소) 붙은 광산 6.25배');
+  check(engine.prepareBoard(['보석상', null, '광산', null, '왕실 광고탑', null, '대형 공방', null, null, null, null, null]).mult[0] === 7.5, '곱 셋이 걸리면 7.5배');
   // 싫어하는 종류 스위치: 끄면 깎이지 않는다
   const off = engine.simulateDwarf(p, '지름신 도르카', 0, { dislike: false });
   check(off.laps > d.laps, '싫어하는 종류를 끄면 도르카가 더 돈다');
@@ -194,7 +198,7 @@ fail += caseFail;
   }
   // 요청서 6.3의 첫 줄: K7QM2A
   const k = baseline.runs[0].waves[0];
-  check(same(k.firstCandidates, ['농장', '극장', '기념품 가게', '창고', '휴게소']), 'K7QM2A 첫 정비의 후보');
+  check(same(k.firstCandidates, ['농장', '극장', '기념품 가게', '공방', '휴게소']), 'K7QM2A 첫 정비의 후보');
   check(same(k.shown[0], ['어깨춤 노리트', '반짝이 릴카', '지름신 도르카']) && same(k.sent[0], { dwarf: '반짝이 릴카', income: 63, laps: 3 }), 'K7QM2A 릴카 3바퀴 63');
   // 특성을 켠 판과 끈 판은 후보와 드워프의 차례가 같다
   for (const seed of ['K7QM2A', 'same1', 'same2']) {
@@ -228,11 +232,15 @@ fail += caseFail;
   const wf = engine6.simulateDwarf(engine6.prepareBoard(bd({ 0: '국숫집', 1: '국숫집' })), '덩실 스벤', 0, { trait: 'well_fed' });
   check(wf.events.filter(e => e.type === 'lapStart').every(e => e.stacks.gauge === -2) && wf.events.filter(e => e.type === 'refused').length === 2, '든든함: 눈금 −2로 시작, 둘째 국숫집은 받지 않는다');
   // 꽃밭
-  const fl = bd({ 0: '공원', 1: '여관', 2: '꽃밭', 3: '휴게소', 4: '사우나', 5: '국숫집' });
+  const fl = bd({ 0: '공원', 1: '여관', 2: '꽃밭', 3: '휴게소', 4: '요가원', 5: '국숫집' });
   check(same(engine6.prepareBoard(fl).fee.slice(0, 6), [12, 22, 0, 16, 16, 4]), '꽃밭의 새 효과: 휴식 건물 모두');
   check(same(engine.prepareBoard(fl).fee.slice(0, 6), [12, 10, 0, 4, 4, 4]), '꽃밭의 새 효과를 끄면 공원에만');
-  check(data1.buildings.find(b => b.name === '꽃밭').text === '보드의 공원 요금 +12' && data.buildings.find(b => b.name === '꽃밭').effect.type === 'feeKindAll', '끈 데이터는 꽃밭만 다르다');
+  check(data1.buildings.find(b => b.name === '꽃밭').text === data.oldTexts['꽃밭'].text && data1.buildings.find(b => b.name === '꽃밭').effect.type === 'feeBuildingAll' && data.buildings.find(b => b.name === '꽃밭').effect.type === 'feeKindAll', '끈 데이터는 꽃밭만 다르다');
   check(data1.buildings.filter((b, i) => b !== data.buildings[i]).length === 1, '끈 데이터에서 바뀐 건물은 하나');
+  // 이름과 글: 옛 이름은 모두 새 이름으로 옮겨졌다, 효과가 가리키는 이름이 데이터에 있다
+  check(rename.size === 13 && [...rename.values()].every(n => newNames.has(n)), '바뀐 이름 열셋');
+  check(data.buildings.every(b => !b.effect.building || newNames.has(b.effect.building)) && data.buildings.every(b => !b.effect.kind || data.kinds.some(k => k.name === b.effect.kind)), '효과의 building과 kind가 데이터에 있다');
+  check(engine6.prepareBoard(bd({ 0: '오락실', 1: '고블린 공장', 2: '발전소' })).fee[0] === 24, '고블린 공장(옛 발전소)은 오락의 요금, 발전소(옛 변전소)는 한 번 더');
   // 철거와 이어 하기
   const g = createGame(data, { seed: 'demo6' }), s = g.state; g.begin();
   g.build(0, 0); check(g.demolish(0) && s.board[0] == null && s.buildsLeft === 1 && s.money === cfg.startMoney, '철거: 무료, 건설 횟수는 돌아오지 않는다');

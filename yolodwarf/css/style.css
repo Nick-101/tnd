@@ -213,3 +213,7 @@ button.danger { border-color: #a8554f; color: #ffb3ad; } button.danger:hover:not
 .line.traitl .ls { color: #8fe0c4; }
 .info.judge h2 small { font-size: 13px; }
 .demo { position: sticky; bottom: -10px; background: var(--panel); padding-bottom: 6px; margin-bottom: 0; }
+/* 6.0: 낱말의 풀이, 글 속의 업종 */
+.term { border-bottom: 1px dotted currentColor; cursor: help; }
+.kindword { color: var(--c); font-weight: 700; white-space: nowrap; }
+.tile.support .ttext { font-size: 10.5px; line-height: 1.24; margin-top: 2px; }
