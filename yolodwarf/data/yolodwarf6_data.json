@@ -1,5 +1,5 @@
 {
- "note": "욜로드워프 데모의 내용물. 수치는 모두 임시다. 규칙은 제작 요청서를 본다.",
+ "note": "욜로드워프 데모 6.0의 내용물. 데모 1의 것에 난이도, 이어 하기, 특성을 더하고 꽃밭을 고쳤다. 수치는 모두 임시다.",
  "config": {
   "boardSize": 12,
   "waves": 5,
@@ -8,14 +8,6 @@
   "sendsPerWave": 3,
   "choicesPerSend": 3,
   "startMoney": 10,
-  "targets": [
-   60,
-   350,
-   1000,
-   2400,
-   5000
-  ],
-  "refreshBaseRate": 0.05,
   "refreshGrowth": 2,
   "baseLaps": 2,
   "lapCostStart": 3,
@@ -23,7 +15,52 @@
   "drunkThreshold": 3,
   "fullThreshold": 3,
   "likeSatisfaction": 1,
-  "dislikeSatisfaction": -1
+  "dislikeSatisfaction": -1,
+  "refreshBase": [
+   3,
+   17,
+   50,
+   120,
+   250
+  ],
+  "defaultDifficulty": "normal",
+  "difficulties": {
+   "normal": {
+    "name": "보통",
+    "targets": [
+     60,
+     350,
+     1000,
+     2400,
+     5000
+    ]
+   },
+   "hard": {
+    "name": "어려움",
+    "targets": [
+     60,
+     400,
+     1300,
+     4000,
+     11000
+    ]
+   },
+   "expert": {
+    "name": "아주 어려움",
+    "targets": [
+     60,
+     400,
+     1600,
+     5500,
+     18000
+    ]
+   }
+  },
+  "endless": {
+   "targetRatio": 2,
+   "refreshBaseGrowth": 2
+  },
+  "traitsEach": 2
  },
  "kinds": [
   {
@@ -631,11 +668,11 @@
    "rarity": "common",
    "weight": 3,
    "effect": {
-    "type": "feeBuildingAll",
-    "building": "공원",
+    "type": "feeKindAll",
+    "kind": "휴식",
     "amount": 12
    },
-   "text": "보드의 공원 요금 +12"
+   "text": "보드의 모든 휴식 건물 요금 +12"
   },
   {
    "name": "신문사",
@@ -953,5 +990,56 @@
    ],
    "dislikes": "공연"
   }
- ]
+ ],
+ "traits": [
+  {
+   "id": "hungry",
+   "name": "배고픔",
+   "effect": {
+    "lapStart": {
+     "hunger": 2
+    }
+   },
+   "text": "바퀴를 시작할 때 허기짐 +2"
+  },
+  {
+   "id": "well_fed",
+   "name": "든든함",
+   "effect": {
+    "lapStart": {
+     "fullness": 2
+    }
+   },
+   "text": "바퀴를 시작할 때 포만감 +2"
+  },
+  {
+   "id": "tipsy",
+   "name": "술기운",
+   "effect": {
+    "lapStart": {
+     "drunk": 2
+    }
+   },
+   "text": "바퀴를 시작할 때 취함 +2"
+  },
+  {
+   "id": "cheerful",
+   "name": "들뜸",
+   "effect": {
+    "lapStart": {
+     "hype": 2
+    }
+   },
+   "text": "바퀴를 시작할 때 흥 +2"
+  },
+  {
+   "id": "easygoing",
+   "name": "느긋함",
+   "effect": {
+    "baseLaps": 3
+   },
+   "text": "기본으로 3바퀴를 돈다"
+  }
+ ],
+ "version": "demo 6.0"
 }

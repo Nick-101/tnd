@@ -197,3 +197,19 @@ details { margin: 6px 0; } summary { cursor: pointer; color: #9cc2ff; }
 .toast { background: #2a2f3a; border: 1px solid var(--line); border-radius: 8px; padding: 7px 16px; font-weight: 700; animation: toast 2.6s forwards; box-shadow: 0 4px 16px rgba(0, 0, 0, .5); }
 .toast.goal { border-color: var(--good); color: var(--good); font-size: 18px; } .toast.record { border-color: var(--gold); color: var(--gold); font-size: 18px; }
 @keyframes toast { 0% { opacity: 0; transform: translateY(-10px) scale(.8); } 8% { opacity: 1; transform: scale(1.08); } 14% { transform: none; } 85% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ── 6.0: 난이도, 특성, 철거, 결과 복사 ── */
+.trait { display: inline-block; font-size: 11px; font-weight: 700; color: #1b1f27; background: #8fe0c4; border-radius: 9px; padding: 0 7px; margin-left: 4px; vertical-align: 1px; white-space: nowrap; }
+.dtrait { font-size: 11.5px; color: #8fe0c4; }
+.traitline { font-size: 13px; line-height: 1.9; margin: 8px 0 2px; } .traitline .trait { margin-left: 0; }
+#top .stat .diff { font-style: normal; font-size: 11px; color: var(--dim); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; margin-left: 4px; }
+#top .flag + .flag { margin-left: 4px; }
+.diffs { display: flex; align-items: center; gap: 6px; margin: 10px 0 4px; } .diffs button.on { background: #2f6fdd; border-color: #4a86ee; font-weight: 700; }
+.targets .ext { color: var(--dim); } .targets .ext small { font-size: 10px; }
+button.danger { border-color: #a8554f; color: #ffb3ad; } button.danger:hover:not(:disabled) { background: #4a2b2b; border-color: #e8574e; }
+.demo { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.sw .next { font-style: normal; font-size: 11px; color: #ffb36b; } .swnote { font-size: 12px; margin: 8px 0 0; }
+.copybox { width: 100%; box-sizing: border-box; font: 12px/1.5 ui-monospace, monospace; background: #171a20; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 8px; resize: vertical; }
+.line.traitl .ls { color: #8fe0c4; }
+.info.judge h2 small { font-size: 13px; }
+.demo { position: sticky; bottom: -10px; background: var(--panel); padding-bottom: 6px; margin-bottom: 0; }

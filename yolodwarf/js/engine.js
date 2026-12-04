@@ -9,6 +9,7 @@ export function makeEngine(data) {
   const N = cfg.boardSize;
   const byName = new Map(data.buildings.map(b => [b.name, b]));
   const dwarfByName = new Map(data.dwarves.map(d => [d.name, d]));
+  const traitById = new Map((data.traits || []).map(t => [t.id, t]));   // 6.0: 특성
   const prev = i => (i - 1 + N) % N;
   const next = i => (i + 1) % N;
   const isShop = name => name != null && byName.get(name).group === 'shop';
@@ -48,6 +49,7 @@ export function makeEngine(data) {
       else if (e.type === 'feeAll') for (const j of shops) { fee[j] += e.amount * s.m; note(s, j, 'fee', e.amount * s.m); }
       else if (e.type === 'feeKindWithin2') { for (const j of within2(s.i)) if (hasKind(board[j], e.kind)) { fee[j] += e.amount * s.m; note(s, j, 'fee', e.amount * s.m); } }
       else if (e.type === 'feeBuildingAll') { for (const j of shops) if (board[j] === e.building) { fee[j] += e.amount * s.m; note(s, j, 'fee', e.amount * s.m); } }
+      else if (e.type === 'feeKindAll') { for (const j of shops) if (hasKind(board[j], e.kind)) { fee[j] += e.amount * s.m; note(s, j, 'fee', e.amount * s.m); } }   // 6.0: 꽃밭
     }
     // (3) 요금이 가장 높은 건물. 같으면 칸 번호가 작은 쪽
     let top = null;
@@ -88,6 +90,11 @@ export function makeEngine(data) {
     const board = prep.board;
     let gauge = 0, drunk = 0, hype = 0;       // 눈금(양수 허기짐, 음수 포만감), 취함, 흥
     let satisfaction = 0, lapCost = cfg.lapCostStart;
+    // 6.0: 특성. 바퀴를 시작할 때의 스택과 기본 바퀴 수를 바꾼다.
+    const trait = options.trait ? traitById.get(options.trait) : null;
+    const tStart = (trait && trait.effect.lapStart) || {};
+    const baseLaps = (trait && trait.effect.baseLaps) || cfg.baseLaps;
+    const startStacks = () => { gauge = (tStart.hunger || 0) - (tStart.fullness || 0); drunk = tStart.drunk || 0; hype = tStart.hype || 0; };
     let laps = 0, income = 0;
     const incomePerLap = [], events = [];
 
@@ -146,7 +153,8 @@ export function makeEngine(data) {
       const g = lapsDoneBefore + laps;
       const lap = laps + 1;
       const before = income;
-      events.push({ type: 'lapStart', lap, g, extra: laps >= cfg.baseLaps, satisfaction, lapCost });
+      startStacks();
+      events.push({ type: 'lapStart', lap, g, extra: laps >= baseLaps, satisfaction, lapCost, stacks: { gauge, drunk, hype } });
       for (let i = 0; i < N; i++) {
         const name = board[i];
         if (name == null) continue;
@@ -161,7 +169,7 @@ export function makeEngine(data) {
       const stacksBefore = { gauge, drunk, hype };
       gauge = 0; drunk = 0; hype = 0;      // 한 바퀴가 하루다
       const end = { type: 'lapEnd', lap, g: lapsDoneBefore + laps, lapIncome: income - before, incomeSoFar: income, stacksBefore, satisfactionBefore: satisfaction };
-      if (laps < cfg.baseLaps) { events.push({ ...end, result: 'base', satisfaction, lapCost }); continue; }
+      if (laps < baseLaps) { events.push({ ...end, result: 'base', satisfaction, lapCost }); continue; }
       if (satisfaction >= lapCost) {
         satisfaction -= lapCost;
         const paid = lapCost;
@@ -172,7 +180,7 @@ export function makeEngine(data) {
       events.push({ ...end, result: 'leave', needed: lapCost, satisfaction, lapCost });
       break;
     }
-    return { dwarf: dwarfName, income, laps, incomePerLap, events, lapsDoneBefore };
+    return { dwarf: dwarfName, trait: options.trait || null, income, laps, incomePerLap, events, lapsDoneBefore };
   }
 
   // 5.6 웨이브: 보낸 순서대로, 마친 바퀴 수가 이어진다.
@@ -184,10 +192,11 @@ export function makeEngine(data) {
   }
 
   // 5.9 새로고침 값. pressedThisPrep는 이 정비에서 이미 누른 횟수.
-  const refreshCost = (waveIndex, pressedThisPrep) =>
-    Math.max(1, Math.floor(cfg.targets[waveIndex] * cfg.refreshBaseRate)) * cfg.refreshGrowth ** pressedThisPrep;
+  // 6.0: 새로고침의 처음 값은 난이도와 상관없이 표에서 읽는다. 다섯째 웨이브 뒤로는 웨이브마다 두 배.
+  const refreshBaseAt = w => (w < cfg.refreshBase.length ? cfg.refreshBase[w] : cfg.refreshBase[cfg.refreshBase.length - 1] * cfg.endless.refreshBaseGrowth ** (w - cfg.refreshBase.length + 1));
+  const refreshCost = (waveIndex, pressedThisPrep) => refreshBaseAt(waveIndex) * cfg.refreshGrowth ** pressedThisPrep;
 
-  return { prepareBoard, simulateDwarf, simulateWave, refreshCost, feeAt, multAt, isShop, building: n => byName.get(n), dwarf: n => dwarfByName.get(n) };
+  return { prepareBoard, simulateDwarf, simulateWave, refreshCost, feeAt, multAt, isShop, building: n => byName.get(n), dwarf: n => dwarfByName.get(n), trait: id => traitById.get(id) };
 }
 
 // 숫자를 화면에 적는 법. 2.5, 6.25, 9.375처럼 필요한 자리까지만.

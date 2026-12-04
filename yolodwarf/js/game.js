@@ -3,7 +3,7 @@
 import { makeEngine } from './engine.js';
 import { makeRng } from './rng.js';
 
-export function createGame(data, { seed, dislike = true } = {}) {
+export function createGame(data, { seed, dislike = true, difficulty, traits = true } = {}) {
   const cfg = data.config;
   const engine = makeEngine(data);
   const isSupport = name => !engine.isShop(name);
@@ -12,7 +12,10 @@ export function createGame(data, { seed, dislike = true } = {}) {
 
   const s = {
     seed: String(seed),
-    options: { dislike },
+    options: { dislike, traits },
+    difficulty: difficulty || cfg.defaultDifficulty,   // 6.0: 난이도
+    traits: {},                                 // 6.0: 드워프 이름 → 특성 id (이 판에서)
+    cleared: false, endless: false,             // 6.0: 다섯째를 넘었는가, 이어 하는 중인가
     phase: 'intro',
     wave: 0,                                   // 0부터. 화면에는 +1
     money: cfg.startMoney,
@@ -28,7 +31,14 @@ export function createGame(data, { seed, dislike = true } = {}) {
     judge: null, outcome: null,                // outcome: 'clear' | 'fail'
   };
 
-  const target = () => cfg.targets[s.wave];
+  // 6.0: 목표. 다섯째까지는 난이도의 표, 그 뒤는 웨이브마다 앞 목표의 두 배(cfg.endless.targetRatio).
+  const targetAt = w => { const t = cfg.difficulties[s.difficulty].targets; let v = t[Math.min(w, t.length - 1)]; for (let k = t.length; k <= w; k++) v = Math.round(v * cfg.endless.targetRatio); return v; };
+  const target = () => targetAt(s.wave);
+  const optsFor = name => ({ dislike: s.options.dislike, trait: s.traits[name] || null });
+  if (traits && data.traits) {   // 특성마다 드워프 둘. 씨앗으로 정해진다
+    const order = makeRng(`${seed}/traits`).shuffle(data.dwarves.map(d => d.name)); let k = 0;
+    for (const t of data.traits) for (let n = 0; n < cfg.traitsEach; n++) s.traits[order[k++]] = t.id;
+  }
   const prep = () => engine.prepareBoard(s.board);
 
   // 5.9 후보 뽑기. 보드의 지원과 후보 칸에 떠 있는 지원은 풀에서 뺀다.
@@ -62,7 +72,7 @@ export function createGame(data, { seed, dislike = true } = {}) {
 
   const api = {
     state: s, data, engine, cfg,
-    target, prep, refreshCost, canRefresh, canEditBoard,
+    target, targetAt, prep, refreshCost, canRefresh, canEditBoard, optsFor,
 
     begin() { if (s.phase !== 'intro') return false; enterPrep(); return true; },
 
@@ -109,7 +119,7 @@ export function createGame(data, { seed, dislike = true } = {}) {
 
     // 시험용: 지금 보드에서 이 드워프를 보내면 얼마를 버는가.
     preview(choice) {
-      const r = engine.simulateDwarf(prep(), s.choices[choice], s.g, s.options);
+      const r = engine.simulateDwarf(prep(), s.choices[choice], s.g, optsFor(s.choices[choice]));
       return { income: r.income, laps: r.laps };
     },
 
@@ -117,7 +127,7 @@ export function createGame(data, { seed, dislike = true } = {}) {
     send(choice) {
       if (s.phase !== 'pick' || !s.choices[choice]) return null;
       const p = prep();
-      const result = engine.simulateDwarf(p, s.choices[choice], s.g, s.options);
+      const result = engine.simulateDwarf(p, s.choices[choice], s.g, optsFor(s.choices[choice]));
       const info = { ...result, prep: p, wave: s.wave, sendIndex: s.sendIndex, moneyBefore: s.money, waveIncomeBefore: s.waveIncome, bestBefore: s.bestSend ? s.bestSend.income : 0 };
       s.money += result.income;
       s.g += result.laps;
@@ -128,7 +138,7 @@ export function createGame(data, { seed, dislike = true } = {}) {
       if (s.sendIndex < cfg.sendsPerWave) deal();
       else {
         const passed = s.money >= target();
-        s.judge = { passed, cleared: passed && s.wave === cfg.waves - 1, money: s.money, target: target() };
+        s.judge = { passed, cleared: passed && s.wave === cfg.waves - 1, money: s.money, target: target() };   // cleared는 다섯째 웨이브를 넘은 그 순간에만 참
         s.waveResults.push({ wave: s.wave, income: s.waveIncome, sends: s.waveSends, moneyAfter: s.money, target: target(), passed });
         s.choices = [];
         s.phase = 'judge';
@@ -139,10 +149,32 @@ export function createGame(data, { seed, dislike = true } = {}) {
     // 판정 뒤: 통과면 다음 정비, 다섯째를 통과했거나 모자라면 끝.
     proceed() {
       if (s.phase !== 'judge') return false;
+      if (s.judge.cleared) s.cleared = true;
       if (s.judge.passed && !s.judge.cleared) { s.wave += 1; enterPrep(); }
-      else { s.outcome = s.judge.cleared ? 'clear' : 'fail'; s.phase = 'over'; }
+      else { s.outcome = s.cleared ? 'clear' : 'fail'; s.phase = 'over'; }   // 이어 하다 모자라도 클리어는 클리어다
+      return true;
+    },
+
+    // 6.0: 다섯째를 넘은 판정에서 이어 한다. 여섯째 웨이브의 정비로 간다.
+    continueRun() {
+      if (s.phase !== 'judge' || !s.judge.cleared) return false;
+      s.cleared = true; s.endless = true; s.wave += 1; enterPrep();
+      return true;
+    },
+
+    // 6.0: 철거. 정비 때만. 돈도 건설 횟수도 돌아오지 않는다. 철거한 지원 건물은 다시 후보에 나올 수 있다.
+    demolish(tile) {
+      if (s.phase !== 'prep' || s.board[tile] == null) return false;
+      s.board[tile] = null;
       return true;
     },
   };
   return api;
+}
+
+// 6.0: 설정의 "꽃밭의 새 효과"를 끈 판에 쓰는 데이터. 데이터를 둘로 두지 않고 꽃밭의 효과만 데모 1의 것으로 바꾼다.
+// 데모 1의 꽃밭: 보드의 공원 요금 +(같은 값). 값은 데이터의 것을 그대로 쓴다.
+export function dataWithOldFlowerbed(data) {
+  return { ...data, buildings: data.buildings.map(b => (b.effect && b.effect.type === 'feeKindAll' && b.name === '꽃밭'
+    ? { ...b, effect: { type: 'feeBuildingAll', building: '공원', amount: b.effect.amount }, text: `보드의 공원 요금 +${b.effect.amount}` } : b)) };
 }
