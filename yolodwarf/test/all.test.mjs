@@ -1,5 +1,5 @@
 // 검증. 쓰는 법: node test/all.test.mjs  (또는 npm test)
-// 1) 데모 1의 검증 사례(스위치를 끈 엔진)  2) 6.0의 검증 사례 424개  3) 손 계산  4) 한 판 진행 규칙  5) 데모 1 그대로  6) 6.0에서 바뀐 곳  7) 6.1 실험판(조합과 새 지원 건물)
+// 1) 데모 1의 검증 사례(스위치를 끈 엔진)  2) 6.0의 검증 사례 424개  3) 손 계산  4) 한 판 진행 규칙  5) 데모 1 그대로  6) 6.0에서 바뀐 곳  7) 6.1 실험판(조합과 새 지원 건물)  8) 6.2 실험판(자리 지원, 긴 판)
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -334,6 +334,38 @@ fail += caseFail;
   }
   check(bad === 0, `6.1의 판 300판 가운데 어긋난 판 ${bad}`);
   console.log(`[6.1 실험판] 확인 ${checks - before}개`);
+}
+
+// ── 8. 6.2 실험판: 자리를 읽는 지원 건물, 긴 판 ───────────────
+{
+  const before = checks;
+  const add = JSON.parse(readFileSync(join(dir, 'yolodwarf61_additions.json'), 'utf8')), add62 = JSON.parse(readFileSync(join(dir, 'yolodwarf62_additions.json'), 'utf8'));
+  const dataP = dataWithAdditions(data, add62.places), E = makeEngine(dataP);
+  const bd = o => { const b = new Array(data.config.boardSize).fill(null); for (const k in o) b[k] = o[k]; return b; };
+  const mult = o => E.prepareBoard(bd(o)).mult;
+  check(add62.places.buildings.length === 5 && add62.places.buildings.every(b => b.group === 'support' && b.text && b.since === '6.2'), '자리 지원 다섯 채');
+  check(same(mult({ 2: '전망대', 8: '수영장', 7: '헬스장' }).slice(7, 9), [1, 2.5]), '전망대: 맞은편 칸(6칸 건너)만');
+  check(same(mult({ 1: '사거리 신호등', 0: '수영장', 3: '헬스장', 4: '국숫집', 6: '극장', 9: '여관' }), [2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 1, 1]), '사거리 신호등: 모서리 0·3·6·9');
+  check(same(mult({ 0: '종점 정류장', 2: '수영장', 7: '헬스장', 9: '광고탑' }).slice(0, 8), [1, 1, 1, 1, 1, 1, 1, 2.5]), '종점 정류장: 번호가 가장 큰 매장');
+  check(same(mult({ 4: '내리막길', 2: '수영장', 5: '헬스장', 11: '국숫집' }), [1, 1, 1, 1, 1, 1.5, 1, 1, 1, 1, 1, 1.5]), '내리막길: 뒤의 매장만');
+  check(same(mult({ 1: '아케이드', 0: '수영장', 3: '헬스장', 4: '국숫집' }).slice(0, 5), [1.5, 1, 1, 1.5, 1]), '아케이드: 같은 변(0~3)');
+  check(same(mult({ 3: '아케이드', 0: '수영장', 2: '헬스장', 5: '국숫집', 6: '극장', 7: '여관' }).slice(0, 8), [1.5, 1, 1.5, 1, 1, 1.5, 1.5, 1]), '아케이드: 모서리에 지으면 두 변');
+  check(same(mult({ 2: '전망대', 3: '발전소', 8: '수영장' })[8], 6.25), '발전소 옆의 전망대는 한 번 더');
+  // 긴 판
+  const dataL = dataWithAdditions(dataWithAdditions(dataWithAdditions(data, add), add62.places), add62.long), L = dataL.config;
+  check(L.waves === 13 && L.buildsPerPrep === 1 && L.waveZero && L.refreshBase.length === 13, '긴 판: 웨이브 13(0부터 12), 정비마다 1채');
+  for (const d of Object.values(L.difficulties)) check(d.targets.length === 13 && d.targets[0] === 0 && d.targets.every((t, i) => i === 0 || t > d.targets[i - 1]), `목표 ${d.name}: 0에서 시작해 늘 오른다`);
+  check(data.config.waves === 5 && data.config.buildsPerPrep === 2 && !data.config.waveZero, '얹지 않으면 6.0 그대로');
+  const g = createGame(dataL, { seed: 'long' }), s = g.state; g.begin();
+  check(s.buildsLeft === 1 && g.target() === 0, '웨이브 0: 건설 1, 목표 0');
+  g.build(0, 0); check(!g.build(1, 1), '정비마다 한 채만');
+  g.startWave(); while (s.phase === 'pick') g.send(0);
+  check(s.judge.passed && !s.judge.cleared, '웨이브 0은 그냥 통과');
+  g.proceed(); check(s.wave === 1 && s.buildsLeft === 1 && g.target() === L.difficulties.normal.targets[1], '웨이브 1의 정비');
+  s.money = 1e9;
+  while (s.phase !== 'judge' || s.wave < 12) { if (s.phase === 'prep') g.startWave(); else if (s.phase === 'pick') g.send(0); else g.proceed(); }
+  check(s.judge.cleared && g.continueRun() && s.wave === 13 && g.target() === L.difficulties.normal.targets[12] * 2, '웨이브 12를 넘으면 클리어, 이어 하면 목표 두 배');
+  console.log(`[6.2 실험판] 확인 ${checks - before}개`);
 }
 
 console.log(fail ? `\n실패 ${fail}건` : '\n모두 통과');

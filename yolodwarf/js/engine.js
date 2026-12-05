@@ -132,6 +132,16 @@ export function makeEngine(data) {
       }
       else if (e.type === 'multAfterRefuse') { dyn.afterRefuse *= e.mult ** s.m; for (const j of shops) note(s, j, 'cond', e.mult ** s.m); }
       else if (e.type === 'multLastSend') { dyn.lastSend *= e.mult ** s.m; for (const j of shops) note(s, j, 'cond', e.mult ** s.m); }
+      // 6.2: 자리를 읽는 지원 건물
+      else if (['multOpposite', 'multCorners', 'multLastShop', 'multAfter', 'multSameSide'].includes(e.type)) {
+        const n = board.length;
+        const hit = e.type === 'multOpposite' ? [(s.i + n / 2) % n]
+          : e.type === 'multCorners' ? (cfg.corners || [])
+          : e.type === 'multLastShop' ? shops.slice(-1)
+          : e.type === 'multAfter' ? shops.filter(j => j > s.i)
+          : [...new Set((cfg.sides || []).filter(side => side.includes(s.i)).flat())];
+        for (const j of hit) if (j !== s.i && isShop(board[j])) { mult[j] *= e.mult ** s.m; note(s, j, 'mult', e.mult ** s.m); }
+      }
       else if (e.type === 'comboBridge') { for (const j of [prev(s.i), next(s.i)]) if (isShop(board[j])) targets[s.i].push(j); }
       else if (e.type === 'repeatAdjacentSupports') {
         for (const j of [prev(s.i), next(s.i)]) if (board[j] != null && !isShop(board[j]) && !isRepeater(board[j])) { sources[j].push({ from: s.i, name: s.name, type: 'repeat', value: 1, m: 1 }); targets[s.i].push(j); }

@@ -7,16 +7,18 @@ const $ = id => document.getElementById(id);
 const won = n => Math.round(n).toLocaleString('ko-KR');
 
 // ── 데이터 ──────────────────────────────────────────────────
-let data, additions;
+let data, additions, additions62;
 try {
   // 한 파일로 묶은 판(build-single.mjs)은 데이터를 안에 품고 있다.
   data = globalThis.__YOLO_DATA__ ?? await (await fetch('data/yolodwarf6_data.json', { cache: 'no-store' })).json();
+  additions62 = globalThis.__YOLO_ADD62__ ?? await (await fetch('data/yolodwarf62_additions.json', { cache: 'no-store' })).json();   // 6.2 실험판이 얹는 것
   additions = globalThis.__YOLO_ADD__ ?? await (await fetch('data/yolodwarf61_additions.json', { cache: 'no-store' })).json();   // 6.1 실험판이 얹는 것
 } catch (e) {
   document.body.innerHTML = `<p style="padding:24px;color:#fff">데이터 파일(data/yolodwarf6_data.json, data/yolodwarf61_additions.json)을 읽지 못했습니다. README의 실행 방법대로 <code>npm start</code>로 열었는지, 파일의 쉼표나 따옴표가 깨지지 않았는지 확인해 주세요.<br><br>${e}</p>`;
   throw e;
 }
-const cfg = data.config;
+let cfg = data.config;   // 6.2: 판을 시작하면 그 판의 것(game.cfg)으로 바뀐다. 긴 판은 웨이브 수와 목표가 다르다.
+const wn = w => w + (cfg.waveZero ? 0 : 1);   // 화면에 적는 웨이브 번호. 긴 판은 0부터 센다.
 const N = cfg.boardSize;
 const COLORS = { 초록: '#4fb873', 주황: '#f0923b', 보라: '#a078e8', 빨강: '#e8574e', 분홍: '#f083b8', 노랑: '#e3bf3a', 파랑: '#559fec' };
 const ICONS = { 운동: '🏋️', 식당: '🍜', 술집: '🍺', 오락: '🕹️', 공연: '🎤', 쇼핑: '🛍️', 휴식: '🛏️' };
@@ -32,18 +34,20 @@ const chip = (k, mark = '') => `<span class="chip" style="--c:${kindColor(k)}">$
 
 // ── 저장되는 것: 역대 최고, 시험용 스위치 ─────────────────────
 const store = {
-  get(key, fallback) { try { const v = localStorage.getItem('yolodwarf61.' + key); return v == null ? fallback : JSON.parse(v); } catch { return fallback; } },
-  set(key, v) { try { localStorage.setItem('yolodwarf61.' + key, JSON.stringify(v)); } catch { /* 저장이 막힌 브라우저 */ } },
+  get(key, fallback) { try { const v = localStorage.getItem('yolodwarf62.' + key); return v == null ? fallback : JSON.parse(v); } catch { return fallback; } },
+  set(key, v) { try { localStorage.setItem('yolodwarf62.' + key, JSON.stringify(v)); } catch { /* 저장이 막힌 브라우저 */ } },
 };
 // 6.0의 스위치 넷과 6.1의 스위치 하나. 판을 시작할 때 읽는다(run). 다 끄고 보통이면 데모 1과 똑같이 돈다. 조합만 끄면 6.0과 똑같이 돈다.
 const SWITCHES = [
   ['traits', '특성', '끄면 아무도 특성이 없어요'],
-  ['endless', '이어 하기', '끄면 다섯째 웨이브를 넘었을 때 바로 클리어 창이 떠요'],
+  ['endless', '이어 하기', '끄면 마지막 웨이브를 넘었을 때 바로 클리어 창이 떠요'],
   ['demolish', '철거', '끄면 철거 단추가 없어요'],
   ['flowerbed', '꽃밭의 새 효과', '끄면 꽃밭이 공원에만 들어요 (데모 1)'],
-  ['combos', '조합과 새 지원 건물', '끄면 조합이 없고 새 지원 건물 열 채도 나오지 않아요 (데모 6.0)'],
+  ['combos', '조합과 새 지원 건물', '끄면 조합이 없고 6.1의 지원 건물 열 채도 나오지 않아요'],
+  ['places', '자리를 읽는 지원 건물', '끄면 6.2의 지원 건물 다섯 채(맞은편, 모서리, 가장 먼 매장, 뒤쪽, 같은 변)가 나오지 않아요'],
+  ['long', '긴 판', '끄면 웨이브 다섯에 정비마다 2채를 지어요 (6.1까지의 판). 켜면 웨이브 0부터 12까지, 정비마다 1채예요'],
 ];
-const settings = { preview: false, dislike: true, traits: true, endless: true, demolish: true, flowerbed: true, combos: true, difficulty: cfg.defaultDifficulty, ...store.get('settings', {}) };
+const settings = { preview: false, dislike: true, traits: true, endless: true, demolish: true, flowerbed: true, combos: true, places: true, long: true, difficulty: cfg.defaultDifficulty, ...store.get('settings', {}) };
 if (!cfg.difficulties[settings.difficulty]) settings.difficulty = cfg.defaultDifficulty;
 const DIFFS = Object.keys(cfg.difficulties);
 const diffName = id => cfg.difficulties[id].name;
@@ -55,9 +59,12 @@ let game;
 const ui = { sel: null, hover: null, playing: false, play: null, speed: store.get('speed', 1), skip: false, wake: null, modal: null, drag: null };
 
 function newGame(seed) {
-  run = { traits: settings.traits, endless: settings.endless, demolish: settings.demolish, flowerbed: settings.flowerbed, combos: settings.combos, refreshes: 0, demolitions: 0 };
-  const base = run.combos ? data61 : data;
+  run = { traits: settings.traits, endless: settings.endless, demolish: settings.demolish, flowerbed: settings.flowerbed, combos: settings.combos, places: settings.places, long: settings.long, refreshes: 0, demolitions: 0 };
+  let base = run.combos ? data61 : data;
+  if (run.places) base = dataWithAdditions(base, additions62.places);
+  if (run.long) base = dataWithAdditions(base, additions62.long);
   game = createGame(run.flowerbed ? base : dataWithOldTexts(base), { seed: seed || randomSeed(), dislike: settings.dislike, difficulty: settings.difficulty, traits: run.traits });
+  cfg = game.cfg;
   Object.assign(ui, { sel: null, hover: null, playing: false, play: null, skip: false, modal: 'intro', copy: null });
   $('log').innerHTML = '';
   try { history.replaceState(null, '', '?seed=' + encodeURIComponent(game.state.seed)); } catch { /* 주소를 못 바꾸는 곳 */ }
@@ -107,9 +114,10 @@ const badge = name => { const t = traitOf(name); return t ? ` <span class="trait
 const eul = w => { const c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 ? ((c - 0xAC00) % 28 ? '을' : '를') : '을(를)'; };
 const stackText = st => [st.gauge ? gaugeText(st.gauge) : '', st.drunk ? `취기 ${st.drunk}` : '', st.hype ? `흥 ${st.hype}` : ''].filter(Boolean).join(', ');
 // 목표를 보여 줄 웨이브들. 다섯째까지, 이어 하기가 켜져 있으면 다음 목표 하나를 더. 길어지면 뒤의 일곱만.
-function targetWaves() {
+function targetWaves(whole = false) {
   const last = run.endless ? Math.max(cfg.waves, game.state.wave + 1) : cfg.waves - 1;
-  return Array.from({ length: last + 1 }, (_, i) => i).slice(-7);
+  const all = Array.from({ length: last + 1 }, (_, i) => i), from = Math.max(0, Math.min(game.state.wave - 1, all.length - 7));   // 6.2: 지금 웨이브가 보이게 일곱 칸
+  return whole && all.length <= 15 ? all : all.slice(from, from + 7);
 }
 const waveLabel = w => (w >= cfg.waves ? `웨이브 ${w + 1} · 이어 하기` : `웨이브 ${w + 1}`);
 
@@ -132,10 +140,10 @@ function renderTop() {
   const s = game.state, P = ui.play;
   const money = P ? P.money : s.money, target = game.target();
   const best = P ? Math.max(P.info.bestBefore, P.total) : (s.bestSend ? s.bestSend.income : 0);
-  const pct = Math.min(100, (money / target) * 100);
+  const pct = target > 0 ? Math.min(100, (money / target) * 100) : 100;
   $('top').innerHTML = `
-    <div class="brand">욜로드워프 <small>6.1 실험판</small></div>
-    <div class="stat"><label>웨이브</label><b>${s.wave + 1}</b><small>${s.wave >= cfg.waves ? '· 이어 하기' : `/ ${cfg.waves}`}</small><i class="diff" title="난이도. 판 도중에는 바꿀 수 없어요">${diffName(s.difficulty)}</i></div>
+    <div class="brand">욜로드워프 <small>6.2 실험판</small></div>
+    <div class="stat"><label>웨이브</label><b>${wn(s.wave)}</b><small>${s.wave >= cfg.waves ? '· 이어 하기' : `/ ${wn(cfg.waves - 1)}`}</small><i class="diff" title="난이도. 판 도중에는 바꿀 수 없어요">${diffName(s.difficulty)}</i></div>
     <div class="stat money ${money >= target ? 'hit' : ''}"><label>자금 / 목표</label><b id="money">${won(money)}</b><small>/ ${won(target)}</small>
       <div class="bar"><i style="width:${pct}%"></i></div></div>
     <div class="stat"><label>한 번에 올린 최고 매출</label><b>${won(best)}</b></div>
@@ -170,7 +178,7 @@ function renderBoard() {
   for (let i = 0; i < N; i++) {
     const pos = tilePos(i), name = s.board[i], b = name && building(name);
     const style = `grid-row:${pos.r};grid-column:${pos.c}`;
-    const no = `<span class="tno">${i === 0 ? '0 · 입구' : i}</span><span class="arrow">${pos.dir}</span><span class="taste"></span>`;
+    const no = `<span class="tno">${i === 0 ? '0 · 입구' : i}${run.places && cfg.corners?.includes(i) ? ' · 모서리' : ''}</span><span class="arrow">${pos.dir}</span><span class="taste"></span>`;
     if (!b) { html += `<div class="tile empty" data-tile="${i}" style="${style}">${no}<span class="plus">빈 칸</span></div>`; continue; }
     if (b.group === 'shop') {
       const grow = [p.growFee[i] ? `요금 +${fmtNum(p.growFee[i])}` : '', p.growMult[i] ? `매출 ×${fmtNum(p.growMult[i])}` : ''].filter(Boolean).join(' · ');
@@ -225,23 +233,24 @@ function renderCenter() {
   }
   const sends = s.waveSends.map((x, i) => `<li>${i + 1}. ${x.dwarf} <b>${won(x.income)}</b> <small>${x.laps}바퀴</small></li>`).join('');
   if (s.phase === 'prep') {
-    c.innerHTML = `<div class="info"><h2>정비 <small>웨이브 ${s.wave + 1} 준비</small></h2>
+    c.innerHTML = `<div class="info"><h2>정비 <small>웨이브 ${wn(s.wave)} 준비</small></h2>
       <p>후보를 골라 빈 칸에 지어요. <b>남은 건설 ${s.buildsLeft} / ${cfg.buildsPerPrep}</b></p>
+      ${game.target() === 0 ? '<p class="good">웨이브 0은 목표가 없어요. 그냥 통과해요. 번 돈은 그대로 가져가요.</p>' : ''}
       <p class="dim">후보를 끌어다 놓거나, 후보를 누른 뒤 빈 칸을 눌러요.<br>지은 건물은 끌어서 자리를 바꿔요(무료, 횟수 제한 없음).<br>드워프는 <b>입구(0번)</b>에서 화살표 방향으로 돌아요.${run.combos ? '<br><b>매장을 이웃해 지으면 조합</b>이 돼요. 조합표는 위의 "덱 30마리"에 있어요.' : ''}</p></div>`;
   } else if (s.phase === 'pick') {
-    c.innerHTML = `<div class="info"><h2>웨이브 ${s.wave + 1} <small>보내기 ${s.sendIndex + 1} / ${cfg.sendsPerWave}</small></h2>
+    c.innerHTML = `<div class="info"><h2>웨이브 ${wn(s.wave)} <small>보내기 ${s.sendIndex + 1} / ${cfg.sendsPerWave}</small></h2>
       <p>아래 셋 가운데 하나를 골라 보내요. 안 고른 둘은 버려져요.</p>
       <ul class="sends">${sends}</ul>
       <p class="dim">이번 웨이브의 매출 <b>${won(s.waveIncome)}</b> · 마친 바퀴 g <b>${s.g}</b>${s.g ? ' (자라는 지원 건물이 그만큼 자라 있어요)' : ''}<br>고르기 전에 자리 바꾸기를 할 수 있어요.</p></div>`;
   } else if (s.phase === 'judge') {
     const j = s.judge;
     const goOn = j.cleared && run.endless;   // 6.0: 다섯째를 넘으면 이어 할지 고른다
-    const head = j.cleared ? '🎉 클리어!' : j.passed ? `✅ 웨이브 ${s.wave + 1} 통과` : s.cleared ? `🏁 웨이브 ${s.wave + 1}에서 멈췄어요 <small>결과는 클리어</small>` : `💀 웨이브 ${s.wave + 1} 실패`;
+    const head = j.cleared ? '🎉 클리어!' : j.passed ? `✅ 웨이브 ${wn(s.wave)} 통과` : s.cleared ? `🏁 웨이브 ${wn(s.wave)}에서 멈췄어요 <small>결과는 클리어</small>` : `💀 웨이브 ${wn(s.wave)} 실패`;
     c.innerHTML = `<div class="info judge ${j.passed || s.cleared ? 'pass' : 'failj'}"><h2>${head}</h2>
       <p>자금 <b>${won(j.money)}</b> / 목표 <b>${won(j.target)}</b>${j.passed ? '' : ` — ${won(j.target - j.money)} 모자라요`}</p>
       <ul class="sends">${sends}</ul>
       ${goOn ? `<button class="primary" data-act="continue">이어 하기 ▶</button> <button data-act="proceed">여기서 끝내기</button>
-        <p class="dim">이어 하면 웨이브 ${s.wave + 2}의 목표는 ${won(game.targetAt(s.wave + 1))}이에요. 목표는 웨이브마다 ×${fmtNum(cfg.endless.targetRatio)}로 커져요.</p>`
+        <p class="dim">이어 하면 웨이브 ${wn(s.wave + 1)}의 목표는 ${won(game.targetAt(s.wave + 1))}이에요. 목표는 웨이브마다 ×${fmtNum(cfg.endless.targetRatio)}로 커져요.</p>`
       : `<button class="primary" data-act="proceed">${j.passed && !j.cleared ? '다음 정비로' : '결과 보기'}</button>`}</div>`;
   } else c.innerHTML = '';
 }
@@ -280,7 +289,7 @@ function renderTray() {
       : '<div class="cand none">지음</div>').join('')}</div>
       <div class="actions"><div class="builds">남은 건설 <b>${s.buildsLeft}</b> / ${cfg.buildsPerPrep}</div>
       <button data-act="refresh" ${game.canRefresh() ? '' : 'disabled'}>🔄 새로고침 <b>${won(cost)}</b></button>
-      <button class="primary" data-act="startWave">웨이브 ${s.wave + 1} 시작 ▶</button></div>`;
+      <button class="primary" data-act="startWave">웨이브 ${wn(s.wave)} 시작 ▶</button></div>`;
   } else if (s.phase === 'pick') {
     t.innerHTML = `<div class="dwarves">${s.choices.map((n, i) => {
       const pv = settings.preview ? game.preview(i) : null;
@@ -356,7 +365,7 @@ function renderDetail() {
     html = detailTile(ui.sel.i) + demoBtn(ui.sel.i);
   } else {
     html = `<h3>살펴보기</h3><p class="dim">건물, 후보, 드워프 카드에 마우스를 올리면 여기에 풀이가 나와요.<br>지원 건물은 효과가 닿는 칸이, 매장은 자기에게 걸린 지원이 보드에 표시돼요.</p>
-      <p class="dim">웨이브 목표 (${diffName(s.difficulty)}): ${targetWaves().map(i => `<span class="${i === s.wave ? 'cur' : ''}">${i + 1}웨이브 ${won(game.targetAt(i))}</span>`).join(' · ')}</p>`;
+      <p class="dim">웨이브 목표 (${diffName(s.difficulty)}): ${targetWaves().map(i => `<span class="${i === s.wave ? 'cur' : ''}">${wn(i)}웨이브 ${won(game.targetAt(i))}</span>`).join(' · ')}</p>`;
   }
   $('detail').innerHTML = html;
 }
@@ -396,9 +405,9 @@ function deckHTML() {
       `<div class="mini"><b>${d.name}${badge(d.name)}</b><span>${d.likes.map(k => chip(k, '♥')).join('')}</span><span>${chip(d.dislikes, '✕')}</span></div>`).join('')}</div></details>
     ${traitLine()}
     ${run.combos ? comboTable() : ''}
-    <table class="targets"><tr><th>웨이브</th>${targetWaves().map(i => `<td class="${i === game.state.wave ? 'cur' : ''} ${i >= cfg.waves ? 'ext' : ''}">${i + 1}${i >= cfg.waves ? ' <small>이어 하기</small>' : ''}</td>`).join('')}</tr>
-      <tr><th>목표 (자금) · ${diffName(game.state.difficulty)}</th>${targetWaves().map(i => `<td class="${i === game.state.wave ? 'cur' : ''} ${i >= cfg.waves ? 'ext' : ''}"><b>${won(game.targetAt(i))}</b></td>`).join('')}</tr>
-      <tr><th>첫 새로고침 비용</th>${targetWaves().map(i => `<td class="${i >= cfg.waves ? 'ext' : ''}">${won(game.engine.refreshCost(i, 0))}</td>`).join('')}</tr></table>`;
+<div class="tscroll">    <table class="targets"><tr><th>웨이브</th>${targetWaves(true).map(i => `<td class="${i === game.state.wave ? 'cur' : ''} ${i >= cfg.waves ? 'ext' : ''}">${wn(i)}${i >= cfg.waves ? ' <small>이어 하기</small>' : ''}</td>`).join('')}</tr>
+      <tr><th>목표 (자금) · ${diffName(game.state.difficulty)}</th>${targetWaves(true).map(i => `<td class="${i === game.state.wave ? 'cur' : ''} ${i >= cfg.waves ? 'ext' : ''}"><b>${won(game.targetAt(i))}</b></td>`).join('')}</tr>
+      <tr><th>첫 새로고침 비용</th>${targetWaves(true).map(i => `<td class="${i >= cfg.waves ? 'ext' : ''}">${won(game.engine.refreshCost(i, 0))}</td>`).join('')}</tr></table></div>`;
 }
 
 function traitLine() {   // "이번 판의 특성: 배고픔 브롬, 릴카 · …"
@@ -414,9 +423,9 @@ function resultText() {
   const reached = s.waveResults.length;
   const result = s.outcome === 'clear' ? `클리어, 웨이브 ${reached}까지` : `실패, 웨이브 ${reached}에서`;
   const lines = [
-    `욜로드워프 6.1 실험판 · 씨앗 ${s.seed} · 난이도 ${diffName(s.difficulty)} · 특성 ${run.traits ? '켬' : '끔'}${off.length ? ' · ' + off.join(' · ') : ''}`,
-    `결과: ${result} · 마지막 자금 ${won(s.money)} · 한 번에 올린 최고 매출 ${s.bestSend ? `${won(s.bestSend.income)} (${s.bestSend.dwarf}, 웨이브 ${s.bestSend.wave + 1})` : '0'}`,
-    ...s.waveResults.map(w => `${w.wave + 1} 목표 ${won(w.target)} · 매출 ${won(w.income)} · 자금 ${won(w.moneyAfter)} · ${w.passed ? '통과' : '실패'} · ${w.sends.map(x => `${shortName(x.dwarf)} ${won(x.income)}(${x.laps})`).join(' ')}`),
+    `욜로드워프 6.2 실험판 · 씨앗 ${s.seed} · 난이도 ${diffName(s.difficulty)} · 특성 ${run.traits ? '켬' : '끔'}${off.length ? ' · ' + off.join(' · ') : ''}`,
+    `결과: ${result} · 마지막 자금 ${won(s.money)} · 한 번에 올린 최고 매출 ${s.bestSend ? `${won(s.bestSend.income)} (${s.bestSend.dwarf}, 웨이브 ${wn(s.bestSend.wave)})` : '0'}`,
+    ...s.waveResults.map(w => `${wn(w.wave)} 목표 ${won(w.target)} · 매출 ${won(w.income)} · 자금 ${won(w.moneyAfter)} · ${w.passed ? '통과' : '실패'} · ${w.sends.map(x => `${shortName(x.dwarf)} ${won(x.income)}(${x.laps})`).join(' ')}`),
     `끝 보드: ${s.board.map((b, i) => (b ? `${i} ${b}` : '')).filter(Boolean).join(', ') || '비어 있음'}`,
     `새로고침 ${run.refreshes}번 · 철거 ${run.demolitions}번`,
   ];
@@ -435,7 +444,7 @@ function renderModal() {
   let h = '';
   if (kind === 'intro' || kind === 'deck') {
     h = `<h2>${kind === 'intro' ? '욜로드워프 — 스테이지 시작' : '덱 30마리'}</h2>
-      ${kind === 'intro' ? `<p>고리 모양 보드에 매장을 짓고, 손님 드워프가 그 위를 돌며 매출을 올려요. 웨이브마다 셋씩 세 번 보여 주는 드워프 가운데 하나씩 골라 보내요. 웨이브가 끝났을 때 <b>자금이 목표 이상</b>이면 통과예요. 시작 자금 ${cfg.startMoney}.</p>` : ''}
+      ${kind === 'intro' ? `<p>고리 모양 보드에 매장을 짓고, 손님 드워프가 그 위를 돌며 매출을 올려요. 웨이브마다 셋씩 세 번 보여 주는 드워프 가운데 하나씩 골라 보내요. 웨이브가 끝났을 때 <b>자금이 목표 이상</b>이면 통과예요. 시작 자금 ${cfg.startMoney}.${cfg.waveZero ? ` 웨이브 0부터 ${wn(cfg.waves - 1)}까지이고, 정비마다 ${cfg.buildsPerPrep}채를 지어요. 웨이브 0은 목표가 없어요.` : ''}</p>` : ''}
       ${kind === 'intro' ? `<div class="diffs"><b>난이도</b> ${DIFFS.map(d => `<button data-act="diff" data-d="${d}" class="${s.difficulty === d ? 'on' : ''}">${diffName(d)}</button>`).join('')}
         <small>목표만 바뀌어요. 새로고침 비용과 그 밖은 같아요. 판 도중에는 바꿀 수 없어요.</small></div>` : ''}
       ${deckHTML()}
@@ -445,17 +454,17 @@ function renderModal() {
       <label class="sw"><input type="checkbox" data-set="preview" ${settings.preview ? 'checked' : ''}> <b>예상 매출 미리보기</b> <small>드워프 카드에 그 드워프를 보냈을 때의 매출을 보여 줘요 (기본 끔)</small></label>
       <label class="sw"><input type="checkbox" data-set="dislike" ${settings.dislike ? 'checked' : ''}> <b>싫어하는 업종</b> <small>끄면 만족도를 깎지 않아요 (기본 켬)</small></label>
       ${SWITCHES.map(([k, name, text]) => `<label class="sw"><input type="checkbox" data-set="${k}" ${settings[k] ? 'checked' : ''}> <b>${name}</b>${settings[k] !== run[k] ? ' <em class="next">다음 판부터</em>' : ''} <small>${text} (기본 켬)</small></label>`).join('')}
-      <div class="sw"><button data-act="demo1">데모 1 그대로</button> <small>위의 다섯 스위치를 모두 끄고 난이도를 보통으로 한 새 판을 시작해요. 아래 칸에 적힌 씨앗으로 열어요. 데모 1과 같은 씨앗에서 같은 판이 나와요(이름과 글은 6.0의 것). 6.0과 견주려면 맨 아래 스위치 하나만 꺼요.</small></div>
-      <p class="dim swnote">다섯 스위치는 판을 시작할 때 읽어요. 판 도중에 바꾸면 다음 판부터 들어요. 지금 판의 난이도: ${diffName(s.difficulty)}.</p>
+      <div class="sw"><button data-act="demo1">데모 1 그대로</button> <small>위의 일곱 스위치를 모두 끄고 난이도를 보통으로 한 새 판을 시작해요. 아래 칸에 적힌 씨앗으로 열어요. 데모 1과 같은 씨앗에서 같은 판이 나와요(이름과 글은 6.0의 것). 6.0과 견주려면 아래의 세 스위치만, 6.1과 견주려면 아래의 두 스위치만 꺼요.</small></div>
+      <p class="dim swnote">일곱 스위치는 판을 시작할 때 읽어요. 판 도중에 바꾸면 다음 판부터 들어요. 지금 판의 난이도: ${diffName(s.difficulty)}.</p>
       <div class="sw"><b>씨앗</b> <input id="seed-in" value="${s.seed}" spellcheck="false"> <button data-act="seedGo">이 씨앗으로 새 판</button> <button data-act="seedRandom">무작위 새 판</button>
         <small>같은 씨앗, 같은 조작이면 후보와 드워프가 똑같이 나와요.</small></div>
       <div class="sw"><b>역대 최고</b> ${allTimeBest ? `${won(allTimeBest.income)} <small>(${allTimeBest.dwarf}, 씨앗 ${allTimeBest.seed})</small>` : '없음'} <button data-act="clearBest">지우기</button></div>
       <div class="mfoot"><button data-act="close">닫기</button></div>`;
   } else if (kind === 'over') {
-    const rows = s.waveResults.map(w => `<tr class="${w.passed ? '' : 'bad'}"><td>${w.wave + 1}</td><td>${won(w.target)}</td><td><b>${won(w.income)}</b></td><td>${won(w.moneyAfter)}</td>
+    const rows = s.waveResults.map(w => `<tr class="${w.passed ? '' : 'bad'}"><td>${wn(w.wave)}</td><td>${won(w.target)}</td><td><b>${won(w.income)}</b></td><td>${won(w.moneyAfter)}</td>
       <td>${w.passed ? '통과' : '실패'}</td><td class="l">${w.sends.map(x => `${x.dwarf} ${won(x.income)}(${x.laps}바퀴)`).join(' · ')}</td></tr>`).join('');
-    h = `<h2>${s.outcome === 'clear' ? (s.endless ? `🎉 클리어! 웨이브 ${s.wave + 1}까지 갔어요` : '🎉 클리어! 다섯 웨이브를 모두 통과했어요') : `💀 웨이브 ${s.wave + 1}에서 끝났어요`}</h2>
-      <p>한 번에 올린 최고 매출 <b class="big">${won(s.bestSend ? s.bestSend.income : 0)}</b> ${s.bestSend ? `<small>(${s.bestSend.dwarf}, 웨이브 ${s.bestSend.wave + 1})</small>` : ''}
+    h = `<h2>${s.outcome === 'clear' ? (s.endless ? `🎉 클리어! 웨이브 ${wn(s.wave)}까지 갔어요` : `🎉 클리어! 웨이브 ${wn(cfg.waves - 1)}까지 모두 통과했어요`) : `💀 웨이브 ${wn(s.wave)}에서 끝났어요`}</h2>
+      <p>한 번에 올린 최고 매출 <b class="big">${won(s.bestSend ? s.bestSend.income : 0)}</b> ${s.bestSend ? `<small>(${s.bestSend.dwarf}, 웨이브 ${wn(s.bestSend.wave)})</small>` : ''}
         · 역대 최고 <b>${allTimeBest ? won(allTimeBest.income) : 0}</b> · 마지막 자금 <b>${won(s.money)}</b> · 난이도 <b>${diffName(s.difficulty)}</b></p>
       <table class="result"><tr><th>웨이브</th><th>목표</th><th>매출</th><th>판정 때 자금</th><th>판정</th><th>보낸 드워프</th></tr>${rows}</table>
       ${ui.copy ? `<p class="dim">${ui.copy.ok ? '결과를 클립보드에 복사했어요.' : '여기서는 클립보드에 넣지 못했어요. 아래 글을 골라 복사해 주세요.'}</p>${ui.copy.ok ? '' : `<textarea class="copybox" readonly rows="${ui.copy.text.split('\n').length + 1}">${ui.copy.text}</textarea>`}` : ''}
@@ -560,7 +569,7 @@ function applyUse(ev, P) {
     addLog(`<span class="lt">성장</span><span class="ls">만취 상태가 풀렸어요 · ${sober.name} ×${fmtNum(x0)}→×${fmtNum(x1)}</span>`, 'growl');
   }
   const target = game.targetAt(info.wave);
-  if (moneyBefore < target && P.money >= target) { toast(`🎯 목표 ${won(target)} 돌파!`, 'goal'); addLog(`🎯 자금이 목표 ${won(target)}을 넘었어요`, 'mark'); }
+  if (target > 0 && moneyBefore < target && P.money >= target) { toast(`🎯 목표 ${won(target)} 돌파!`, 'goal'); addLog(`🎯 자금이 목표 ${won(target)}을 넘었어요`, 'mark'); }
   if (!P.brokeAll && P.allBefore > 0 && P.total > P.allBefore) { P.brokeAll = P.brokeRun = true; toast(`🏆 역대 최고 매출 경신! (종전 ${won(P.allBefore)})`, 'record'); }
   else if (!P.brokeRun && info.bestBefore > 0 && P.total > info.bestBefore) { P.brokeRun = true; toast(`⭐ 이번 판 최고 매출 경신! (종전 ${won(info.bestBefore)})`, 'record'); }
 }
@@ -618,7 +627,7 @@ async function playSend(choice) {
   const P = ui.play = { info, choices, allBefore, baseLaps: tr?.effect.baseLaps || cfg.baseLaps, g: info.lapsDoneBefore, lap: 1, fever: 0, tile: 0, stacks: { gauge: 0, drunk: 0, hype: 0 }, sat: 0, lapCost: cfg.lapCostStart, total: 0, money: info.moneyBefore, waveIncome: info.waveIncomeBefore, banner: null, brokeRun: false, brokeAll: false, sobered: 0 };
   Object.assign(ui, { playing: true, skip: false, sel: null, hover: null });
   const d = dwarfOf(info.dwarf);
-  addLog(`▶ 웨이브 ${info.wave + 1} · 보내기 ${info.sendIndex + 1}/${cfg.sendsPerWave} · <b>${d.name}</b> (♥ ${d.likes.join(', ')} / ✕ ${d.dislikes})${tr ? ` · 특성 ${tr.name}(${tr.text})` : ''} · 시작 g=${info.lapsDoneBefore}`, 'head');
+  addLog(`▶ 웨이브 ${wn(info.wave)} · 보내기 ${info.sendIndex + 1}/${cfg.sendsPerWave} · <b>${d.name}</b> (♥ ${d.likes.join(', ')} / ✕ ${d.dislikes})${tr ? ` · 특성 ${tr.name}(${tr.text})` : ''} · 시작 g=${info.lapsDoneBefore}`, 'head');
   render();
   const evs = info.events;
   let k = 0;
@@ -657,10 +666,10 @@ async function playSend(choice) {
   if (ui.skip) {   // 건너뛰었으면 놓친 알림을 한 번에
     const target = game.targetAt(info.wave);
     toast(`${d.name}: +${won(info.income)} (${info.laps}바퀴)`, 'sum');
-    if (info.moneyBefore < target && s.money >= target) toast(`🎯 목표 ${won(target)} 돌파!`, 'goal');
+    if (target > 0 && info.moneyBefore < target && s.money >= target) toast(`🎯 목표 ${won(target)} 돌파!`, 'goal');
   }
   Object.assign(ui, { playing: false, play: null, skip: false });
-  if (s.phase === 'judge') addLog(`${s.judge.passed ? '✅' : '💀'} 웨이브 ${s.wave + 1} 판정: 자금 ${won(s.money)} / 목표 ${won(s.judge.target)} → ${s.judge.cleared ? '클리어' : s.judge.passed ? '통과' : s.cleared ? '여기까지 (결과는 클리어)' : '실패'} (이번 웨이브의 매출 ${won(s.waveIncome)})`, 'mark');
+  if (s.phase === 'judge') addLog(`${s.judge.passed ? '✅' : '💀'} 웨이브 ${wn(s.wave)} 판정: 자금 ${won(s.money)} / 목표 ${won(s.judge.target)} → ${s.judge.cleared ? '클리어' : s.judge.passed ? '통과' : s.cleared ? '여기까지 (결과는 클리어)' : '실패'} (이번 웨이브의 매출 ${won(s.waveIncome)})`, 'mark');
   render();
 }
 
@@ -679,7 +688,7 @@ function act(name, el) {
     case 'diff': if (s.phase !== 'intro') return; settings.difficulty = el.dataset.d; store.set('settings', settings); return newGame(s.seed);
     case 'demo1': { for (const [k] of SWITCHES) settings[k] = false; settings.difficulty = cfg.defaultDifficulty; store.set('settings', settings);
       return newGame($('seed-in')?.value.trim() || undefined); }
-    case 'continue': if (game.continueRun()) addLog(`▶ 이어 하기 · 웨이브 ${s.wave + 1} · 목표 ${won(game.target())}`, 'mark'); break;
+    case 'continue': if (game.continueRun()) addLog(`▶ 이어 하기 · 웨이브 ${wn(s.wave)} · 목표 ${won(game.target())}`, 'mark'); break;
     case 'demolish': { const i = +el.dataset.tile, name = s.board[i];
       if (!name || !run.demolish || s.phase !== 'prep') return;
       if (!twice('demolish' + i, `한 번 더 누르면 ${name}${eul(name)} 철거해요. 자금과 건설 횟수는 돌아오지 않아요.`)) return;
@@ -700,7 +709,7 @@ function act(name, el) {
     case 'freeze': game.toggleFreeze(+el.dataset.slot); break;
     case 'refresh': { const cost = game.refreshCost(); if (game.refresh()) { run.refreshes += 1; ui.sel = null; addLog(`🔄 새로고침 −${won(cost)} · 자금 ${won(s.money)}`, 'prepl'); } break; }
     case 'startWave': if (s.buildsLeft > 0 && s.candidates.some(c => c) && !twice('wave' + s.wave, `건설이 ${s.buildsLeft}채 남았어요. 남긴 건설은 넘어가지 않아요. 한 번 더 누르면 시작해요.`)) return;
-      ui.sel = null; game.startWave(); addLog(`— 웨이브 ${s.wave + 1} 시작 · 목표 ${won(game.target())} · 보드: ${s.board.map((b, i) => (b ? `${i}:${b}` : '')).filter(Boolean).join(', ') || '비어 있음'}`, 'mark'); break;
+      ui.sel = null; game.startWave(); addLog(`— 웨이브 ${wn(s.wave)} 시작 · 목표 ${won(game.target())} · 보드: ${s.board.map((b, i) => (b ? `${i}:${b}` : '')).filter(Boolean).join(', ') || '비어 있음'}`, 'mark'); break;
     case 'send': playSend(+el.dataset.i); return;
     case 'speed': ui.speed = +el.dataset.x; store.set('speed', ui.speed); renderTray(); return;
     case 'skip': ui.skip = true; ui.wake?.(); return;

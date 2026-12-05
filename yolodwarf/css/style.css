@@ -226,3 +226,6 @@ table.combos { width: 100%; border-collapse: collapse; margin: 10px 0 4px; font-
 table.combos th, table.combos td { border: 1px solid var(--line, #3a3340); padding: 5px 8px; text-align: left; }
 table.combos th { color: var(--dim); font-weight: 600; }
 table.combos td.nw { white-space: nowrap; }
+.tscroll { overflow-x: auto; }
+.tscroll table.targets td, .tscroll table.targets th { white-space: nowrap; }
+.tscroll table.targets td, .tscroll table.targets th { padding: 3px 7px; font-size: 12px; }

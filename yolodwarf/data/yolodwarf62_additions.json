@@ -1,0 +1,182 @@
+{
+ "note": "욜로드워프 6.2 실험판이 얹는 것. places는 자리를 읽는 지원 건물 다섯 채, long은 긴 판(웨이브 0부터 12, 정비마다 1채)이다. 설정의 스위치로 따로 끈다. 이름과 수치는 모두 임시다.",
+ "places": {
+  "version": "demo 6.2 실험판",
+  "config": {
+   "corners": [
+    0,
+    3,
+    6,
+    9
+   ],
+   "sides": [
+    [
+     0,
+     1,
+     2,
+     3
+    ],
+    [
+     3,
+     4,
+     5,
+     6
+    ],
+    [
+     6,
+     7,
+     8,
+     9
+    ],
+    [
+     9,
+     10,
+     11,
+     0
+    ]
+   ]
+  },
+  "buildings": [
+   {
+    "name": "전망대",
+    "group": "support",
+    "rarity": "uncommon",
+    "weight": 2,
+    "since": "6.2",
+    "effect": {
+     "type": "multOpposite",
+     "mult": 2.5
+    },
+    "text": "보드 맞은편 칸의 매장은 매출 ×2.5."
+   },
+   {
+    "name": "사거리 신호등",
+    "group": "support",
+    "rarity": "uncommon",
+    "weight": 2,
+    "since": "6.2",
+    "effect": {
+     "type": "multCorners",
+     "mult": 2
+    },
+    "text": "모서리 칸의 매장은 매출 ×2."
+   },
+   {
+    "name": "종점 정류장",
+    "group": "support",
+    "rarity": "uncommon",
+    "weight": 2,
+    "since": "6.2",
+    "effect": {
+     "type": "multLastShop",
+     "mult": 2.5
+    },
+    "text": "입구에서 가장 먼 매장은 매출 ×2.5."
+   },
+   {
+    "name": "내리막길",
+    "group": "support",
+    "rarity": "rare",
+    "weight": 1,
+    "since": "6.2",
+    "effect": {
+     "type": "multAfter",
+     "mult": 1.5
+    },
+    "text": "이 건물 뒤에 있는 모든 매장은 매출 ×1.5."
+   },
+   {
+    "name": "아케이드",
+    "group": "support",
+    "rarity": "uncommon",
+    "weight": 2,
+    "since": "6.2",
+    "effect": {
+     "type": "multSameSide",
+     "mult": 1.5
+    },
+    "text": "이 건물과 같은 변에 있는 매장은 매출 ×1.5."
+   }
+  ]
+ },
+ "long": {
+  "version": "demo 6.2 실험판",
+  "buildings": [],
+  "config": {
+   "waves": 13,
+   "waveZero": true,
+   "buildsPerPrep": 1,
+   "refreshBase": [
+    3,
+    5,
+    15,
+    40,
+    85,
+    160,
+    280,
+    475,
+    750,
+    1150,
+    1700,
+    2500,
+    3750
+   ],
+   "difficulties": {
+    "normal": {
+     "name": "보통",
+     "targets": [
+      0,
+      100,
+      320,
+      800,
+      1700,
+      3200,
+      5600,
+      9500,
+      15000,
+      23000,
+      34000,
+      50000,
+      75000
+     ]
+    },
+    "hard": {
+     "name": "어려움",
+     "targets": [
+      0,
+      130,
+      400,
+      1000,
+      2300,
+      4500,
+      8500,
+      15000,
+      26000,
+      42000,
+      68000,
+      110000,
+      170000
+     ]
+    },
+    "expert": {
+     "name": "아주 어려움",
+     "targets": [
+      0,
+      130,
+      450,
+      1200,
+      2900,
+      6000,
+      12000,
+      22000,
+      40000,
+      70000,
+      120000,
+      200000,
+      340000
+     ]
+    }
+   }
+  }
+ }
+}
