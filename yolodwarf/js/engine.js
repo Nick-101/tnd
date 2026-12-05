@@ -160,7 +160,7 @@ export function makeEngine(data) {
     const useDislike = options.dislike !== false;
     const board = prep.board;
     let gauge = 0, drunk = 0, hype = 0;       // 눈금(양수 허기짐, 음수 포만감), 취함, 흥
-    let satisfaction = 0, lapCost = cfg.lapCostStart;
+    let satisfaction = options.startSat || 0, lapCost = cfg.lapCostStart;   // 6.3: 단골 쿠폰
     // 6.0: 특성. 바퀴를 시작할 때의 스택과 기본 바퀴 수를 바꾼다.
     const trait = options.trait ? traitById.get(options.trait) : null;
     const tStart = (trait && trait.effect.lapStart) || {};

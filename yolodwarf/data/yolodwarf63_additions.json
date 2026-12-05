@@ -1,0 +1,83 @@
+{
+ "note": "욜로드워프 6.3 실험판이 얹는 것. 단골(보낸 드워프가 덱에 한 장 더 들어간다)과 드워프 덱을 고치는 지원 건물 여섯 채. 설정의 스위치로 끈다. 이름과 수치는 모두 임시다.",
+ "regulars": {
+  "version": "demo 6.3 실험판",
+  "config": {
+   "regulars": {
+    "copiesPerSend": 1,
+    "minDeck": 12
+   }
+  },
+  "buildings": [
+   {
+    "name": "단골 장부",
+    "group": "support",
+    "rarity": "common",
+    "weight": 3,
+    "since": "6.3",
+    "effect": {
+     "type": "deckExtraCopy",
+     "copies": 1
+    },
+    "text": "보낸 드워프가 덱에 1장 더 들어갑니다. (모두 2장)"
+   },
+   {
+    "name": "단골 쿠폰",
+    "group": "support",
+    "rarity": "common",
+    "weight": 3,
+    "since": "6.3",
+    "effect": {
+     "type": "regularStartSat",
+     "amount": 2
+    },
+    "text": "단골 드워프는 만족도 2를 갖고 출발합니다."
+   },
+   {
+    "name": "매표소",
+    "group": "support",
+    "rarity": "uncommon",
+    "weight": 2,
+    "since": "6.3",
+    "effect": {
+     "type": "dealTopKind"
+    },
+    "text": "드워프를 고를 때 한 자리는 요금이 가장 높은 매장의 업종을 좋아하는 드워프가 나옵니다."
+   },
+   {
+    "name": "사교 클럽",
+    "group": "support",
+    "rarity": "uncommon",
+    "weight": 2,
+    "since": "6.3",
+    "effect": {
+     "type": "traitOnSend"
+    },
+    "text": "특성이 없는 드워프를 보내면, 그 드워프가 무작위 특성 하나를 얻습니다. 판 내내 남습니다."
+   },
+   {
+    "name": "대합실",
+    "group": "support",
+    "rarity": "rare",
+    "weight": 1,
+    "since": "6.3",
+    "effect": {
+     "type": "extraChoice",
+     "amount": 1
+    },
+    "text": "드워프를 고를 때 1마리를 더 보여 줍니다."
+   },
+   {
+    "name": "회원제 간판",
+    "group": "support",
+    "rarity": "rare",
+    "weight": 1,
+    "since": "6.3",
+    "effect": {
+     "type": "deckPurge"
+    },
+    "text": "이 건물을 지을 때, 보드의 어느 매장도 좋아하지 않는 드워프가 덱에서 빠집니다."
+   }
+  ]
+ }
+}

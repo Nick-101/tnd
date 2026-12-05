@@ -15,6 +15,8 @@ export function createGame(data, { seed, dislike = true, difficulty, traits = tr
     options: { dislike, traits },
     difficulty: difficulty || cfg.defaultDifficulty,   // 6.0: 난이도
     traits: {},                                 // 6.0: 드워프 이름 → 특성 id (이 판에서)
+    roster: cfg.regulars ? data.dwarves.map(d => d.name) : null,   // 6.3: 드워프 덱. 같은 이름이 여러 장일 수 있다
+    sent: {}, purged: [], choiceCount: cfg.choicesPerSend,   // 6.3: 보낸 횟수(단골), 덱에서 빠진 드워프, 이번 웨이브에 보여 주는 수
     counters: {},                               // 6.1: 판 내내 자라는 건물의 센 값 (건물 이름 → 횟수)
     cleared: false, endless: false,             // 6.0: 다섯째를 넘었는가, 이어 하는 중인가
     phase: 'intro',
@@ -35,7 +37,11 @@ export function createGame(data, { seed, dislike = true, difficulty, traits = tr
   // 6.0: 목표. 다섯째까지는 난이도의 표, 그 뒤는 웨이브마다 앞 목표의 두 배(cfg.endless.targetRatio).
   const targetAt = w => { const t = cfg.difficulties[s.difficulty].targets; let v = t[Math.min(w, t.length - 1)]; for (let k = t.length; k <= w; k++) v = Math.round(v * cfg.endless.targetRatio); return v; };
   const target = () => targetAt(s.wave);
-  const optsFor = name => ({ dislike: s.options.dislike, trait: s.traits[name] || null, lastSend: s.sendIndex === cfg.sendsPerWave - 1 });
+  // 6.3: 보드에 있는 덱 건물. 옆의 발전소가 거는 배수 m을 함께 돌려준다(없으면 0).
+  const deckBuilding = type => { if (!cfg.regulars) return 0; const i = s.board.findIndex(n => n != null && engine.building(n).effect.type === type); return i < 0 ? 0 : prep().supportMult[i]; };
+  const effectOf = type => data.buildings.find(b => b.effect.type === type).effect;
+  const startSatOf = name => { const m = s.sent[name] ? deckBuilding('regularStartSat') : 0; return m ? effectOf('regularStartSat').amount * m : 0; };
+  const optsFor = name => ({ dislike: s.options.dislike, trait: s.traits[name] || null, lastSend: s.sendIndex === cfg.sendsPerWave - 1, startSat: startSatOf(name) });
   // 6.1: 판 내내 자라는 건물. 보드에 있는 동안 일이 일어날 때마다 센다.
   const count = (on, n = 1) => { for (const name of s.board) if (name != null) { const e = engine.building(name).effect; if (e.type === 'runMult' && e.on === on) s.counters[name] = (s.counters[name] || 0) + n; } };
   if (traits && data.traits) {   // 특성마다 드워프 둘. 씨앗으로 정해진다
@@ -76,7 +82,7 @@ export function createGame(data, { seed, dislike = true, difficulty, traits = tr
   const canEditBoard = () => s.phase === 'prep' || s.phase === 'pick';
 
   function deal() {
-    s.choices = s.deck.slice(s.sendIndex * cfg.choicesPerSend, (s.sendIndex + 1) * cfg.choicesPerSend);
+    s.choices = s.deck.slice(s.sendIndex * s.choiceCount, (s.sendIndex + 1) * s.choiceCount);
   }
 
   const api = {
@@ -92,6 +98,16 @@ export function createGame(data, { seed, dislike = true, difficulty, traits = tr
       s.board[tile] = c.name;
       s.candidates[slot] = null;
       s.buildsLeft -= 1;
+      s.lastPurge = null;
+      if (cfg.regulars && engine.building(c.name).effect.type === 'deckPurge') {   // 6.3: 회원제 간판. 보드의 어느 매장도 좋아하지 않는 드워프를 뺀다
+        const kinds = new Set(s.board.filter(n => n != null && engine.isShop(n)).flatMap(n => engine.building(n).kinds));
+        const out = [...new Set(s.roster)].filter(n => !engine.dwarf(n).likes.some(k => kinds.has(k)));
+        const keep = new Set(s.roster.filter(n => !out.includes(n)));
+        // 덱이 너무 얇아지지 않게: 서로 다른 드워프가 minDeck은 남는다
+        while (keep.size < cfg.regulars.minDeck && out.length) keep.add(out.pop());
+        s.roster = s.roster.filter(n => keep.has(n));
+        s.purged.push(...out); s.lastPurge = out;
+      }
       return true;
     },
 
@@ -121,7 +137,22 @@ export function createGame(data, { seed, dislike = true, difficulty, traits = tr
     startWave() {
       if (s.phase !== 'prep') return false;
       s.phase = 'pick';
-      s.deck = makeRng(`${s.seed}/dwarves/${s.wave}`).shuffle(data.dwarves.map(d => d.name));
+      const rng = makeRng(`${s.seed}/dwarves/${s.wave}`);
+      if (!cfg.regulars) s.deck = rng.shuffle(data.dwarves.map(d => d.name));
+      else {   // 6.3: 덱(같은 이름이 여러 장)을 섞어, 보낼 때마다 서로 다른 드워프를 보여 준다
+        const pile = rng.shuffle(s.roster), p = prep();
+        s.choiceCount = cfg.choicesPerSend + (deckBuilding('extraChoice') ? effectOf('extraChoice').amount * deckBuilding('extraChoice') : 0);
+        const topKinds = deckBuilding('dealTopKind') && p.top != null ? engine.building(s.board[p.top]).kinds : null;
+        s.deck = [];
+        for (let k = 0; k < cfg.sendsPerWave; k++) {
+          const trio = [];
+          const take = ok => { const i = pile.findIndex(n => !trio.includes(n) && ok(n)); if (i < 0) return false; trio.push(pile.splice(i, 1)[0]); return true; };
+          if (topKinds) take(n => engine.dwarf(n).likes.some(x => topKinds.includes(x)));
+          while (trio.length < s.choiceCount && take(() => true));
+          while (trio.length < s.choiceCount && pile.length) trio.push(pile.shift());   // 덱이 아주 얇으면 같은 드워프가 겹쳐 나온다
+          s.deck.push(...trio);
+        }
+      }
       s.sendIndex = 0; s.g = 0; s.waveIncome = 0; s.waveSends = [];
       deal();
       return true;
@@ -138,10 +169,21 @@ export function createGame(data, { seed, dislike = true, difficulty, traits = tr
       if (s.phase !== 'pick' || !s.choices[choice]) return null;
       const p = prep();
       const result = engine.simulateDwarf(p, s.choices[choice], s.g, optsFor(s.choices[choice]));
-      const info = { ...result, prep: p, wave: s.wave, sendIndex: s.sendIndex, moneyBefore: s.money, waveIncomeBefore: s.waveIncome, bestBefore: s.bestSend ? s.bestSend.income : 0 };
+      const info = { ...result, startSat: startSatOf(s.choices[choice]), prep: p, wave: s.wave, sendIndex: s.sendIndex, moneyBefore: s.money, waveIncomeBefore: s.waveIncome, bestBefore: s.bestSend ? s.bestSend.income : 0 };
       s.money += result.income;
       s.g += result.laps;
       if (result.sobered) count('sober', result.sobered);
+      if (cfg.regulars) {   // 6.3: 보낸 드워프는 단골이 된다
+        const name = result.dwarf, extra = deckBuilding('deckExtraCopy');
+        const copies = cfg.regulars.copiesPerSend + (extra ? effectOf('deckExtraCopy').copies * extra : 0);
+        s.sent[name] = (s.sent[name] || 0) + 1;
+        for (let k = 0; k < copies; k++) s.roster.push(name);
+        info.regular = { copies, inDeck: s.roster.filter(n => n === name).length };
+        if (deckBuilding('traitOnSend') && !s.traits[name] && data.traits) {
+          const t = makeRng(`${s.seed}/club/${s.wave}/${s.sendIndex}`).shuffle(data.traits)[0];
+          s.traits[name] = t.id; info.gotTrait = t.id;
+        }
+      }
       s.waveIncome += result.income;
       s.waveSends.push({ dwarf: result.dwarf, income: result.income, laps: result.laps });
       if (!s.bestSend || result.income > s.bestSend.income) s.bestSend = { income: result.income, dwarf: result.dwarf, wave: s.wave };

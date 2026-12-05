@@ -376,5 +376,64 @@ fail += caseFail;
   console.log(`[6.2 실험판] 확인 ${checks - before}개`);
 }
 
+// ── 9. 6.3 실험판: 단골과 덱을 고치는 지원 건물 ───────────────
+{
+  const before = checks;
+  const add63 = JSON.parse(readFileSync(join(dir, 'yolodwarf63_additions.json'), 'utf8'));
+  const dataR = dataWithAdditions(data, add63.regulars);
+  check(add63.regulars.buildings.length === 6 && !data.config.regulars, '덱 지원 여섯 채, 얹지 않으면 단골이 없다');
+  const mk = seed => { const g = createGame(dataR, { seed, traits: false }); g.begin(); return g; };
+  // 단골: 보낸 드워프가 덱에 한 장 더
+  let g = mk('reg'), s = g.state;
+  check(s.roster.length === 30, '덱은 30장으로 시작');
+  s.board[0] = '수영장'; g.startWave();
+  check(s.choices.length === 3 && new Set(s.choices).size === 3, '셋을 보여 주고 서로 다르다');
+  const first = s.choices[0]; const r1 = g.send(0);
+  check(s.roster.length === 31 && s.roster.filter(n => n === first).length === 2 && s.sent[first] === 1 && r1.regular.inDeck === 2, '보낸 드워프는 덱에 2장');
+  // 단골 장부, 단골 쿠폰
+  g = mk('book'); s = g.state; s.board[0] = '수영장'; s.board[5] = '단골 장부'; s.board[7] = '단골 쿠폰'; g.startWave();
+  const who = s.choices[0]; check(g.optsFor(who).startSat === 0, '처음 온 드워프는 쿠폰이 없다');
+  g.send(0); check(s.roster.filter(n => n === who).length === 3 && g.optsFor(who).startSat === 2, '단골 장부: 2장 더. 단골 쿠폰: 만족도 2로 출발');
+  const E = makeEngine(dataR), bd = o => { const b = new Array(12).fill(null); for (const k in o) b[k] = o[k]; return b; };
+  const lapsOf = sat => E.simulateDwarf(E.prepareBoard(bd({ 0: '수영장' })), '삼두 브롬', 0, { startSat: sat }).laps;
+  check(lapsOf(0) === 2 && lapsOf(2) === 3, '만족도 2를 갖고 출발하면 수영장 한 채로도 셋째 바퀴를 돈다');
+  // 대합실
+  g = mk('wait'); s = g.state; s.board[0] = '수영장'; s.board[5] = '대합실'; g.startWave();
+  check(s.choices.length === 4 && new Set(s.choices).size === 4, '대합실: 넷을 보여 준다'); g.send(3); check(s.choices.length === 4, '다음에도 넷');
+  // 매표소
+  let ok = true;
+  for (let i = 0; i < 30; i++) { g = mk('tick' + i); s = g.state; s.board[0] = '오락실'; s.board[1] = '수영장'; s.board[5] = '매표소'; g.startWave();
+    for (let k = 0; k < 3; k++) { if (!s.choices.some(n => dataR.dwarves.find(d => d.name === n).likes.includes('오락'))) ok = false; g.send(0); } }
+  check(ok, '매표소: 고를 때마다 요금이 가장 높은 매장(오락실)의 업종을 좋아하는 드워프가 있다');
+  // 사교 클럽
+  g = mk('club'); s = g.state; s.board[0] = '수영장'; s.board[5] = '사교 클럽'; g.startWave();
+  const c0 = s.choices[0]; const rc = g.send(0);
+  check(s.traits[c0] && rc.gotTrait === s.traits[c0] && rc.trait === null, '사교 클럽: 보낸 뒤에 특성이 붙는다(이번 달리기에는 없다)');
+  // 회원제 간판
+  g = mk('sign'); s = g.state; s.board[0] = '수영장'; s.board[1] = '국숫집'; s.candidates[0] = { name: '회원제 간판', frozen: false };
+  g.build(0, 5);
+  const likes = n => dataR.dwarves.find(d => d.name === n).likes;
+  check(s.lastPurge.length > 0 && s.lastPurge.every(n => !likes(n).includes('운동') && !likes(n).includes('식당')) && s.roster.every(n => likes(n).includes('운동') || likes(n).includes('식당')) && new Set(s.roster).size >= 12, `회원제 간판: 운동도 식당도 좋아하지 않는 ${s.lastPurge.length}마리가 빠진다`);
+  g = mk('sign2'); s = g.state; s.candidates[0] = { name: '회원제 간판', frozen: false }; g.build(0, 5);
+  check(new Set(s.roster).size === 12, '매장이 없을 때 지어도 서로 다른 드워프 12마리는 남는다');
+  // 6.3의 판 200판: 끝까지 돈다
+  const add = JSON.parse(readFileSync(join(dir, 'yolodwarf61_additions.json'), 'utf8')), add62 = JSON.parse(readFileSync(join(dir, 'yolodwarf62_additions.json'), 'utf8'));
+  const all = [add, add62.places, add62.long, add62.draw, add63.regulars].reduce(dataWithAdditions, data);
+  let bad = 0;
+  for (let i = 0; i < 200; i++) {
+    const gg = createGame(all, { seed: 'r63-' + i, traits: true }), ss = gg.state, rng = makeRng('q' + i); gg.begin();
+    for (let step = 0; step < 4000 && ss.phase !== 'over'; step++) {
+      if (ss.phase === 'prep') { const empty = ss.board.map((x, t) => (x == null ? t : -1)).filter(t => t >= 0), c = ss.candidates.map((x, j) => (x ? j : -1)).filter(j => j >= 0);
+        if (empty.length && c.length) gg.build(c[rng.int(c.length)], empty[rng.int(empty.length)]); else if (rng.int(2)) gg.demolish(rng.int(12));
+        gg.startWave(); if (ss.choices.length < 3) bad++; }
+      else if (ss.phase === 'pick') { ss.money += 1e5; gg.send(rng.int(ss.choices.length)); }
+      else if (ss.judge.cleared) gg.continueRun(); else gg.proceed();
+      if (ss.wave > 20) break;
+    }
+  }
+  check(bad === 0, `6.3의 판 200판 가운데 어긋난 것 ${bad}`);
+  console.log(`[6.3 실험판] 확인 ${checks - before}개`);
+}
+
 console.log(fail ? `\n실패 ${fail}건` : '\n모두 통과');
 process.exit(fail ? 1 : 0);
