@@ -303,6 +303,8 @@ fail += caseFail;
   const mon = E.simulateDwarf(E.prepareBoard(bd({ 0: '고깃집', 1: '국숫집', 2: '수영장', 3: '헬스장', 6: '문전박대 기념비' })), '삼두 브롬', 0).events.filter(e => e.type === 'use' || e.type === 'refused').slice(0, 4);
   check(same(mon.map(e => e.type), ['use', 'refused', 'use', 'use']), '고깃집 다음의 국숫집은 지나친다');
   check(mon[2].extra.length === 1 && mon[2].extra[0].x === 2 && mon[3].extra.length === 0, '문전박대 기념비: 지나친 다음 매장 한 곳만 ×2');
+  const mon2 = E.simulateDwarf(E.prepareBoard(bd({ 0: '고깃집', 1: '국숫집', 2: '국숫집', 3: '수영장', 6: '문전박대 기념비' })), '삼두 브롬', 0).events.filter(e => e.type === 'use' || e.type === 'refused').slice(0, 4);
+  check(same(mon2.map(e => e.type), ['use', 'refused', 'refused', 'use']) && mon2[3].extra[0].x === 4 && mon2[3].pay === Math.floor((mon2[3].fee + mon2[3].add) * mon2[3].mult), '문전박대 기념비: 두 번 지나치면 ×4로 쌓인다');
   const fin = last => E.simulateDwarf(E.prepareBoard(bd({ 0: '수영장', 6: '피날레 무대' })), '삼두 브롬', 0, { lastSend: last }).income;
   check(fin(true) === 24 && fin(false) === 12, '피날레 무대');
   // 기록: 낸 돈 = floor((요금 + 더하기) × 곱)
