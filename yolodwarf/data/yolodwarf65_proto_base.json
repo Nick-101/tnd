@@ -1,0 +1,1598 @@
+{
+ "note": "욜로드워프 6.5 실험판의 뼈대. 시제품 1차(2026-11-25)의 매장 16곳, 지원 건물 31채, 드워프 90마리를 6.0의 데이터 꼴로 옮긴 것이다. 이름, 요금, 수치, 글은 시제품 1차의 것 그대로다(글 끝의 \"(지금 …)\"만 뗐다. 화면이 지금 값으로 그린다). 등급(rarity)과 config, 카페의 색과 취향 이름, renames는 6.5에서 임시로 정했다.",
+ "version": "demo 6.5 실험판",
+ "config": {
+  "protoBase": true,
+  "fatiguePerUse": 1,
+  "maxStars": 3,
+  "starMult": 2,
+  "deckSize": 30,
+  "constructionLastWave": 9,
+  "popupWaves": 2
+ },
+ "renames": {
+  "구름다리": "육교",
+  "광장": "중앙 광장"
+ },
+ "kinds": [
+  {
+   "name": "운동",
+   "color": "초록",
+   "taste": "운동광"
+  },
+  {
+   "name": "식당",
+   "color": "주황",
+   "taste": "미식가"
+  },
+  {
+   "name": "카페",
+   "color": "갈색",
+   "taste": "카페 단골"
+  },
+  {
+   "name": "술집",
+   "color": "보라",
+   "taste": "애주가"
+  },
+  {
+   "name": "오락",
+   "color": "빨강",
+   "taste": "놀이꾼"
+  },
+  {
+   "name": "공연",
+   "color": "분홍",
+   "taste": "풍류객"
+  },
+  {
+   "name": "쇼핑",
+   "color": "노랑",
+   "taste": "쇼핑광"
+  },
+  {
+   "name": "휴식",
+   "color": "파랑",
+   "taste": "한량"
+  }
+ ],
+ "buildings": [
+  {
+   "id": "swimming_pool",
+   "name": "수영장",
+   "group": "shop",
+   "sub": "basic",
+   "kinds": [
+    "운동"
+   ],
+   "fee": 6,
+   "refuses": "drunk",
+   "effect": {
+    "giveHunger": 2
+   },
+   "weight": 1,
+   "text": "만취 상태의 드워프는 지나칩니다. 허기 +2."
+  },
+  {
+   "id": "gym",
+   "name": "헬스장",
+   "group": "shop",
+   "sub": "basic",
+   "kinds": [
+    "운동"
+   ],
+   "fee": 8,
+   "refuses": "drunk",
+   "effect": {
+    "giveHunger": 1
+   },
+   "weight": 1,
+   "text": "만취 상태의 드워프는 지나칩니다. 허기 +1."
+  },
+  {
+   "id": "noodle_shop",
+   "name": "국숫집",
+   "group": "shop",
+   "sub": "basic",
+   "kinds": [
+    "식당"
+   ],
+   "fee": 4,
+   "refuses": "full",
+   "effect": {
+    "giveFullness": 1,
+    "feePerHunger": 4
+   },
+   "weight": 1,
+   "text": "포만 상태의 드워프는 지나칩니다. 허기 1당 요금 +4. 포만감 +1."
+  },
+  {
+   "id": "buffet",
+   "name": "뷔페",
+   "group": "shop",
+   "sub": "basic",
+   "kinds": [
+    "식당"
+   ],
+   "fee": 6,
+   "refuses": "full",
+   "effect": {
+    "giveFullness": 2,
+    "threshold": {
+     "stack": "hunger",
+     "at": 3,
+     "mult": 2
+    }
+   },
+   "weight": 1,
+   "text": "포만 상태의 드워프는 지나칩니다. 허기가 3 이상이면 매출 ×2. 포만감 +2."
+  },
+  {
+   "id": "coffee_shop",
+   "name": "커피숍",
+   "group": "shop",
+   "sub": "basic",
+   "kinds": [
+    "카페"
+   ],
+   "fee": 6,
+   "refuses": null,
+   "effect": {
+    "feePerFullness": 4
+   },
+   "weight": 1,
+   "text": "포만감 1당 요금 +4."
+  },
+  {
+   "id": "dessert_cafe",
+   "name": "디저트 카페",
+   "group": "shop",
+   "sub": "basic",
+   "kinds": [
+    "카페"
+   ],
+   "fee": 6,
+   "refuses": null,
+   "effect": {
+    "threshold": {
+     "stack": "fullness",
+     "at": 3,
+     "mult": 2
+    }
+   },
+   "weight": 1,
+   "text": "포만 상태면 매출 ×2."
+  },
+  {
+   "id": "dive_bar",
+   "name": "선술집",
+   "group": "shop",
+   "sub": "basic",
+   "kinds": [
+    "술집"
+   ],
+   "fee": 2,
+   "refuses": null,
+   "effect": {
+    "giveDrunk": 3
+   },
+   "weight": 1,
+   "text": "취기 +3."
+  },
+  {
+   "id": "beer_hall",
+   "name": "호프집",
+   "group": "shop",
+   "sub": "basic",
+   "kinds": [
+    "술집"
+   ],
+   "fee": 6,
+   "refuses": null,
+   "effect": {
+    "giveDrunk": 1
+   },
+   "weight": 1,
+   "text": "취기 +1."
+  },
+  {
+   "id": "photo_booth",
+   "name": "포토 부스",
+   "group": "shop",
+   "sub": "basic",
+   "kinds": [
+    "오락"
+   ],
+   "fee": 8,
+   "refuses": null,
+   "effect": {
+    "feePerDrunk": 4
+   },
+   "weight": 1,
+   "text": "취기 1당 요금 +4."
+  },
+  {
+   "id": "arcade",
+   "name": "오락실",
+   "group": "shop",
+   "sub": "basic",
+   "kinds": [
+    "오락"
+   ],
+   "fee": 6,
+   "refuses": null,
+   "effect": {
+    "threshold": {
+     "stack": "drunk",
+     "at": 3,
+     "mult": 2
+    }
+   },
+   "weight": 1,
+   "text": "만취 상태면 매출 ×2."
+  },
+  {
+   "id": "outdoor_stage",
+   "name": "야외무대",
+   "group": "shop",
+   "sub": "basic",
+   "kinds": [
+    "공연"
+   ],
+   "fee": 4,
+   "refuses": null,
+   "effect": {
+    "giveHype": 2
+   },
+   "weight": 1,
+   "text": "흥 +2."
+  },
+  {
+   "id": "theater",
+   "name": "극장",
+   "group": "shop",
+   "sub": "basic",
+   "kinds": [
+    "공연"
+   ],
+   "fee": 8,
+   "refuses": "drunk",
+   "effect": {
+    "giveHype": 1
+   },
+   "weight": 1,
+   "text": "만취 상태의 드워프는 지나칩니다. 흥 +1."
+  },
+  {
+   "id": "gift_shop",
+   "name": "기념품 가게",
+   "group": "shop",
+   "sub": "basic",
+   "kinds": [
+    "쇼핑"
+   ],
+   "fee": 10,
+   "refuses": null,
+   "effect": {
+    "feePerHype": 3
+   },
+   "weight": 1,
+   "text": "흥 1당 요금 +3."
+  },
+  {
+   "id": "department_store",
+   "name": "백화점",
+   "group": "shop",
+   "sub": "basic",
+   "kinds": [
+    "쇼핑"
+   ],
+   "fee": 6,
+   "refuses": null,
+   "effect": {
+    "threshold": {
+     "stack": "hype",
+     "at": 3,
+     "mult": 2
+    }
+   },
+   "weight": 1,
+   "text": "흥이 3 이상이면 매출 ×2."
+  },
+  {
+   "id": "park",
+   "name": "공원",
+   "group": "shop",
+   "sub": "basic",
+   "kinds": [
+    "휴식"
+   ],
+   "fee": 0,
+   "refuses": null,
+   "effect": {
+    "rest": {
+     "mode": "per",
+     "per": 4
+    }
+   },
+   "weight": 1,
+   "text": "피로 4당 만족도 +1."
+  },
+  {
+   "id": "hot_spring",
+   "name": "온천",
+   "group": "shop",
+   "sub": "basic",
+   "kinds": [
+    "휴식"
+   ],
+   "fee": 4,
+   "refuses": null,
+   "effect": {
+    "rest": {
+     "mode": "threshold",
+     "at": 6,
+     "gain": 3
+    }
+   },
+   "weight": 1,
+   "text": "피로가 6 이상이면 만족도 +3."
+  },
+  {
+   "id": "ad_tower",
+   "name": "광고탑",
+   "group": "support",
+   "rarity": "common",
+   "weight": 1,
+   "effect": {
+    "type": "feeAdjacent",
+    "amount": 8
+   },
+   "text": "양옆 1칸의 매장은 요금 +8."
+  },
+  {
+   "id": "neon_sign",
+   "name": "네온사인",
+   "group": "support",
+   "rarity": "uncommon",
+   "weight": 1,
+   "effect": {
+    "type": "multAdjacent",
+    "mult": 1.5
+   },
+   "text": "양옆 1칸의 매장은 매출 ×1.5."
+  },
+  {
+   "id": "newspaper",
+   "name": "신문사",
+   "group": "support",
+   "rarity": "common",
+   "weight": 1,
+   "effect": {
+    "type": "growFeeAllExtra",
+    "amountPerExtraLap": 1
+   },
+   "text": "추가 바퀴마다 모든 매장은 요금 +1."
+  },
+  {
+   "id": "franchise_hq",
+   "name": "프랜차이즈 본사",
+   "group": "support",
+   "rarity": "uncommon",
+   "weight": 1,
+   "effect": {
+    "type": "multDuplicates",
+    "mult": 2
+   },
+   "text": "같은 매장이 2곳 이상이면 그 매장들은 매출 ×2."
+  },
+  {
+   "id": "armchair_factory",
+   "name": "안락의자 공장",
+   "group": "support",
+   "rarity": "common",
+   "weight": 1,
+   "effect": {
+    "type": "restMultAdjacent",
+    "mult": 2
+   },
+   "text": "양옆 1칸의 [휴식]이 주는 만족도 ×2."
+  },
+  {
+   "id": "second_branch",
+   "name": "2호점",
+   "group": "support",
+   "rarity": "rare",
+   "weight": 1,
+   "effect": {
+    "type": "useTopHere"
+   },
+   "text": "드워프가 이 칸에서도 요금이 가장 높은 매장을 이용합니다."
+  },
+  {
+   "id": "promenade",
+   "name": "산책로",
+   "group": "support",
+   "rarity": "common",
+   "weight": 1,
+   "effect": {
+    "type": "pass",
+    "consume": [
+     "fullness"
+    ],
+    "give": {
+     "hunger": 1
+    }
+   },
+   "text": "드워프가 지나갈 때 포만감을 모두 소모합니다. 허기 +1."
+  },
+  {
+   "id": "hill_road",
+   "name": "언덕길",
+   "group": "support",
+   "rarity": "common",
+   "weight": 1,
+   "effect": {
+    "type": "pass",
+    "give": {
+     "fatigue": 3
+    }
+   },
+   "text": "드워프가 지나갈 때 피로 +3."
+  },
+  {
+   "id": "busking_spot",
+   "name": "버스킹 존",
+   "group": "support",
+   "rarity": "uncommon",
+   "weight": 1,
+   "effect": {
+    "type": "pass",
+    "convert": {
+     "from": "drunk",
+     "to": "hype"
+    }
+   },
+   "text": "드워프가 지나갈 때 취기를 모두 흥으로 바꿉니다."
+  },
+  {
+   "id": "big_screen",
+   "name": "전광판",
+   "group": "support",
+   "rarity": "uncommon",
+   "weight": 1,
+   "effect": {
+    "type": "keepStack",
+    "stack": "hype"
+   },
+   "text": "바퀴를 마쳐도 드워프의 흥이 사라지지 않습니다."
+  },
+  {
+   "id": "tip_jar",
+   "name": "팁 상자",
+   "group": "support",
+   "rarity": "uncommon",
+   "weight": 1,
+   "effect": {
+    "type": "tip",
+    "divisor": 10
+   },
+   "text": "드워프가 떠날 때 남은 만족도 1당, 그 드워프가 올린 매출의 10분의 1을 더 받습니다."
+  },
+  {
+   "id": "street_sign",
+   "name": "거리 표지판",
+   "group": "support",
+   "rarity": "rare",
+   "weight": 1,
+   "effect": {
+    "type": "likeMost"
+   },
+   "text": "보드에 가장 많은 업종을 모든 드워프가 좋아합니다."
+  },
+  {
+   "id": "roundabout",
+   "name": "회전교차로",
+   "group": "support",
+   "rarity": "rare",
+   "weight": 1,
+   "effect": {
+    "type": "roundabout",
+    "tiles": 3
+   },
+   "text": "드워프가 이전 3칸을 한 번 더 지나갑니다."
+  },
+  {
+   "id": "coupon_stand",
+   "name": "쿠폰 가판대",
+   "group": "support",
+   "rarity": "uncommon",
+   "weight": 1,
+   "effect": {
+    "type": "returnDwarf"
+   },
+   "text": "방금 보낸 드워프가 다음 셋 가운데 다시 나옵니다."
+  },
+  {
+   "id": "bus_terminal",
+   "name": "버스 터미널",
+   "group": "support",
+   "rarity": "rare",
+   "weight": 1,
+   "effect": {
+    "type": "extraSend",
+    "amount": 1
+   },
+   "text": "웨이브마다 드워프를 한 번 더 보냅니다."
+  },
+  {
+   "id": "skybridge",
+   "name": "구름다리",
+   "group": "support",
+   "rarity": "uncommon",
+   "weight": 1,
+   "effect": {
+    "type": "shareKinds"
+   },
+   "text": "양옆 1칸의 두 매장은 서로의 업종도 갖습니다."
+  },
+  {
+   "id": "university",
+   "name": "대학교",
+   "group": "support",
+   "rarity": "uncommon",
+   "weight": 1,
+   "effect": {
+    "type": "campus",
+    "mult": 0.5,
+    "giveBonus": 1
+   },
+   "text": "양옆 1칸의 매장은 매출 ×0.5. 그 매장이 주는 스택 +1."
+  },
+  {
+   "id": "conglomerate_tower",
+   "name": "대기업 사옥",
+   "group": "support",
+   "rarity": "rare",
+   "weight": 1,
+   "effect": {
+    "type": "merger"
+   },
+   "text": "웨이브가 끝날 때 양옆 1칸의 매장 가운데 매출이 낮은 곳을 철거합니다. 높은 곳에 ★ +1."
+  },
+  {
+   "id": "demolition_company",
+   "name": "철거 업체",
+   "group": "support",
+   "rarity": "common",
+   "weight": 1,
+   "effect": {
+    "type": "demolitionIncome"
+   },
+   "text": "매장을 철거할 때 그 매장이 지난 웨이브에 올린 매출만큼 자금을 얻습니다."
+  },
+  {
+   "id": "popup_store",
+   "name": "팝업 스토어",
+   "group": "support",
+   "rarity": "uncommon",
+   "weight": 1,
+   "effect": {
+    "type": "popup",
+    "mult": 3,
+    "waves": 2
+   },
+   "text": "양옆 1칸의 매장은 매출 ×3. 웨이브를 2번 치르면 사라집니다."
+  },
+  {
+   "id": "construction_site",
+   "name": "공사 현장",
+   "group": "support",
+   "rarity": "rare",
+   "weight": 1,
+   "effect": {
+    "type": "construction",
+    "waves": 3,
+    "becomes": "landmark"
+   },
+   "text": "웨이브를 3번 치르면 랜드마크가 됩니다."
+  },
+  {
+   "id": "landmark",
+   "name": "랜드마크",
+   "group": "support",
+   "rarity": "rare",
+   "weight": 1,
+   "effect": {
+    "type": "multAll",
+    "mult": 2
+   },
+   "text": "모든 매장은 매출 ×2.",
+   "hidden": true
+  },
+  {
+   "id": "plaza",
+   "name": "광장",
+   "group": "support",
+   "rarity": "common",
+   "weight": 1,
+   "effect": {
+    "type": "feePerEmpty",
+    "amount": 3
+   },
+   "text": "빈 칸 1칸당 모든 매장은 요금 +3."
+  },
+  {
+   "id": "event_booth",
+   "name": "이벤트 부스",
+   "group": "support",
+   "rarity": "uncommon",
+   "weight": 1,
+   "effect": {
+    "type": "everyNth",
+    "every": 5,
+    "mult": 5
+   },
+   "text": "이전 칸의 매장은 5번째 이용마다 매출 ×5."
+  },
+  {
+   "id": "magazine",
+   "name": "잡지사",
+   "group": "support",
+   "rarity": "rare",
+   "weight": 1,
+   "effect": {
+    "type": "trend",
+    "mult": 3
+   },
+   "text": "웨이브마다 유행하는 업종이 바뀝니다. 유행하는 업종의 매장은 매출 ×3."
+  },
+  {
+   "id": "bank",
+   "name": "은행",
+   "group": "support",
+   "rarity": "common",
+   "weight": 1,
+   "effect": {
+    "type": "interest",
+    "divisor": 10
+   },
+   "text": "정비를 시작할 때 자금의 10분의 1을 이자로 받습니다."
+  },
+  {
+   "id": "loan_office",
+   "name": "대출 창구",
+   "group": "support",
+   "rarity": "uncommon",
+   "weight": 1,
+   "effect": {
+    "type": "loan"
+   },
+   "text": "지을 때 이번 웨이브의 목표만큼 자금을 얻습니다. 남은 목표가 모두 그만큼 오릅니다."
+  },
+  {
+   "id": "smelter",
+   "name": "제련소",
+   "group": "support",
+   "rarity": "common",
+   "weight": 1,
+   "effect": {
+    "type": "smelter",
+    "feeAll": 6,
+    "multAdj": 0.5
+   },
+   "text": "모든 매장은 요금 +6. 양옆 1칸의 매장은 매출 ×0.5."
+  },
+  {
+   "id": "vip_lounge",
+   "name": "VIP 라운지",
+   "group": "support",
+   "rarity": "rare",
+   "weight": 1,
+   "effect": {
+    "type": "vip",
+    "mult": 3
+   },
+   "text": "양옆 1칸의 매장은 매출 ×3. 그 업종을 좋아하지 않는 드워프는 그 매장을 지나칩니다."
+  },
+  {
+   "id": "original_sign",
+   "name": "원조 간판",
+   "group": "support",
+   "rarity": "uncommon",
+   "weight": 1,
+   "effect": {
+    "type": "original",
+    "mult": 4
+   },
+   "text": "이전 칸의 매장은 매출 ×4. 보드에 같은 업종의 매장이 또 있으면 효과가 없습니다."
+  },
+  {
+   "id": "shopping_arch",
+   "name": "상점가 아치",
+   "group": "support",
+   "rarity": "uncommon",
+   "weight": 1,
+   "effect": {
+    "type": "streak",
+    "min": 3,
+    "mult": 2
+   },
+   "text": "같은 업종의 매장이 3곳 이상 이어져 있으면 그 매장들은 매출 ×2."
+  }
+ ],
+ "dwarves": [
+  {
+   "id": 1,
+   "name": "누가딤",
+   "likes": [
+    "운동",
+    "식당"
+   ],
+   "dislikes": "카페"
+  },
+  {
+   "id": 2,
+   "name": "아두마",
+   "likes": [
+    "운동",
+    "식당"
+   ],
+   "dislikes": "술집"
+  },
+  {
+   "id": 3,
+   "name": "틴카",
+   "likes": [
+    "운동",
+    "식당"
+   ],
+   "dislikes": "오락"
+  },
+  {
+   "id": 4,
+   "name": "히보리",
+   "likes": [
+    "운동",
+    "식당"
+   ],
+   "dislikes": "공연"
+  },
+  {
+   "id": 5,
+   "name": "기라",
+   "likes": [
+    "운동",
+    "식당"
+   ],
+   "dislikes": "쇼핑"
+  },
+  {
+   "id": 6,
+   "name": "룸본",
+   "likes": [
+    "운동",
+    "카페"
+   ],
+   "dislikes": "술집"
+  },
+  {
+   "id": 7,
+   "name": "라모티",
+   "likes": [
+    "운동",
+    "카페"
+   ],
+   "dislikes": "오락"
+  },
+  {
+   "id": 8,
+   "name": "타림",
+   "likes": [
+    "운동",
+    "카페"
+   ],
+   "dislikes": "공연"
+  },
+  {
+   "id": 9,
+   "name": "투마니",
+   "likes": [
+    "운동",
+    "카페"
+   ],
+   "dislikes": "쇼핑"
+  },
+  {
+   "id": 10,
+   "name": "라문",
+   "likes": [
+    "운동",
+    "술집"
+   ],
+   "dislikes": "카페"
+  },
+  {
+   "id": 11,
+   "name": "도바니",
+   "likes": [
+    "운동",
+    "술집"
+   ],
+   "dislikes": "오락"
+  },
+  {
+   "id": 12,
+   "name": "구로빈",
+   "likes": [
+    "운동",
+    "술집"
+   ],
+   "dislikes": "공연"
+  },
+  {
+   "id": 13,
+   "name": "에룬",
+   "likes": [
+    "운동",
+    "술집"
+   ],
+   "dislikes": "쇼핑"
+  },
+  {
+   "id": 14,
+   "name": "발둔",
+   "likes": [
+    "운동",
+    "오락"
+   ],
+   "dislikes": "카페"
+  },
+  {
+   "id": 15,
+   "name": "두가밀",
+   "likes": [
+    "운동",
+    "오락"
+   ],
+   "dislikes": "술집"
+  },
+  {
+   "id": 16,
+   "name": "니바돈",
+   "likes": [
+    "운동",
+    "오락"
+   ],
+   "dislikes": "공연"
+  },
+  {
+   "id": 17,
+   "name": "헤단",
+   "likes": [
+    "운동",
+    "오락"
+   ],
+   "dislikes": "쇼핑"
+  },
+  {
+   "id": 18,
+   "name": "호라빈",
+   "likes": [
+    "운동",
+    "공연"
+   ],
+   "dislikes": "카페"
+  },
+  {
+   "id": 19,
+   "name": "온디",
+   "likes": [
+    "운동",
+    "공연"
+   ],
+   "dislikes": "술집"
+  },
+  {
+   "id": 20,
+   "name": "오빌",
+   "likes": [
+    "운동",
+    "공연"
+   ],
+   "dislikes": "오락"
+  },
+  {
+   "id": 21,
+   "name": "할디",
+   "likes": [
+    "운동",
+    "공연"
+   ],
+   "dislikes": "쇼핑"
+  },
+  {
+   "id": 22,
+   "name": "카돔",
+   "likes": [
+    "운동",
+    "쇼핑"
+   ],
+   "dislikes": "카페"
+  },
+  {
+   "id": 23,
+   "name": "우바리",
+   "likes": [
+    "운동",
+    "쇼핑"
+   ],
+   "dislikes": "술집"
+  },
+  {
+   "id": 24,
+   "name": "투리",
+   "likes": [
+    "운동",
+    "쇼핑"
+   ],
+   "dislikes": "오락"
+  },
+  {
+   "id": 25,
+   "name": "이바곤",
+   "likes": [
+    "운동",
+    "쇼핑"
+   ],
+   "dislikes": "공연"
+  },
+  {
+   "id": 26,
+   "name": "칸다",
+   "likes": [
+    "식당",
+    "카페"
+   ],
+   "dislikes": "운동"
+  },
+  {
+   "id": 27,
+   "name": "볼가",
+   "likes": [
+    "식당",
+    "카페"
+   ],
+   "dislikes": "술집"
+  },
+  {
+   "id": 28,
+   "name": "테곤",
+   "likes": [
+    "식당",
+    "카페"
+   ],
+   "dislikes": "오락"
+  },
+  {
+   "id": 29,
+   "name": "다누비",
+   "likes": [
+    "식당",
+    "카페"
+   ],
+   "dislikes": "공연"
+  },
+  {
+   "id": 30,
+   "name": "감빌",
+   "likes": [
+    "식당",
+    "카페"
+   ],
+   "dislikes": "쇼핑"
+  },
+  {
+   "id": 31,
+   "name": "보나둔",
+   "likes": [
+    "식당",
+    "술집"
+   ],
+   "dislikes": "운동"
+  },
+  {
+   "id": 32,
+   "name": "몰칸",
+   "likes": [
+    "식당",
+    "술집"
+   ],
+   "dislikes": "카페"
+  },
+  {
+   "id": 33,
+   "name": "코리단",
+   "likes": [
+    "식당",
+    "술집"
+   ],
+   "dislikes": "오락"
+  },
+  {
+   "id": 34,
+   "name": "할곤",
+   "likes": [
+    "식당",
+    "술집"
+   ],
+   "dislikes": "공연"
+  },
+  {
+   "id": 35,
+   "name": "히바",
+   "likes": [
+    "식당",
+    "술집"
+   ],
+   "dislikes": "쇼핑"
+  },
+  {
+   "id": 36,
+   "name": "토빈",
+   "likes": [
+    "식당",
+    "오락"
+   ],
+   "dislikes": "운동"
+  },
+  {
+   "id": 37,
+   "name": "마론",
+   "likes": [
+    "식당",
+    "오락"
+   ],
+   "dislikes": "카페"
+  },
+  {
+   "id": 38,
+   "name": "가도니",
+   "likes": [
+    "식당",
+    "오락"
+   ],
+   "dislikes": "술집"
+  },
+  {
+   "id": 39,
+   "name": "토구람",
+   "likes": [
+    "식당",
+    "오락"
+   ],
+   "dislikes": "공연"
+  },
+  {
+   "id": 40,
+   "name": "틸키",
+   "likes": [
+    "식당",
+    "오락"
+   ],
+   "dislikes": "쇼핑"
+  },
+  {
+   "id": 41,
+   "name": "다고림",
+   "likes": [
+    "식당",
+    "공연"
+   ],
+   "dislikes": "운동"
+  },
+  {
+   "id": 42,
+   "name": "로기",
+   "likes": [
+    "식당",
+    "공연"
+   ],
+   "dislikes": "카페"
+  },
+  {
+   "id": 43,
+   "name": "두가라",
+   "likes": [
+    "식당",
+    "공연"
+   ],
+   "dislikes": "술집"
+  },
+  {
+   "id": 44,
+   "name": "기돈",
+   "likes": [
+    "식당",
+    "공연"
+   ],
+   "dislikes": "오락"
+  },
+  {
+   "id": 45,
+   "name": "카무디",
+   "likes": [
+    "식당",
+    "공연"
+   ],
+   "dislikes": "쇼핑"
+  },
+  {
+   "id": 46,
+   "name": "나툰",
+   "likes": [
+    "식당",
+    "쇼핑"
+   ],
+   "dislikes": "운동"
+  },
+  {
+   "id": 47,
+   "name": "바리나",
+   "likes": [
+    "식당",
+    "쇼핑"
+   ],
+   "dislikes": "카페"
+  },
+  {
+   "id": 48,
+   "name": "간티",
+   "likes": [
+    "식당",
+    "쇼핑"
+   ],
+   "dislikes": "술집"
+  },
+  {
+   "id": 49,
+   "name": "군타",
+   "likes": [
+    "식당",
+    "쇼핑"
+   ],
+   "dislikes": "오락"
+  },
+  {
+   "id": 50,
+   "name": "솔마",
+   "likes": [
+    "식당",
+    "쇼핑"
+   ],
+   "dislikes": "공연"
+  },
+  {
+   "id": 51,
+   "name": "발타",
+   "likes": [
+    "카페",
+    "술집"
+   ],
+   "dislikes": "운동"
+  },
+  {
+   "id": 52,
+   "name": "고바디",
+   "likes": [
+    "카페",
+    "술집"
+   ],
+   "dislikes": "오락"
+  },
+  {
+   "id": 53,
+   "name": "에두가",
+   "likes": [
+    "카페",
+    "술집"
+   ],
+   "dislikes": "공연"
+  },
+  {
+   "id": 54,
+   "name": "부나돔",
+   "likes": [
+    "카페",
+    "술집"
+   ],
+   "dislikes": "쇼핑"
+  },
+  {
+   "id": 55,
+   "name": "노다림",
+   "likes": [
+    "카페",
+    "오락"
+   ],
+   "dislikes": "운동"
+  },
+  {
+   "id": 56,
+   "name": "모로간",
+   "likes": [
+    "카페",
+    "오락"
+   ],
+   "dislikes": "술집"
+  },
+  {
+   "id": 57,
+   "name": "오루기",
+   "likes": [
+    "카페",
+    "오락"
+   ],
+   "dislikes": "공연"
+  },
+  {
+   "id": 58,
+   "name": "타누가",
+   "likes": [
+    "카페",
+    "오락"
+   ],
+   "dislikes": "쇼핑"
+  },
+  {
+   "id": 59,
+   "name": "엘다",
+   "likes": [
+    "카페",
+    "공연"
+   ],
+   "dislikes": "운동"
+  },
+  {
+   "id": 60,
+   "name": "마노둔",
+   "likes": [
+    "카페",
+    "공연"
+   ],
+   "dislikes": "술집"
+  },
+  {
+   "id": 61,
+   "name": "다군",
+   "likes": [
+    "카페",
+    "공연"
+   ],
+   "dislikes": "오락"
+  },
+  {
+   "id": 62,
+   "name": "부라미",
+   "likes": [
+    "카페",
+    "공연"
+   ],
+   "dislikes": "쇼핑"
+  },
+  {
+   "id": 63,
+   "name": "니마",
+   "likes": [
+    "카페",
+    "쇼핑"
+   ],
+   "dislikes": "운동"
+  },
+  {
+   "id": 64,
+   "name": "네고타",
+   "likes": [
+    "카페",
+    "쇼핑"
+   ],
+   "dislikes": "술집"
+  },
+  {
+   "id": 65,
+   "name": "사로긴",
+   "likes": [
+    "카페",
+    "쇼핑"
+   ],
+   "dislikes": "오락"
+  },
+  {
+   "id": 66,
+   "name": "말바",
+   "likes": [
+    "카페",
+    "쇼핑"
+   ],
+   "dislikes": "공연"
+  },
+  {
+   "id": 67,
+   "name": "돔발",
+   "likes": [
+    "술집",
+    "오락"
+   ],
+   "dislikes": "운동"
+  },
+  {
+   "id": 68,
+   "name": "비루카",
+   "likes": [
+    "술집",
+    "오락"
+   ],
+   "dislikes": "카페"
+  },
+  {
+   "id": 69,
+   "name": "하도비",
+   "likes": [
+    "술집",
+    "오락"
+   ],
+   "dislikes": "공연"
+  },
+  {
+   "id": 70,
+   "name": "카디룬",
+   "likes": [
+    "술집",
+    "오락"
+   ],
+   "dislikes": "쇼핑"
+  },
+  {
+   "id": 71,
+   "name": "돌카",
+   "likes": [
+    "술집",
+    "공연"
+   ],
+   "dislikes": "운동"
+  },
+  {
+   "id": 72,
+   "name": "후바론",
+   "likes": [
+    "술집",
+    "공연"
+   ],
+   "dislikes": "카페"
+  },
+  {
+   "id": 73,
+   "name": "하라군",
+   "likes": [
+    "술집",
+    "공연"
+   ],
+   "dislikes": "오락"
+  },
+  {
+   "id": 74,
+   "name": "호디마",
+   "likes": [
+    "술집",
+    "공연"
+   ],
+   "dislikes": "쇼핑"
+  },
+  {
+   "id": 75,
+   "name": "이도바",
+   "likes": [
+    "술집",
+    "쇼핑"
+   ],
+   "dislikes": "운동"
+  },
+  {
+   "id": 76,
+   "name": "누란",
+   "likes": [
+    "술집",
+    "쇼핑"
+   ],
+   "dislikes": "카페"
+  },
+  {
+   "id": 77,
+   "name": "둘미",
+   "likes": [
+    "술집",
+    "쇼핑"
+   ],
+   "dislikes": "오락"
+  },
+  {
+   "id": 78,
+   "name": "바로딘",
+   "likes": [
+    "술집",
+    "쇼핑"
+   ],
+   "dislikes": "공연"
+  },
+  {
+   "id": 79,
+   "name": "소구란",
+   "likes": [
+    "오락",
+    "공연"
+   ],
+   "dislikes": "운동"
+  },
+  {
+   "id": 80,
+   "name": "무키",
+   "likes": [
+    "오락",
+    "공연"
+   ],
+   "dislikes": "카페"
+  },
+  {
+   "id": 81,
+   "name": "타보린",
+   "likes": [
+    "오락",
+    "공연"
+   ],
+   "dislikes": "술집"
+  },
+  {
+   "id": 82,
+   "name": "소무티",
+   "likes": [
+    "오락",
+    "공연"
+   ],
+   "dislikes": "쇼핑"
+  },
+  {
+   "id": 83,
+   "name": "우돌",
+   "likes": [
+    "오락",
+    "쇼핑"
+   ],
+   "dislikes": "운동"
+  },
+  {
+   "id": 84,
+   "name": "두나",
+   "likes": [
+    "오락",
+    "쇼핑"
+   ],
+   "dislikes": "카페"
+  },
+  {
+   "id": 85,
+   "name": "하딘",
+   "likes": [
+    "오락",
+    "쇼핑"
+   ],
+   "dislikes": "술집"
+  },
+  {
+   "id": 86,
+   "name": "루간",
+   "likes": [
+    "오락",
+    "쇼핑"
+   ],
+   "dislikes": "공연"
+  },
+  {
+   "id": 87,
+   "name": "탈비",
+   "likes": [
+    "공연",
+    "쇼핑"
+   ],
+   "dislikes": "운동"
+  },
+  {
+   "id": 88,
+   "name": "루미돈",
+   "likes": [
+    "공연",
+    "쇼핑"
+   ],
+   "dislikes": "카페"
+  },
+  {
+   "id": 89,
+   "name": "쿠바린",
+   "likes": [
+    "공연",
+    "쇼핑"
+   ],
+   "dislikes": "술집"
+  },
+  {
+   "id": 90,
+   "name": "고람",
+   "likes": [
+    "공연",
+    "쇼핑"
+   ],
+   "dislikes": "오락"
+  }
+ ],
+ "long": {
+  "note": "뼈대가 시제품 1차일 때의 긴 판 목표. 6.2의 긴 판(웨이브 0~12, 정비마다 1채) 위에 목표만 덮어쓴다. 봇으로 맞춘 임시 값이다.",
+  "config": {
+   "difficulties": {
+    "normal": {
+     "name": "보통",
+     "targets": [
+      0,
+      120,
+      380,
+      800,
+      1600,
+      2800,
+      4600,
+      7300,
+      10500,
+      15500,
+      21000,
+      29000,
+      38000
+     ]
+    },
+    "hard": {
+     "name": "어려움",
+     "targets": [
+      0,
+      140,
+      430,
+      950,
+      1950,
+      3600,
+      6200,
+      10000,
+      15500,
+      22500,
+      31000,
+      43000,
+      57000
+     ]
+    },
+    "expert": {
+     "name": "아주 어려움",
+     "targets": [
+      0,
+      160,
+      520,
+      1150,
+      2400,
+      4500,
+      8000,
+      13000,
+      20000,
+      29000,
+      41000,
+      55000,
+      72000
+     ]
+    }
+   }
+  },
+  "buildings": []
+ }
+}

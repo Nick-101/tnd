@@ -233,3 +233,6 @@ table.combos td.nw { white-space: nowrap; }
 .regular { display: inline-block; font-size: 11px; font-weight: 600; color: #1a1408; background: var(--gold, #e3bf3a); border-radius: 9px; padding: 0 7px; margin-left: 4px; vertical-align: middle; white-space: nowrap; }
 .mini.out { opacity: .35; text-decoration: line-through; }
 .mini .cp { font-style: normal; color: var(--gold, #e3bf3a); font-size: 11px; margin-left: 4px; }
+
+/* 6.5: 대기업 사옥이 준 ★ */
+.tile .lv, h3 .lv { font-style: normal; font-size: 11px; letter-spacing: -2px; }

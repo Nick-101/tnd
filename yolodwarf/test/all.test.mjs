@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { makeEngine, formulaText } from '../js/engine.js';
-import { createGame, dataWithOldTexts, dataWithAdditions } from '../js/game.js';
+import { createGame, dataWithOldTexts, dataWithAdditions, dataWithBase } from '../js/game.js';
 import { makeRng } from '../js/rng.js';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'data');
@@ -507,6 +507,101 @@ fail += caseFail;
   }
   check(bad === 0, `6.4의 판 200판 가운데 어긋난 것 ${bad}`);
   console.log(`[6.4 실험판] 확인 ${checks - before}개`);
+}
+
+// ── 11. 6.5 실험판: 시제품 1차의 건물을 뼈대로 ───────────────
+{
+  const before = checks;
+  const J = f => JSON.parse(readFileSync(join(dir, f), 'utf8'));
+  const base = J('yolodwarf65_proto_base.json'), tc = J('yolodwarf_proto1_testcases.json'), a61 = J('yolodwarf61_additions.json'), a62 = J('yolodwarf62_additions.json'), a63 = J('yolodwarf63_additions.json'), a64 = J('yolodwarf64_additions.json');
+  // (1) 시제품 1차의 검증 사례 가운데 웨이브 계산 272개. 그때의 규칙대로 만족도의 바닥을 없애고(noSatFloor) 보드 크기를 사례에 맞춘다.
+  const nameOf = Object.fromEntries(base.buildings.map(b => [b.id, b.name])), engines = {};
+  const eng = n => (engines[n] ||= makeEngine({ ...data, kinds: base.kinds, buildings: base.buildings, dwarves: [], config: { ...data.config, ...base.config, boardSize: n, noSatFloor: true } }));
+  let pass = 0, waves = 0;
+  for (const c of tc.cases) {
+    if (c.kind !== 'wave') continue; waves++;
+    const E = eng(c.state.board.length), board = c.state.board.map(x => (x ? nameOf[x] : null));
+    const p = E.prepareBoard(board, { levels: c.state.levels, trend: c.state.trend });
+    let g = 0, gx = 0, ec = c.state.eventCount || 0; const sales = board.map(() => 0), per = [];
+    for (const w of c.wave) { const r = E.simulateDwarf(p, { likes: w.likes, dislikes: w.dislike }, g, { trait: w.trait, extraBefore: gx, eventCount: ec }); g += r.laps; gx += r.extraLaps; ec = r.eventCount; r.sales.forEach((v, i) => { sales[i] += v; }); per.push({ sales: r.income, laps: r.laps, extraLaps: r.extraLaps, tip: r.tip }); }
+    const got = { perDwarf: per, waveSales: per.reduce((x, r) => x + r.sales, 0), tips: per.reduce((x, r) => x + r.tip, 0), salesByTile: sales, topTile: p.top, feeByTile: board.map((b, i) => (p.kindsAt[i] ? p.fee[i] : null)), multByTile: board.map((b, i) => (p.kindsAt[i] ? p.mult[i] : null)), kindsByTile: p.kindsAt, likeAll: p.walk.likeAll, eventCount: ec };
+    if (Object.keys(c.expected).every(k => JSON.stringify(got[k]) === JSON.stringify(c.expected[k]))) pass++;
+  }
+  check(waves === 272 && pass === waves, `시제품 1차의 검증 사례(웨이브 계산) ${waves}개 가운데 ${pass}개가 같다`);
+  // (2) 데이터
+  const pb = dataWithBase(data, base), full = [a61, a62.places, a62.long, base.long, a63.regulars, a64.events, a62.draw].reduce(dataWithAdditions, pb);
+  const names = full.buildings.map(b => b.name);
+  check(pb.buildings.filter(b => b.group === 'shop').length === 16 && pb.buildings.filter(b => b.group === 'support').length === 31 && pb.dwarves.length === 90 && pb.kinds.length === 8, '뼈대: 매장 16곳, 지원 31채, 드워프 90마리, 업종 8가지');
+  check(new Set(names).size === names.length && names.includes('육교') && names.includes('중앙 광장') && full.buildings.find(b => b.name === '구름다리').effect.type === 'shareKinds' && full.buildings.find(b => b.name === '광장').effect.type === 'feePerEmpty', '이름이 겹치는 둘(구름다리, 광장)은 뼈대의 것이 이름을 갖고, 6.1의 것은 육교와 중앙 광장이 된다');
+  check(full.config.boardSize === 12 && full.config.waves === 13 && full.config.buildsPerPrep === 1 && full.config.waveZero && !!full.config.combos && !!full.config.regulars, '진행 규칙은 그대로다(12칸, 웨이브 0~12, 정비마다 1채, 조합, 단골)');
+  check(full.config.difficulties.normal.targets[12] === base.long.config.difficulties.normal.targets[12] && full.config.difficulties.normal.targets[0] === 0, '긴 판의 목표는 뼈대의 것으로 덮인다');
+  const mk = (seed, d = full) => { const g = createGame(d, { seed, traits: true }); g.begin(); return g; };
+  const put = (g, list) => { g.state.board.fill(null); list.forEach((n, i) => { g.state.board[i] = n; }); };
+  const wave = (g, pick = () => 0) => { g.startWave(); const rs = []; while (g.state.phase === 'pick') { g.state.money += 1e6; rs.push(g.send(pick(g))); } return rs; };
+  // (3) 덱
+  { const g = mk('deck'), g2 = mk('deck'), g3 = mk('deck2');
+    check(g.pool.length === 30 && new Set(g.pool).size === 30 && g.state.roster.length === 30 && g.pool.join() === g2.pool.join() && g.pool.join() !== g3.pool.join(), '덱은 90마리에서 씨앗으로 뽑은 30마리');
+    check(Object.keys(g.state.traits).every(n => g.pool.includes(n)) && Object.keys(g.state.traits).length === 10, '특성은 덱에 든 드워프에게 붙는다'); }
+  // (4) 흐름에 드는 건물
+  { const g = mk('merger'), s = g.state; put(g, ['국숫집', '대기업 사옥', '기념품 가게', '철거 업체']);
+    wave(g); const money = s.money, a = s.waveSales[0], b = s.waveSales[2]; g.proceed();
+    const win = a >= b ? 0 : 2, lose = win === 0 ? 2 : 0;
+    check(s.board[lose] === null && s.levels[win] === 1 && s.lastEvents.some(e => e.type === 'merger') && s.money === money + Math.min(a, b), `대기업 사옥: 매출이 낮은 쪽(${Math.min(a, b)})을 철거하고 높은 쪽에 ★ +1, 철거 업체가 그만큼 준다`);
+    const m0 = g.prep().mult[win]; s.levels[win] = 0; const m1 = g.prep().mult[win]; s.levels[win] = 1;
+    check(m0 === m1 * 2, '★ 하나는 매출 ×2');
+    g.move(win, 7); check(s.levels[7] === 1 && s.levels[win] === 0, '자리를 옮기면 ★도 따라간다');
+    g.demolish(7); check(s.levels[7] === 0 && s.board[7] === null, '철거하면 ★도 사라진다'); }
+  { const g = mk('timers'), s = g.state; put(g, ['국숫집']); s.candidates[0] = { name: '팝업 스토어', frozen: false }; g.build(0, 1);
+    check(s.timers[1] === 2, '팝업 스토어: 지을 때 남은 횟수 2');
+    wave(g); g.proceed(); check(s.board[1] === '팝업 스토어' && s.timers[1] === 1, '웨이브를 치르면 하나 준다');
+    s.buildsLeft = 1; s.candidates[0] = { name: '공사 현장', frozen: false }; g.build(0, 5); g.move(1, 2);
+    check(s.timers[2] === 1 && s.timers[1] == null, '자리를 옮겨도 남은 횟수는 그대로다');
+    wave(g); g.proceed(); check(s.board[2] === null && s.timers[2] == null && s.board[5] === '공사 현장' && s.timers[5] === 2, '0이 되면 팝업 스토어가 사라진다');
+    let offered = false; for (let k = 0; k < 40; k++) { s.money = 1e9; g.refresh(); if (s.candidates.some(c => c && (c.name === '공사 현장' || c.name === '랜드마크'))) offered = true; }
+    check(!offered, '공사 현장이 보드에 있으면 공사 현장도 랜드마크도 후보에 나오지 않는다');
+    wave(g); g.proceed(); wave(g); g.proceed();
+    check(s.board[5] === '랜드마크' && g.prep().mult[0] === 2, '공사 현장은 웨이브 3번 뒤에 랜드마크(모든 매장 ×2)가 된다'); }
+  { const g = mk('bank'), s = g.state; put(g, ['국숫집', '은행']); wave(g); const m = s.money; g.proceed();
+    check(s.money === m + Math.floor(m / 10) && s.lastEvents.some(e => e.type === 'interest'), '은행: 정비를 시작할 때 자금의 10분의 1');
+    const t0 = g.target(), t5 = g.targetAt(5), m1 = s.money; s.candidates[0] = { name: '대출 창구', frozen: false }; g.build(0, 4);
+    check(t0 > 0 && s.money === m1 + t0 && g.target() === 2 * t0 && g.targetAt(5) === t5 + t0 && s.borrowed === t0, `대출 창구: 이번 목표(${t0})만큼 받고 남은 목표가 모두 그만큼 오른다`); }
+  { const g = mk('bus'), s = g.state; put(g, ['국숫집', '버스 터미널', '쿠폰 가판대']); g.startWave();
+    check(s.sends === 4, '버스 터미널: 그 웨이브에 4번 보낸다');
+    let ok = true, n = 0; while (s.phase === 'pick') { s.money += 1e6; const r = g.send(0); n++; if (s.phase === 'pick' && !s.choices.includes(r.dwarf)) ok = false; }
+    check(n === 4 && ok, '쿠폰 가판대: 방금 보낸 드워프가 다음 셋 가운데 다시 나온다'); }
+  { const g = mk('demo'), s = g.state; put(g, ['국숫집', '철거 업체', '이벤트 부스']); wave(g); g.proceed();
+    const m = s.money, v = s.lastSales[0]; g.demolish(0); check(v > 0 && s.money === m + v, `철거 업체: 지난 웨이브의 매출(${v})만큼 받는다`);
+    s.eventCount = 7; g.demolish(2); check(s.eventCount === 0, '이벤트 부스를 철거하면 세기가 사라진다'); }
+  { const g = mk('tip'), s = g.state; put(g, ['공원', '언덕길', '공원', '팁 상자']); g.startWave(); s.money = 0; const r = g.send(0);
+    check(r.tip === Math.floor(r.income * r.events.filter(e => e.type === 'lapEnd').pop().satisfaction / 10) && s.money === r.income + r.tip && s.waveIncome === r.income, '팁 상자: 팁은 자금에만 들고 매출 기록에는 들지 않는다');
+    const t = []; for (let w = 0; w < 30; w++) t.push(g.trendAt(w));
+    check(t.every((k, i) => full.kinds.some(x => x.name === k) && (i === 0 || k !== t[i - 1])), '잡지사: 유행하는 업종은 웨이브마다 하나, 바로 앞과 같지 않다'); }
+  // (5) 우리가 얹은 것이 뼈대 위에서도 돈다
+  { const E = makeEngine(full);
+    const b = Array(12).fill(null); ['수영장', '헬스장', '국숫집', '뷔페', '커피숍'].forEach((n, i) => { b[i] = n; });
+    const p = E.prepareBoard(b); check(p.combos.length > 0 && p.mult[0] > 1, `뼈대의 매장으로도 조합이 선다 (${p.combos.map(c => c.type + c.size).join(', ')})`);
+    const b2 = Array(12).fill(null); ['국숫집', '회전교차로', '앙코르 박수'].forEach((n, i) => { b2[i] = n; });
+    const r = E.simulateDwarf(E.prepareBoard(b2), full.dwarves[0].name, 0);
+    check(r.events.some(e => e.type === 'use' && e.via === 'round' && (e.extra || []).some(x => x.label === '한 번 더')), '회전교차로로 다시 한 이용에 앙코르 박수가 걸린다');
+    const b3 = Array(12).fill(null); ['수영장', '구름다리', '국숫집'].forEach((n, i) => { b3[i] = n; });
+    check(E.prepareBoard(b3).kindsAt[0].join() === '운동,식당' && E.prepareBoard(b3).kindsAt[2].join() === '식당,운동', '구름다리: 양옆의 두 매장이 서로의 업종을 갖는다'); }
+  // (6) 6.5의 판 200판: 끝까지 돈다
+  let bad = 0;
+  for (let i = 0; i < 200; i++) {
+    const gg = createGame(full, { seed: 'r65-' + i, traits: true }), ss = gg.state, rng = makeRng('q' + i); gg.begin();
+    for (let step = 0; step < 4000 && ss.phase !== 'over'; step++) {
+      if (ss.phase === 'prep') { const empty = ss.board.map((x, t) => (x == null ? t : -1)).filter(t => t >= 0), c = ss.candidates.map((x, j) => (x ? j : -1)).filter(j => j >= 0);
+        if (empty.length && c.length) gg.build(c[rng.int(c.length)], empty[rng.int(empty.length)]); else if (rng.int(2)) gg.demolish(rng.int(12));
+        if (rng.int(3) === 0) gg.move(rng.int(12), rng.int(12));
+        gg.startWave(); if (ss.choices.length < 3) bad++; }
+      else if (ss.phase === 'pick') { ss.money += 1e5; const r = gg.send(rng.int(ss.choices.length)); if (!r.events.filter(e => e.type === 'use').every(e => e.pay === Math.floor((e.fee + e.add) * e.mult))) bad++; }
+      else if (ss.judge.cleared) gg.continueRun(); else gg.proceed();
+      if (ss.levels.some((l, t) => l && !gg.engine.isShop(ss.board[t])) || Object.keys(ss.timers).some(t => ss.board[t] == null)) bad++;
+      if (ss.wave > 20) break;
+    }
+  }
+  check(bad === 0, `6.5의 판 200판 가운데 어긋난 것 ${bad}`);
+  console.log(`[6.5 실험판] 확인 ${checks - before}개`);
 }
 
 console.log(fail ? `\n실패 ${fail}건` : '\n모두 통과');
