@@ -15,6 +15,7 @@ export function createGame(data, { seed, dislike = true, difficulty, traits = tr
     options: { dislike, traits },
     difficulty: difficulty || cfg.defaultDifficulty,   // 6.0: 난이도
     traits: {},                                 // 6.0: 드워프 이름 → 특성 id (이 판에서)
+    counters: {},                               // 6.1: 판 내내 자라는 건물의 센 값 (건물 이름 → 횟수)
     cleared: false, endless: false,             // 6.0: 다섯째를 넘었는가, 이어 하는 중인가
     phase: 'intro',
     wave: 0,                                   // 0부터. 화면에는 +1
@@ -34,12 +35,14 @@ export function createGame(data, { seed, dislike = true, difficulty, traits = tr
   // 6.0: 목표. 다섯째까지는 난이도의 표, 그 뒤는 웨이브마다 앞 목표의 두 배(cfg.endless.targetRatio).
   const targetAt = w => { const t = cfg.difficulties[s.difficulty].targets; let v = t[Math.min(w, t.length - 1)]; for (let k = t.length; k <= w; k++) v = Math.round(v * cfg.endless.targetRatio); return v; };
   const target = () => targetAt(s.wave);
-  const optsFor = name => ({ dislike: s.options.dislike, trait: s.traits[name] || null });
+  const optsFor = name => ({ dislike: s.options.dislike, trait: s.traits[name] || null, lastSend: s.sendIndex === cfg.sendsPerWave - 1 });
+  // 6.1: 판 내내 자라는 건물. 보드에 있는 동안 일이 일어날 때마다 센다.
+  const count = (on, n = 1) => { for (const name of s.board) if (name != null) { const e = engine.building(name).effect; if (e.type === 'runMult' && e.on === on) s.counters[name] = (s.counters[name] || 0) + n; } };
   if (traits && data.traits) {   // 특성마다 드워프 둘. 씨앗으로 정해진다
     const order = makeRng(`${seed}/traits`).shuffle(data.dwarves.map(d => d.name)); let k = 0;
     for (const t of data.traits) for (let n = 0; n < cfg.traitsEach; n++) s.traits[order[k++]] = t.id;
   }
-  const prep = () => engine.prepareBoard(s.board);
+  const prep = (board = s.board) => engine.prepareBoard(board, { counters: s.counters });
 
   // 5.9 후보 뽑기. 보드의 지원과 후보 칸에 떠 있는 지원은 풀에서 뺀다.
   function fillSlots(slots) {
@@ -104,6 +107,7 @@ export function createGame(data, { seed, dislike = true, difficulty, traits = tr
       if (!canRefresh()) return false;
       s.money -= refreshCost();
       s.refreshCount += 1;
+      count('refresh');
       fillSlots(unfrozenSlots());
       return true;
     },
@@ -131,6 +135,7 @@ export function createGame(data, { seed, dislike = true, difficulty, traits = tr
       const info = { ...result, prep: p, wave: s.wave, sendIndex: s.sendIndex, moneyBefore: s.money, waveIncomeBefore: s.waveIncome, bestBefore: s.bestSend ? s.bestSend.income : 0 };
       s.money += result.income;
       s.g += result.laps;
+      if (result.sobered) count('sober', result.sobered);
       s.waveIncome += result.income;
       s.waveSends.push({ dwarf: result.dwarf, income: result.income, laps: result.laps });
       if (!s.bestSend || result.income > s.bestSend.income) s.bestSend = { income: result.income, dwarf: result.dwarf, wave: s.wave };
@@ -165,7 +170,9 @@ export function createGame(data, { seed, dislike = true, difficulty, traits = tr
     // 6.0: 철거. 정비 때만. 돈도 건설 횟수도 돌아오지 않는다. 철거한 지원 건물은 다시 후보에 나올 수 있다.
     demolish(tile) {
       if (s.phase !== 'prep' || s.board[tile] == null) return false;
+      delete s.counters[s.board[tile]];   // 6.1: 자라던 건물을 철거하면 처음으로
       s.board[tile] = null;
+      count('demolish');
       return true;
     },
   };
@@ -176,4 +183,9 @@ export function createGame(data, { seed, dislike = true, difficulty, traits = tr
 export function dataWithOldTexts(data) {
   const old = data.oldTexts || {};
   return { ...data, buildings: data.buildings.map(b => (old[b.name] ? { ...b, ...old[b.name] } : b)) };
+}
+
+// 6.1: 6.0의 데이터에 실험판의 것(조합, 새 지원 건물)을 얹는다. 얹지 않으면 6.0 그대로다.
+export function dataWithAdditions(data, add) {
+  return { ...data, version: add.version || data.version, config: { ...data.config, ...add.config, kindsCount: data.kinds.length }, buildings: [...data.buildings, ...add.buildings] };
 }

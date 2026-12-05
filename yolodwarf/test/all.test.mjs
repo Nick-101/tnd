@@ -1,10 +1,10 @@
 // 검증. 쓰는 법: node test/all.test.mjs  (또는 npm test)
-// 1) 데모 1의 검증 사례(스위치를 끈 엔진)  2) 6.0의 검증 사례 424개  3) 손 계산  4) 한 판 진행 규칙  5) 데모 1 그대로  6) 6.0에서 바뀐 곳
+// 1) 데모 1의 검증 사례(스위치를 끈 엔진)  2) 6.0의 검증 사례 424개  3) 손 계산  4) 한 판 진행 규칙  5) 데모 1 그대로  6) 6.0에서 바뀐 곳  7) 6.1 실험판(조합과 새 지원 건물)
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { makeEngine, formulaText } from '../js/engine.js';
-import { createGame, dataWithOldTexts } from '../js/game.js';
+import { createGame, dataWithOldTexts, dataWithAdditions } from '../js/game.js';
 import { makeRng } from '../js/rng.js';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'data');
@@ -262,6 +262,78 @@ fail += caseFail;
   for (let i = 0; i < 200 && !seen; i++) { hs.money = 1e9; hs.refreshCount = 0; h.refresh(); seen = hs.candidates.some(c => c.name === '광고탑'); }
   check(seen, '철거한 지원 건물이 후보에 다시 나온다');
   console.log(`[6.0에서 바뀐 곳] 확인 ${checks}개까지`);
+}
+
+// ── 7. 6.1 실험판: 조합과 새 지원 건물 ───────────────────────
+{
+  const before = checks;
+  const add = JSON.parse(readFileSync(join(dir, 'yolodwarf61_additions.json'), 'utf8'));
+  const data61 = dataWithAdditions(data, add), E = makeEngine(data61);
+  const bd = o => { const b = new Array(data.config.boardSize).fill(null); for (const k in o) b[k] = o[k]; return b; };
+  const combos = (o, ctx) => E.prepareBoard(bd(o), ctx).combos.map(c => `${c.type}${c.size}×${c.mult}@${c.tiles}`);
+  const mult = (o, ctx) => E.prepareBoard(bd(o), ctx).mult;
+  // 얹지 않은 데이터는 6.0 그대로다
+  check(!data.config.combos && data.buildings.every(b => b.since !== '6.1') && engine6.prepareBoard(bd({ 0: '수영장', 1: '수영장' })).mult[0] === 1, '얹지 않으면 조합이 없다');
+  check(data61.buildings.length === data.buildings.length + 10 && add.buildings.every(b => b.group === 'support' && b.text && b.since === '6.1'), '새 지원 건물 열 채');
+  // 조합 판정
+  check(same(combos({ 0: '수영장', 1: '헬스장' }), ['street2×1.5@0,1']), '거리 2');
+  check(same(combos({ 0: '수영장', 1: '수영장' }), ['twins2×2@0,1']), '쌍둥이');
+  check(same(combos({ 0: '수영장', 1: '수영장', 2: '수영장' }), ['street3×2.5@0,1,2']), '같은 매장 셋은 거리 3');
+  check(same(combos({ 0: '수영장', 1: '국숫집', 2: '선술집' }), ['rainbow3×1.5@0,1,2']), '무지개 3');
+  check(combos({ 0: '수영장', 1: '국숫집' }).length === 0, '서로 다른 업종 둘은 조합이 아니다');
+  check(same(combos({ 11: '수영장', 0: '헬스장' }), ['street2×1.5@11,0']), '12번 칸과 1번 칸은 이웃');
+  check(combos({ 0: '수영장', 1: '광고탑', 2: '헬스장' }).length === 0 && combos({ 0: '수영장', 2: '헬스장' }).length === 0, '지원 건물과 빈 칸은 조합을 끊는다');
+  check(same(combos({ 0: '수영장', 1: '구름다리', 2: '헬스장' }), ['street2×1.5@0,2']), '구름다리는 양옆을 잇는다');
+  check(same(combos({ 0: '수영장', 1: '헬스장', 2: '국숫집', 3: '선술집', 4: '오락실' }), ['rainbow4×2@1,2,3,4']), '가장 유리하게 나눈다');
+  check(same(combos({ 0: '볼링장', 1: '노래방', 2: '재즈 바' }), ['rainbow3×1.5@0,1,2']) && same(combos({ 0: '볼링장', 1: '노래방', 2: '오락실' }), ['street3×2.5@0,1,2']), '겹업종 매장');
+  check(same(combos({ 0: '수영장', 1: '헬스장', 5: '상인회' }), ['street2×2.5@0,1']) && same(combos({ 0: '수영장', 1: '국숫집', 2: '선술집', 5: '여행사' }), ['rainbow3×2.5@0,1,2']), '상인회와 여행사');
+  check(same(combos({ 0: '수영장', 1: '헬스장', 5: '상인회', 6: '발전소' }), ['street2×3.5@0,1']), '발전소 옆의 상인회는 한 번 더');
+  const ring = Object.fromEntries([...Array(12)].map((_, i) => [i, '수영장']));
+  check(mult(ring).every(x => x === 6), '한 바퀴를 같은 업종으로 채우면 모두 ×6');
+  // 조합의 ×는 매출에 곱해진다
+  const st = E.simulateDwarf(E.prepareBoard(bd({ 0: '수영장', 1: '헬스장' })), '삼두 브롬', 0);
+  check(same(st.events.filter(e => e.type === 'use').map(e => e.pay).slice(0, 4), [9, 12, 9, 12]) && st.income === 63, '거리 2의 수영장 9, 헬스장 12 (세 바퀴 63)');
+  // 새 지원 건물
+  check(same(mult({ 0: '수영장', 1: '헬스장', 3: '국숫집', 6: '나 홀로 명소' }).slice(0, 4), [1.5, 1.5, 1, 2]), '나 홀로 명소');
+  check(mult({ 0: '수영장', 6: '광장' })[0] === 3 && Math.abs(mult({ 0: '수영장', 1: '국숫집', 6: '광장' })[0] - 2.8) < 1e-9, '광장: 빈 칸 10칸이면 ×3, 9칸이면 ×2.8');
+  check(mult({ 0: '수영장', 6: '재개발 조합' })[0] === 1 && mult({ 0: '수영장', 6: '재개발 조합' }, { counters: { '재개발 조합': 3 } })[0] === 1.75, '재개발 조합');
+  check(Math.abs(mult({ 0: '수영장', 6: '전단지 인쇄소' }, { counters: { '전단지 인쇄소': 5 } })[0] - 1.5) < 1e-9, '전단지 인쇄소');
+  const hang = o => E.simulateDwarf(E.prepareBoard(bd({ 0: '선술집', 1: '오락실', 3: '공원', 6: '해장 연구소' }), o), '한판만 구스타', 0);
+  check(hang().sobered === 2 && same(hang().incomePerLap, [26, 27]) && same(hang({ counters: { '해장 연구소': 10 } }).incomePerLap, [39, 40]), '해장 연구소: 풀린 바로 다음부터 커진다');
+  const mon = E.simulateDwarf(E.prepareBoard(bd({ 0: '고깃집', 1: '국숫집', 2: '수영장', 3: '헬스장', 6: '문전박대 기념비' })), '삼두 브롬', 0).events.filter(e => e.type === 'use' || e.type === 'refused').slice(0, 4);
+  check(same(mon.map(e => e.type), ['use', 'refused', 'use', 'use']), '고깃집 다음의 국숫집은 지나친다');
+  check(mon[2].extra.length === 1 && mon[2].extra[0].x === 2 && mon[3].extra.length === 0, '문전박대 기념비: 지나친 다음 매장 한 곳만 ×2');
+  const fin = last => E.simulateDwarf(E.prepareBoard(bd({ 0: '수영장', 6: '피날레 무대' })), '삼두 브롬', 0, { lastSend: last }).income;
+  check(fin(true) === 24 && fin(false) === 12, '피날레 무대');
+  // 기록: 낸 돈 = floor((요금 + 더하기) × 곱)
+  for (const r of [st, hang(), hang({ counters: { '해장 연구소': 10 } })]) check(r.events.filter(e => e.type === 'use').every(e => e.pay === Math.floor((e.fee + e.add) * e.mult)), '6.1 기록의 계산식');
+  // 판 진행: 세는 값
+  const g = createGame(data61, { seed: 't61' }), s = g.state; g.begin();
+  s.board[0] = '재개발 조합'; s.board[1] = '전단지 인쇄소'; s.board[2] = '수영장'; s.board[3] = '광고탑'; s.money = 1e6;
+  g.refresh(); g.refresh(); g.demolish(3);
+  check(same(s.counters, { '전단지 인쇄소': 2, '재개발 조합': 1 }) && g.prep().mult[2] === 1.25 * 1.2, '새로고침 2번, 철거 1번을 센다');
+  g.demolish(1); check(same(s.counters, { '재개발 조합': 2 }), '자라던 건물을 철거하면 처음으로');
+  s.board[4] = '선술집'; s.board[5] = '공원'; s.board[6] = '해장 연구소'; g.startWave();
+  check(g.optsFor('x').lastSend === false, '첫 드워프는 마지막이 아니다');
+  g.send(0); g.send(0); check(g.optsFor('x').lastSend === true, '셋째 드워프가 마지막'); g.send(0);
+  check(s.counters['해장 연구소'] > 0, '만취가 풀린 횟수가 웨이브를 넘어 쌓인다');
+  // 6.1의 판 300판: 끝까지 어긋남 없이 돈다
+  let bad = 0;
+  for (let i = 0; i < 300; i++) {
+    const gg = createGame(data61, { seed: 'r61-' + i, difficulty: ['normal', 'hard', 'expert'][i % 3], traits: true }), ss = gg.state, rng = makeRng('p' + i); gg.begin();
+    for (let step = 0; step < 4000 && ss.phase !== 'over'; step++) {
+      if (ss.phase === 'prep') {
+        for (let k = 0; k < 2; k++) { const empty = ss.board.map((x, t) => (x == null ? t : -1)).filter(t => t >= 0); const c = ss.candidates.map((x, j) => (x ? j : -1)).filter(j => j >= 0); if (empty.length && c.length) gg.build(c[rng.int(c.length)], empty[rng.int(empty.length)]); }
+        if (rng.int(3) === 0 && gg.canRefresh()) gg.refresh();
+        if (rng.int(6) === 0) { const t = ss.board.findIndex(x => x != null); if (t >= 0) gg.demolish(t); }
+        gg.startWave();
+      } else if (ss.phase === 'pick') { const r = gg.send(rng.int(ss.choices.length)); if (!r.events.filter(e => e.type === 'use').every(e => e.pay === Math.floor((e.fee + e.add) * e.mult))) bad++; }
+      else if (ss.phase === 'judge') { if (ss.judge.cleared && i % 2) gg.continueRun(); else gg.proceed(); }
+    }
+    if (ss.phase !== 'over') bad++;
+  }
+  check(bad === 0, `6.1의 판 300판 가운데 어긋난 판 ${bad}`);
+  console.log(`[6.1 실험판] 확인 ${checks - before}개`);
 }
 
 console.log(fail ? `\n실패 ${fail}건` : '\n모두 통과');

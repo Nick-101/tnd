@@ -1,5 +1,5 @@
 // 화면. 엔진이 돌려준 기록을 재생만 한다. 규칙 계산은 하지 않는다.
-import { createGame, dataWithOldTexts } from './game.js';
+import { createGame, dataWithOldTexts, dataWithAdditions } from './game.js';
 import { formulaText, fmtNum, gaugeText } from './engine.js';
 import { randomSeed } from './rng.js';
 
@@ -7,12 +7,13 @@ const $ = id => document.getElementById(id);
 const won = n => Math.round(n).toLocaleString('ko-KR');
 
 // ── 데이터 ──────────────────────────────────────────────────
-let data;
+let data, additions;
 try {
   // 한 파일로 묶은 판(build-single.mjs)은 데이터를 안에 품고 있다.
   data = globalThis.__YOLO_DATA__ ?? await (await fetch('data/yolodwarf6_data.json', { cache: 'no-store' })).json();
+  additions = globalThis.__YOLO_ADD__ ?? await (await fetch('data/yolodwarf61_additions.json', { cache: 'no-store' })).json();   // 6.1 실험판이 얹는 것
 } catch (e) {
-  document.body.innerHTML = `<p style="padding:24px;color:#fff">데이터 파일(data/yolodwarf6_data.json)을 읽지 못했습니다. README의 실행 방법대로 <code>npm start</code>로 열었는지, 파일의 쉼표나 따옴표가 깨지지 않았는지 확인해 주세요.<br><br>${e}</p>`;
+  document.body.innerHTML = `<p style="padding:24px;color:#fff">데이터 파일(data/yolodwarf6_data.json, data/yolodwarf61_additions.json)을 읽지 못했습니다. README의 실행 방법대로 <code>npm start</code>로 열었는지, 파일의 쉼표나 따옴표가 깨지지 않았는지 확인해 주세요.<br><br>${e}</p>`;
   throw e;
 }
 const cfg = data.config;
@@ -22,7 +23,8 @@ const ICONS = { 운동: '🏋️', 식당: '🍜', 술집: '🍺', 오락: '🕹
 const RARITY = data.rarityNames;
 const kindInfo = new Map(data.kinds.map(k => [k.name, k]));
 const kindColor = k => COLORS[kindInfo.get(k)?.color] || '#888';
-const dataOld = dataWithOldTexts(data);
+const data61 = dataWithAdditions(data, additions);   // 6.1: "조합과 새 지원 건물"을 켠 판의 데이터
+const COMBOS = data61.config.combos;
 const REPEATER = (data.buildings.find(b => b.effect.type === 'repeatAdjacentSupports') || {}).name || '';       // 6.0: "꽃밭의 새 효과"를 끈 판의 데이터
 const building = name => (game ? game.data : data).buildings.find(b => b.name === name);
 const dwarfOf = name => data.dwarves.find(d => d.name === name);
@@ -30,17 +32,18 @@ const chip = (k, mark = '') => `<span class="chip" style="--c:${kindColor(k)}">$
 
 // ── 저장되는 것: 역대 최고, 시험용 스위치 ─────────────────────
 const store = {
-  get(key, fallback) { try { const v = localStorage.getItem('yolodwarf6.' + key); return v == null ? fallback : JSON.parse(v); } catch { return fallback; } },
-  set(key, v) { try { localStorage.setItem('yolodwarf6.' + key, JSON.stringify(v)); } catch { /* 저장이 막힌 브라우저 */ } },
+  get(key, fallback) { try { const v = localStorage.getItem('yolodwarf61.' + key); return v == null ? fallback : JSON.parse(v); } catch { return fallback; } },
+  set(key, v) { try { localStorage.setItem('yolodwarf61.' + key, JSON.stringify(v)); } catch { /* 저장이 막힌 브라우저 */ } },
 };
-// 6.0의 스위치 넷. 판을 시작할 때 읽는다(run). 다 끄고 보통이면 데모 1과 똑같이 돈다.
+// 6.0의 스위치 넷과 6.1의 스위치 하나. 판을 시작할 때 읽는다(run). 다 끄고 보통이면 데모 1과 똑같이 돈다. 조합만 끄면 6.0과 똑같이 돈다.
 const SWITCHES = [
   ['traits', '특성', '끄면 아무도 특성이 없어요'],
   ['endless', '이어 하기', '끄면 다섯째 웨이브를 넘었을 때 바로 클리어 창이 떠요'],
   ['demolish', '철거', '끄면 철거 단추가 없어요'],
   ['flowerbed', '꽃밭의 새 효과', '끄면 꽃밭이 공원에만 들어요 (데모 1)'],
+  ['combos', '조합과 새 지원 건물', '끄면 조합이 없고 새 지원 건물 열 채도 나오지 않아요 (데모 6.0)'],
 ];
-const settings = { preview: false, dislike: true, traits: true, endless: true, demolish: true, flowerbed: true, difficulty: cfg.defaultDifficulty, ...store.get('settings', {}) };
+const settings = { preview: false, dislike: true, traits: true, endless: true, demolish: true, flowerbed: true, combos: true, difficulty: cfg.defaultDifficulty, ...store.get('settings', {}) };
 if (!cfg.difficulties[settings.difficulty]) settings.difficulty = cfg.defaultDifficulty;
 const DIFFS = Object.keys(cfg.difficulties);
 const diffName = id => cfg.difficulties[id].name;
@@ -52,8 +55,9 @@ let game;
 const ui = { sel: null, hover: null, playing: false, play: null, speed: store.get('speed', 1), skip: false, wake: null, modal: null, drag: null };
 
 function newGame(seed) {
-  run = { traits: settings.traits, endless: settings.endless, demolish: settings.demolish, flowerbed: settings.flowerbed, refreshes: 0, demolitions: 0 };
-  game = createGame(run.flowerbed ? data : dataOld, { seed: seed || randomSeed(), dislike: settings.dislike, difficulty: settings.difficulty, traits: run.traits });
+  run = { traits: settings.traits, endless: settings.endless, demolish: settings.demolish, flowerbed: settings.flowerbed, combos: settings.combos, refreshes: 0, demolitions: 0 };
+  const base = run.combos ? data61 : data;
+  game = createGame(run.flowerbed ? base : dataWithOldTexts(base), { seed: seed || randomSeed(), dislike: settings.dislike, difficulty: settings.difficulty, traits: run.traits });
   Object.assign(ui, { sel: null, hover: null, playing: false, play: null, skip: false, modal: 'intro', copy: null });
   $('log').innerHTML = '';
   try { history.replaceState(null, '', '?seed=' + encodeURIComponent(game.state.seed)); } catch { /* 주소를 못 바꾸는 곳 */ }
@@ -77,8 +81,22 @@ function buildingText(b, m = 1, g = 0) {
   let now = '';
   if (e.amountPerLap != null) now = ` (지금 +${fmtNum(e.amountPerLap * m * g)})`;
   else if (e.addPerLap != null) now = ` (지금 ×${fmtNum(1 + e.addPerLap * m * g)})`;
+  else if (e.type === 'runMult') { const n = runCount(b); now = ` (지금 ×${fmtNum(1 + e.per * m * n)} · ${n}번)`; }   // 6.1: 판 내내 자라는 건물
+  else if (e.type === 'multPerEmpty' && arguments.length > 1) { const n = game.state.board.filter(x => x == null).length; now = ` (지금 ×${fmtNum(1 + e.per * m * n)} · 빈 칸 ${n})`; }
   return rich(b.text) + now;
 }
+// 6.1: 판 내내 자라는 건물이 지금까지 센 횟수. 드워프가 도는 동안의 해장 연구소는 그때까지 풀린 만큼만.
+function runCount(b) {
+  const sober = ui.play && ui.play.info.prep.dyn.sober;
+  if (sober && sober.name === b.name) return sober.count + ui.play.sobered;
+  return game.state.counters[b.name] || 0;
+}
+// 6.1: 조합의 이름표. "거리 3"
+const comboName = c => `${COMBOS[c.type].name} ${c.size}`;
+const comboColor = c => (c.type === 'street' ? kindColor(c.kind) : c.type === 'twins' ? '#f2e9d8' : '#8fe3ff');
+const comboTable = () => `<table class="combos"><tr><th>조합</th><th>조건</th><th>이웃한 매장 수 → 매출</th></tr>${Object.values(COMBOS).map(c =>
+  `<tr><td class="nw"><b>${c.name}</b></td><td>${c.text}</td><td>${Object.entries(c.mult).map(([n, m], i, all) => `${n}${i === all.length - 1 && c !== COMBOS.twins ? '채 이상' : '채'} <b>×${fmtNum(m)}</b>`).join(' · ')}</td></tr>`).join('')}</table>
+  <p class="dim">조합에 든 매장은 모두 그 ×를 받습니다. 지원 건물이나 빈 칸이 사이에 끼면 끊깁니다. 11번 칸과 입구(0번)도 이웃입니다. 한 매장은 한 조합에만 들고, 가장 유리하게 나눕니다.</p>`;
 const grows = b => b && b.effect && (b.effect.amountPerLap != null || b.effect.addPerLap != null);
 const namesByType = (...types) => data.buildings.filter(b => types.includes(b.effect.type)).map(b => b.name);
 const refuseNote = b => (b.refuses === 'drunk' ? `만취 상태: ${TERMS['만취 상태']}` : b.refuses === 'full' ? `포만 상태: ${TERMS['포만 상태']}` : '');
@@ -116,7 +134,7 @@ function renderTop() {
   const best = P ? Math.max(P.info.bestBefore, P.total) : (s.bestSend ? s.bestSend.income : 0);
   const pct = Math.min(100, (money / target) * 100);
   $('top').innerHTML = `
-    <div class="brand">욜로드워프 <small>데모 6.0</small></div>
+    <div class="brand">욜로드워프 <small>6.1 실험판</small></div>
     <div class="stat"><label>웨이브</label><b>${s.wave + 1}</b><small>${s.wave >= cfg.waves ? '· 이어 하기' : `/ ${cfg.waves}`}</small><i class="diff" title="난이도. 판 도중에는 바꿀 수 없어요">${diffName(s.difficulty)}</i></div>
     <div class="stat money ${money >= target ? 'hit' : ''}"><label>자금 / 목표</label><b id="money">${won(money)}</b><small>/ ${won(target)}</small>
       <div class="bar"><i style="width:${pct}%"></i></div></div>
@@ -156,10 +174,11 @@ function renderBoard() {
     if (!b) { html += `<div class="tile empty" data-tile="${i}" style="${style}">${no}<span class="plus">빈 칸</span></div>`; continue; }
     if (b.group === 'shop') {
       const grow = [p.growFee[i] ? `요금 +${fmtNum(p.growFee[i])}` : '', p.growMult[i] ? `매출 ×${fmtNum(p.growMult[i])}` : ''].filter(Boolean).join(' · ');
-      html += `<div class="tile shop ${p.top === i ? 'top' : ''}" data-tile="${i}" style="${style}" draggable="${canEdit}">
+      const cb = p.comboOf && p.comboOf[i] >= 0 ? p.combos[p.comboOf[i]] : null;   // 6.1: 이 매장이 든 조합
+      html += `<div class="tile shop ${p.top === i ? 'top' : ''} ${cb ? 'incombo' : ''}" data-tile="${i}" style="${style}${cb ? `;--cc:${comboColor(cb)}` : ''}" draggable="${canEdit}">
         <div class="kbar">${b.kinds.map(k => `<i style="background:${kindColor(k)}"></i>`).join('')}</div>${no}
         <div class="tname">${b.kinds.map(k => ICONS[k] || '').join('')} ${b.name}</div>
-        <div class="tkind">${b.kinds.join(' + ')}${p.top === i ? ' <em class="star">★ 최고 요금</em>' : ''}</div>
+        <div class="tkind">${cb ? `<em class="cmb">🔗 ${comboName(cb)} ×${fmtNum(cb.mult)}</em>` : b.kinds.join(' + ')}${p.top === i ? ` <em class="star">★${cb ? '' : ' 최고 요금'}</em>` : ''}</div>
         <div class="tstats">${tileStats(i, g)}</div>
         ${grow ? `<div class="tgrow">▲ 바퀴마다 ${grow}</div>` : ''}</div>`;
     } else {
@@ -208,7 +227,7 @@ function renderCenter() {
   if (s.phase === 'prep') {
     c.innerHTML = `<div class="info"><h2>정비 <small>웨이브 ${s.wave + 1} 준비</small></h2>
       <p>후보를 골라 빈 칸에 지어요. <b>남은 건설 ${s.buildsLeft} / ${cfg.buildsPerPrep}</b></p>
-      <p class="dim">후보를 끌어다 놓거나, 후보를 누른 뒤 빈 칸을 눌러요.<br>지은 건물은 끌어서 자리를 바꿔요(무료, 횟수 제한 없음).<br>드워프는 <b>입구(0번)</b>에서 화살표 방향으로 돌아요.</p></div>`;
+      <p class="dim">후보를 끌어다 놓거나, 후보를 누른 뒤 빈 칸을 눌러요.<br>지은 건물은 끌어서 자리를 바꿔요(무료, 횟수 제한 없음).<br>드워프는 <b>입구(0번)</b>에서 화살표 방향으로 돌아요.${run.combos ? '<br><b>매장을 이웃해 지으면 조합</b>이 돼요. 조합표는 위의 "덱 30마리"에 있어요.' : ''}</p></div>`;
   } else if (s.phase === 'pick') {
     c.innerHTML = `<div class="info"><h2>웨이브 ${s.wave + 1} <small>보내기 ${s.sendIndex + 1} / ${cfg.sendsPerWave}</small></h2>
       <p>아래 셋 가운데 하나를 골라 보내요. 안 고른 둘은 버려져요.</p>
@@ -281,15 +300,20 @@ function detailTile(i) {
     const t = p.targets[i];
     return `<h3>⚙️ ${b.name} <small>${i}번 칸 · 지원 · ${RARITY[b.rarity]}</small></h3><p>${buildingText(b, p.supportMult[i], g)}</p>
       ${grows(b) ? '<p class="dim">자란 값은 웨이브가 끝나면 처음으로 돌아갑니다.</p>' : ''}
+      ${b.effect.type === 'runMult' ? '<p class="dim">자란 값은 웨이브가 끝나도 그대로 남습니다. 이 건물을 철거하면 처음으로 돌아갑니다.</p>' : ''}
       ${p.supportMult[i] > 1 ? `<p class="good">${REPEATER}가 옆에 있어 효과가 ${p.supportMult[i]}번 걸려요.</p>` : ''}
       <p>닿는 칸: ${t.length ? t.map(j => `<b>${j}번 ${s.board[j]}</b>`).join(', ') : '<span class="dim">지금은 없어요</span>'}</p>`;
   }
   const fees = src.filter(x => x.type === 'fee'), mults = src.filter(x => x.type === 'mult');
+  const cb = p.comboOf && p.comboOf[i] >= 0 ? p.combos[p.comboOf[i]] : null, cadd = src.filter(x => x.type === 'comboAdd'), conds = src.filter(x => x.type === 'cond');   // 6.1
   const agains = src.filter(x => x.type === 'again'), gf = src.filter(x => x.type === 'growFee'), gm = src.filter(x => x.type === 'growMult'), br = src.filter(x => x.type === 'branch');
   const e = game.engine;
   let h = `<h3>${b.name} <small>${i}번 칸</small> ${b.kinds.map(k => chip(k)).join('')}</h3><p>${buildingText(b)}</p><table class="calc">`;
   h += `<tr><th>요금</th><td>기본 ${b.fee}${fees.map(x => ` + ${from(x)} ${x.value}`).join('')}${fees.length ? ` = <b>${p.fee[i]}</b>` : ''}</td></tr>`;
-  h += `<tr><th>곱</th><td>${mults.length ? mults.map(x => `${from(x)} ×${fmtNum(x.value)}`).join(' · ') + ` = <b>×${fmtNum(p.mult[i])}</b>` : '<span class="dim">×1</span>'}</td></tr>`;
+  if (run.combos) h += `<tr><th>조합</th><td>${cb ? `<b>${comboName(cb)}</b> <small>(${cb.tiles.map(j => `${j}번`).join('·')} 칸)</small> ×${fmtNum(cb.mult - cadd.reduce((a, x) => a + x.value, 0))}${cadd.map(x => ` + ${from(x)} ${fmtNum(x.value)}`).join('')}${cadd.length ? ` = <b>×${fmtNum(cb.mult)}</b>` : ''}` : '<span class="dim">없음 · 이웃한 매장과 조합을 이루지 못했어요</span>'}</td></tr>`;
+  const mparts = [cb ? `조합 ×${fmtNum(cb.mult)}` : '', ...mults.filter(x => x.value !== 1).map(x => `${from(x)} ×${fmtNum(x.value)}`)].filter(Boolean);
+  h += `<tr><th>곱</th><td>${mparts.length ? mparts.join(' · ') + ` = <b>×${fmtNum(p.mult[i])}</b>` : '<span class="dim">×1</span>'}</td></tr>`;
+  if (conds.length) h += `<tr><th>때에 따라</th><td>${conds.map(x => `${from(x)} ×${fmtNum(x.value)}`).join(' · ')} <small>(조건이 맞을 때만)</small></td></tr>`;
   h += `<tr><th>한 번 더</th><td>${agains.length ? agains.map(x => `${from(x)} +${x.value}`).join(' · ') + ` → 한 번 올 때 <b>${1 + p.again[i]}번</b> 이용` : '<span class="dim">없음</span>'}</td></tr>`;
   if (gf.length || gm.length) h += `<tr><th>성장</th><td>${[...gf.map(x => `${from(x)} 요금 +${fmtNum(x.value)}`), ...gm.map(x => `${from(x)} 매출 ×${fmtNum(x.value)}씩`)].join(' · ')} <small>(바퀴마다)</small></td></tr>`;
   if (g > 0 && (gf.length || gm.length)) h += `<tr><th>지금</th><td>마친 바퀴 g=${g} → 요금 <b>${fmtNum(e.feeAt(p, i, g))}</b>, 곱 <b>×${fmtNum(e.multAt(p, i, g))}</b></td></tr>`;
@@ -318,6 +342,7 @@ function renderDetail() {
     html = `<h3>${b.group === 'support' ? '⚙️ ' : ''}${b.name} <small>후보 · ${b.group === 'shop' ? `매장 · 요금 ${b.fee}` : `지원 · ${RARITY[b.rarity]}`}</small> ${(b.kinds || []).map(k => chip(k)).join('')}</h3><p>${buildingText(b)}</p>
       ${b.refuses ? `<p class="warn">${refuseNote(b)}</p>` : ''}
       ${grows(b) ? '<p class="dim">자란 값은 웨이브가 끝나면 처음으로 돌아갑니다.</p>' : ''}
+      ${b.effect.type === 'runMult' ? '<p class="dim">자란 값은 웨이브가 끝나도 그대로 남습니다. 이 건물을 철거하면 처음으로 돌아갑니다.</p>' : ''}
       ${b.group === 'support' ? '<p class="dim">같은 지원 건물은 보드에 한 채만 지을 수 있어요.</p>' : ''}`;
   } else if (h?.type === 'dwarf') {
     const d = dwarfOf(h.name);
@@ -343,7 +368,7 @@ function applyHighlights() {
   const dwarfName = h?.type === 'dwarf' ? h.name : ui.play ? ui.play.info.dwarf : null;
   const d = dwarfName && dwarfOf(dwarfName);
   tiles.forEach((el, i) => {
-    el.classList.remove('hl-target', 'hl-source', 'hl-self', 'sel', 'like', 'dislike', 'both', 'droppable');
+    el.classList.remove('hl-target', 'hl-source', 'hl-combo', 'hl-self', 'sel', 'like', 'dislike', 'both', 'droppable');
     const t = d ? tasteOf(d, s.board[i] && building(s.board[i])) : null;
     el.querySelector('.taste').textContent = t === 'like' ? '♥' : t === 'dislike' ? '✕' : t === 'both' ? '♥✕' : '';
     if (t) el.classList.add(t);
@@ -351,6 +376,7 @@ function applyHighlights() {
       if (h.i === i) el.classList.add('hl-self');
       if (p.targets[h.i].includes(i)) el.classList.add('hl-target');
       if (p.sources[h.i].some(x => x.from === i)) el.classList.add('hl-source');
+      if (p.comboOf && p.comboOf[h.i] >= 0 && p.comboOf[h.i] === p.comboOf[i] && h.i !== i) el.classList.add('hl-combo');
     }
     if (ui.sel?.type === 'tile' && ui.sel.i === i) el.classList.add('sel');
     if (ui.sel?.type === 'cand' && s.board[i] == null) el.classList.add('droppable');
@@ -369,6 +395,7 @@ function deckHTML() {
     <details><summary>카드 ${data.dwarves.length}장 펼쳐 보기</summary><div class="deckgrid">${data.dwarves.map(d =>
       `<div class="mini"><b>${d.name}${badge(d.name)}</b><span>${d.likes.map(k => chip(k, '♥')).join('')}</span><span>${chip(d.dislikes, '✕')}</span></div>`).join('')}</div></details>
     ${traitLine()}
+    ${run.combos ? comboTable() : ''}
     <table class="targets"><tr><th>웨이브</th>${targetWaves().map(i => `<td class="${i === game.state.wave ? 'cur' : ''} ${i >= cfg.waves ? 'ext' : ''}">${i + 1}${i >= cfg.waves ? ' <small>이어 하기</small>' : ''}</td>`).join('')}</tr>
       <tr><th>목표 (자금) · ${diffName(game.state.difficulty)}</th>${targetWaves().map(i => `<td class="${i === game.state.wave ? 'cur' : ''} ${i >= cfg.waves ? 'ext' : ''}"><b>${won(game.targetAt(i))}</b></td>`).join('')}</tr>
       <tr><th>첫 새로고침 비용</th>${targetWaves().map(i => `<td class="${i >= cfg.waves ? 'ext' : ''}">${won(game.engine.refreshCost(i, 0))}</td>`).join('')}</tr></table>`;
@@ -387,12 +414,16 @@ function resultText() {
   const reached = s.waveResults.length;
   const result = s.outcome === 'clear' ? `클리어, 웨이브 ${reached}까지` : `실패, 웨이브 ${reached}에서`;
   const lines = [
-    `욜로드워프 데모 6.0 · 씨앗 ${s.seed} · 난이도 ${diffName(s.difficulty)} · 특성 ${run.traits ? '켬' : '끔'}${off.length ? ' · ' + off.join(' · ') : ''}`,
+    `욜로드워프 6.1 실험판 · 씨앗 ${s.seed} · 난이도 ${diffName(s.difficulty)} · 특성 ${run.traits ? '켬' : '끔'}${off.length ? ' · ' + off.join(' · ') : ''}`,
     `결과: ${result} · 마지막 자금 ${won(s.money)} · 한 번에 올린 최고 매출 ${s.bestSend ? `${won(s.bestSend.income)} (${s.bestSend.dwarf}, 웨이브 ${s.bestSend.wave + 1})` : '0'}`,
     ...s.waveResults.map(w => `${w.wave + 1} 목표 ${won(w.target)} · 매출 ${won(w.income)} · 자금 ${won(w.moneyAfter)} · ${w.passed ? '통과' : '실패'} · ${w.sends.map(x => `${shortName(x.dwarf)} ${won(x.income)}(${x.laps})`).join(' ')}`),
     `끝 보드: ${s.board.map((b, i) => (b ? `${i} ${b}` : '')).filter(Boolean).join(', ') || '비어 있음'}`,
     `새로고침 ${run.refreshes}번 · 철거 ${run.demolitions}번`,
   ];
+  if (run.combos) {   // 6.1: 끝 보드의 매장과 지원의 수, 조합
+    const p = game.prep(), sup = s.board.filter(b => b && building(b).group === 'support').length;
+    lines.splice(lines.length - 1, 0, `끝 보드의 매장 ${p.shops.length}채 · 지원 ${sup}채 · 조합: ${p.combos.map(c => `${comboName(c)} ×${fmtNum(c.mult)}(${c.tiles.join('·')})`).join(', ') || '없음'}`);
+  }
   return lines.join('\n');
 }
 
@@ -414,8 +445,8 @@ function renderModal() {
       <label class="sw"><input type="checkbox" data-set="preview" ${settings.preview ? 'checked' : ''}> <b>예상 매출 미리보기</b> <small>드워프 카드에 그 드워프를 보냈을 때의 매출을 보여 줘요 (기본 끔)</small></label>
       <label class="sw"><input type="checkbox" data-set="dislike" ${settings.dislike ? 'checked' : ''}> <b>싫어하는 업종</b> <small>끄면 만족도를 깎지 않아요 (기본 켬)</small></label>
       ${SWITCHES.map(([k, name, text]) => `<label class="sw"><input type="checkbox" data-set="${k}" ${settings[k] ? 'checked' : ''}> <b>${name}</b>${settings[k] !== run[k] ? ' <em class="next">다음 판부터</em>' : ''} <small>${text} (기본 켬)</small></label>`).join('')}
-      <div class="sw"><button data-act="demo1">데모 1 그대로</button> <small>위의 네 스위치를 모두 끄고 난이도를 보통으로 한 새 판을 시작해요. 아래 칸에 적힌 씨앗으로 열어요. 데모 1과 같은 씨앗에서 같은 판이 나와요(이름과 글은 6.0의 것).</small></div>
-      <p class="dim swnote">네 스위치는 판을 시작할 때 읽어요. 판 도중에 바꾸면 다음 판부터 들어요. 지금 판의 난이도: ${diffName(s.difficulty)}.</p>
+      <div class="sw"><button data-act="demo1">데모 1 그대로</button> <small>위의 다섯 스위치를 모두 끄고 난이도를 보통으로 한 새 판을 시작해요. 아래 칸에 적힌 씨앗으로 열어요. 데모 1과 같은 씨앗에서 같은 판이 나와요(이름과 글은 6.0의 것). 6.0과 견주려면 맨 아래 스위치 하나만 꺼요.</small></div>
+      <p class="dim swnote">다섯 스위치는 판을 시작할 때 읽어요. 판 도중에 바꾸면 다음 판부터 들어요. 지금 판의 난이도: ${diffName(s.difficulty)}.</p>
       <div class="sw"><b>씨앗</b> <input id="seed-in" value="${s.seed}" spellcheck="false"> <button data-act="seedGo">이 씨앗으로 새 판</button> <button data-act="seedRandom">무작위 새 판</button>
         <small>같은 씨앗, 같은 조작이면 후보와 드워프가 똑같이 나와요.</small></div>
       <div class="sw"><b>역대 최고</b> ${allTimeBest ? `${won(allTimeBest.income)} <small>(${allTimeBest.dwarf}, 씨앗 ${allTimeBest.seed})</small>` : '없음'} <button data-act="clearBest">지우기</button></div>
@@ -520,6 +551,14 @@ function applyUse(ev, P) {
   flash(ev.tile, ev.pay >= 300 ? 'paid-big' : 'paid');
   if (ev.via === 'branch') flash(ev.shopTile, 'paid');
   addLog(`<span class="lt">바퀴${ev.lap} · ${ev.tile}번</span><b>${ev.via === 'branch' ? `${game.state.board[ev.tile]}→${ev.building}` : ev.building}${ev.via === 'again' ? ' (한 번 더)' : ''}</b><span class="lf">${formula}</span><span class="lp">+${won(ev.pay)}</span><span class="ls">${changes(ev)}</span>`);
+  const sober = info.prep.dyn && info.prep.dyn.sober;   // 6.1: 만취 상태가 풀리면 해장 연구소가 자란다
+  if (ev.soberNow && sober) {
+    const x0 = 1 + sober.per * (sober.count + P.sobered); P.sobered += 1; const x1 = 1 + sober.per * (sober.count + P.sobered);
+    const at = game.state.board.indexOf(sober.name), tx = tileEl(at)?.querySelector('.ttext');
+    if (tx) tx.innerHTML = buildingText(building(sober.name), info.prep.supportMult[at], P.g);
+    flash(at, 'grew'); popup(at, `<b>▲ ×${fmtNum(x0)} → ×${fmtNum(x1)}</b>`, 'growpop');
+    addLog(`<span class="lt">성장</span><span class="ls">만취 상태가 풀렸어요 · ${sober.name} ×${fmtNum(x0)}→×${fmtNum(x1)}</span>`, 'growl');
+  }
   const target = game.targetAt(info.wave);
   if (moneyBefore < target && P.money >= target) { toast(`🎯 목표 ${won(target)} 돌파!`, 'goal'); addLog(`🎯 자금이 목표 ${won(target)}을 넘었어요`, 'mark'); }
   if (!P.brokeAll && P.allBefore > 0 && P.total > P.allBefore) { P.brokeAll = P.brokeRun = true; toast(`🏆 역대 최고 매출 경신! (종전 ${won(P.allBefore)})`, 'record'); }
@@ -576,7 +615,7 @@ async function playSend(choice) {
   if (!info) return;
   if (info.income > allBefore) { allTimeBest = { income: info.income, dwarf: info.dwarf, seed: s.seed }; store.set('best', allTimeBest); }
   const tr = traitOf(info.dwarf);
-  const P = ui.play = { info, choices, allBefore, baseLaps: tr?.effect.baseLaps || cfg.baseLaps, g: info.lapsDoneBefore, lap: 1, fever: 0, tile: 0, stacks: { gauge: 0, drunk: 0, hype: 0 }, sat: 0, lapCost: cfg.lapCostStart, total: 0, money: info.moneyBefore, waveIncome: info.waveIncomeBefore, banner: null, brokeRun: false, brokeAll: false };
+  const P = ui.play = { info, choices, allBefore, baseLaps: tr?.effect.baseLaps || cfg.baseLaps, g: info.lapsDoneBefore, lap: 1, fever: 0, tile: 0, stacks: { gauge: 0, drunk: 0, hype: 0 }, sat: 0, lapCost: cfg.lapCostStart, total: 0, money: info.moneyBefore, waveIncome: info.waveIncomeBefore, banner: null, brokeRun: false, brokeAll: false, sobered: 0 };
   Object.assign(ui, { playing: true, skip: false, sel: null, hover: null });
   const d = dwarfOf(info.dwarf);
   addLog(`▶ 웨이브 ${info.wave + 1} · 보내기 ${info.sendIndex + 1}/${cfg.sendsPerWave} · <b>${d.name}</b> (♥ ${d.likes.join(', ')} / ✕ ${d.dislikes})${tr ? ` · 특성 ${tr.name}(${tr.text})` : ''} · 시작 g=${info.lapsDoneBefore}`, 'head');
