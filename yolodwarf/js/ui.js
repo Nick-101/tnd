@@ -63,6 +63,7 @@ function newGame(seed) {
   let base = run.combos ? data61 : data;
   if (run.places) base = dataWithAdditions(base, additions62.places);
   if (run.long) base = dataWithAdditions(base, additions62.long);
+  if (run.combos || run.places || run.long) base = dataWithAdditions(base, additions62.draw);   // 후보가 뜨는 몫
   game = createGame(run.flowerbed ? base : dataWithOldTexts(base), { seed: seed || randomSeed(), dislike: settings.dislike, difficulty: settings.difficulty, traits: run.traits });
   cfg = game.cfg;
   Object.assign(ui, { sel: null, hover: null, playing: false, play: null, skip: false, modal: 'intro', copy: null });
@@ -104,6 +105,19 @@ const comboColor = c => (c.type === 'street' ? kindColor(c.kind) : c.type === 't
 const comboTable = () => `<table class="combos"><tr><th>조합</th><th>조건</th><th>이웃한 매장 수 → 매출</th></tr>${Object.values(COMBOS).map(c =>
   `<tr><td class="nw"><b>${c.name}</b></td><td>${c.text}</td><td>${Object.entries(c.mult).map(([n, m], i, all) => `${n}${i === all.length - 1 && c !== COMBOS.twins ? '채 이상' : '채'} <b>×${fmtNum(m)}</b>`).join(' · ')}</td></tr>`).join('')}</table>
   <p class="dim">조합에 든 매장은 모두 그 ×를 받습니다. 지원 건물이나 빈 칸이 사이에 끼면 끊깁니다. 11번 칸과 입구(0번)도 이웃입니다. 한 매장은 한 조합에만 들고, 가장 유리하게 나눕니다.</p>`;
+// 6.2: 건물 글에 다 못 적은 것. 살펴보기 창에만 나온다.
+const NOTES = {
+  runMult_sober: '매장을 이용한 뒤 취기가 만취 상태의 문턱 아래로 내려간 때만 셉니다. 바퀴가 끝나 스택이 사라지는 것은 세지 않습니다. 풀린 바로 다음 매장부터 커집니다.',
+  multAfterRefuse: '두 번 지나치면 ×4, 세 번이면 ×8입니다. 쌓인 것은 매장 한 곳에서 쓰고 사라집니다. 바퀴가 끝나면 안 쓴 것도 사라집니다. 지원 건물이나 빈 칸을 지나는 것은 세지 않습니다.',
+  multOpposite: '정반대 칸은 보드 한가운데를 가로질러 마주 보는 칸입니다. 이 건물에 마우스를 올리면 보드에 표시됩니다.',
+  multLastShop: '매장을 더 뒤 칸에 지으면 대상이 그 매장으로 바뀝니다.',
+  multAfter: '입구(0번)에 가까이 지을수록 많은 매장에 걸립니다. 입구를 넘어가지는 않습니다.',
+  multSameSide: '보드의 네 줄은 0~3번, 3~6번, 6~9번, 9~0번 칸입니다.',
+  comboBridge: '이 건물 자체는 조합의 채수에 들지 않습니다.',
+  multUncombined: '조합표는 "덱 30마리"에 있습니다.',
+  multLastSend: '첫 번째와 두 번째로 보내는 드워프에게는 걸리지 않습니다.',
+};
+const noteOf = b => { const e = b.effect || {}, t = NOTES[e.type === 'runMult' ? `runMult_${e.on}` : e.type]; return t ? `<p class="dim">${t}</p>` : ''; };
 const grows = b => b && b.effect && (b.effect.amountPerLap != null || b.effect.addPerLap != null);
 const namesByType = (...types) => data.buildings.filter(b => types.includes(b.effect.type)).map(b => b.name);
 const refuseNote = b => (b.refuses === 'drunk' ? `만취 상태: ${TERMS['만취 상태']}` : b.refuses === 'full' ? `포만 상태: ${TERMS['포만 상태']}` : '');
@@ -310,6 +324,7 @@ function detailTile(i) {
     return `<h3>⚙️ ${b.name} <small>${i}번 칸 · 지원 · ${RARITY[b.rarity]}</small></h3><p>${buildingText(b, p.supportMult[i], g)}</p>
       ${grows(b) ? '<p class="dim">자란 값은 웨이브가 끝나면 처음으로 돌아갑니다.</p>' : ''}
       ${b.effect.type === 'runMult' ? '<p class="dim">자란 값은 웨이브가 끝나도 그대로 남습니다. 이 건물을 철거하면 처음으로 돌아갑니다.</p>' : ''}
+      ${noteOf(b)}
       ${p.supportMult[i] > 1 ? `<p class="good">${REPEATER}가 옆에 있어 효과가 ${p.supportMult[i]}번 걸려요.</p>` : ''}
       <p>닿는 칸: ${t.length ? t.map(j => `<b>${j}번 ${s.board[j]}</b>`).join(', ') : '<span class="dim">지금은 없어요</span>'}</p>`;
   }
@@ -352,6 +367,7 @@ function renderDetail() {
       ${b.refuses ? `<p class="warn">${refuseNote(b)}</p>` : ''}
       ${grows(b) ? '<p class="dim">자란 값은 웨이브가 끝나면 처음으로 돌아갑니다.</p>' : ''}
       ${b.effect.type === 'runMult' ? '<p class="dim">자란 값은 웨이브가 끝나도 그대로 남습니다. 이 건물을 철거하면 처음으로 돌아갑니다.</p>' : ''}
+      ${noteOf(b)}
       ${b.group === 'support' ? '<p class="dim">같은 지원 건물은 보드에 한 채만 지을 수 있어요.</p>' : ''}`;
   } else if (h?.type === 'dwarf') {
     const d = dwarfOf(h.name);
@@ -383,7 +399,7 @@ function applyHighlights() {
     if (t) el.classList.add(t);
     if (h?.type === 'tile' && s.board[h.i]) {
       if (h.i === i) el.classList.add('hl-self');
-      if (p.targets[h.i].includes(i)) el.classList.add('hl-target');
+      if (p.targets[h.i].includes(i) || (building(s.board[h.i]).effect.type === 'multOpposite' && i === (h.i + N / 2) % N)) el.classList.add('hl-target');
       if (p.sources[h.i].some(x => x.from === i)) el.classList.add('hl-source');
       if (p.comboOf && p.comboOf[h.i] >= 0 && p.comboOf[h.i] === p.comboOf[i] && h.i !== i) el.classList.add('hl-combo');
     }

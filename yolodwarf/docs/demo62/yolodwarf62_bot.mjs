@@ -15,6 +15,7 @@ function dataFor({ combos, places, long, zero }) {
   if (combos) d = dataWithAdditions(d, add);
   if (places) d = dataWithAdditions(d, add62.places);
   if (long) d = dataWithAdditions(d, add62.long);
+  if (combos || places || long) d = dataWithAdditions(d, add62.draw);
   if (zero) d = { ...d, config: { ...d.config, difficulties: Object.fromEntries(Object.entries(d.config.difficulties).map(([k, v]) => [k, { ...v, targets: v.targets.map(() => 0) }])) } };
   return d;
 }

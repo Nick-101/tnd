@@ -3,21 +3,160 @@
  "version": "demo 6.1 실험판",
  "config": {
   "combos": {
-   "street": { "name": "거리", "text": "같은 업종의 매장이 이웃해 있습니다.", "mult": { "2": 1.5, "3": 2.5, "4": 4, "5": 6 } },
-   "rainbow": { "name": "무지개", "text": "서로 다른 업종의 매장이 이웃해 있습니다. 겹업종 매장은 한쪽 업종으로 칩니다.", "mult": { "3": 1.5, "4": 2, "5": 3, "6": 4, "7": 6 } },
-   "twins": { "name": "쌍둥이", "text": "같은 매장 2채가 이웃해 있습니다.", "mult": { "2": 2 } }
+   "street": {
+    "name": "거리",
+    "text": "이웃한 매장들이 모두 같은 업종입니다. (겹업종 매장은 한쪽 업종이 같으면 됩니다.)",
+    "mult": {
+     "2": 1.5,
+     "3": 2.5,
+     "4": 4,
+     "5": 6
+    }
+   },
+   "rainbow": {
+    "name": "무지개",
+    "text": "이웃한 매장들의 업종이 모두 다릅니다. (겹업종 매장은 한쪽 업종으로 칩니다.)",
+    "mult": {
+     "3": 1.5,
+     "4": 2,
+     "5": 3,
+     "6": 4,
+     "7": 6
+    }
+   },
+   "twins": {
+    "name": "쌍둥이",
+    "text": "이름이 같은 매장 2채가 이웃해 있습니다.",
+    "mult": {
+     "2": 2
+    }
+   }
   }
  },
  "buildings": [
-  { "name": "상인회", "group": "support", "rarity": "uncommon", "weight": 2, "since": "6.1", "effect": { "type": "comboMultAdd", "combo": "street", "add": 1 }, "text": "거리 조합의 매출 ×가 1 커집니다." },
-  { "name": "여행사", "group": "support", "rarity": "uncommon", "weight": 2, "since": "6.1", "effect": { "type": "comboMultAdd", "combo": "rainbow", "add": 1 }, "text": "무지개 조합의 매출 ×가 1 커집니다." },
-  { "name": "구름다리", "group": "support", "rarity": "uncommon", "weight": 2, "since": "6.1", "effect": { "type": "comboBridge" }, "text": "이 칸을 사이에 둔 양옆의 매장을 이웃한 것으로 칩니다." },
-  { "name": "광장", "group": "support", "rarity": "rare", "weight": 1, "since": "6.1", "effect": { "type": "multPerEmpty", "per": 0.2 }, "text": "보드의 빈 칸 1칸당 모든 매장의 매출 ×가 0.2씩 커집니다." },
-  { "name": "나 홀로 명소", "group": "support", "rarity": "uncommon", "weight": 2, "since": "6.1", "effect": { "type": "multUncombined", "mult": 2 }, "text": "조합에 들지 않은 매장은 매출 ×2." },
-  { "name": "재개발 조합", "group": "support", "rarity": "rare", "weight": 1, "since": "6.1", "effect": { "type": "runMult", "on": "demolish", "per": 0.25 }, "text": "건물을 철거할 때마다 모든 매장의 매출 ×가 0.25씩 커집니다." },
-  { "name": "전단지 인쇄소", "group": "support", "rarity": "uncommon", "weight": 2, "since": "6.1", "effect": { "type": "runMult", "on": "refresh", "per": 0.1 }, "text": "새로고침할 때마다 모든 매장의 매출 ×가 0.1씩 커집니다." },
-  { "name": "해장 연구소", "group": "support", "rarity": "uncommon", "weight": 2, "since": "6.1", "effect": { "type": "runMult", "on": "sober", "per": 0.05 }, "text": "만취 상태가 매장에서 풀릴 때마다 모든 매장의 매출 ×가 0.05씩 커집니다." },
-  { "name": "문전박대 기념비", "group": "support", "rarity": "uncommon", "weight": 2, "since": "6.1", "effect": { "type": "multAfterRefuse", "mult": 2 }, "text": "드워프가 만취 상태나 포만 상태라서 매장을 지나칠 때마다 ×2가 쌓입니다. 바로 다음에 이용하는 매장의 매출에 모두 걸립니다." },
-  { "name": "피날레 무대", "group": "support", "rarity": "uncommon", "weight": 2, "since": "6.1", "effect": { "type": "multLastSend", "mult": 2 }, "text": "웨이브의 마지막 드워프는 모든 매장에서 매출 ×2." }
+  {
+   "name": "상인회",
+   "group": "support",
+   "rarity": "uncommon",
+   "weight": 2,
+   "since": "6.1",
+   "effect": {
+    "type": "comboMultAdd",
+    "combo": "street",
+    "add": 1
+   },
+   "text": "거리 조합의 ×에 1을 더합니다. (거리 3채는 ×2.5 → ×3.5)"
+  },
+  {
+   "name": "여행사",
+   "group": "support",
+   "rarity": "uncommon",
+   "weight": 2,
+   "since": "6.1",
+   "effect": {
+    "type": "comboMultAdd",
+    "combo": "rainbow",
+    "add": 1
+   },
+   "text": "무지개 조합의 ×에 1을 더합니다. (무지개 3채는 ×1.5 → ×2.5)"
+  },
+  {
+   "name": "구름다리",
+   "group": "support",
+   "rarity": "common",
+   "weight": 3,
+   "since": "6.1",
+   "effect": {
+    "type": "comboBridge"
+   },
+   "text": "조합을 따질 때 이 건물 양옆의 매장을 서로 이웃한 것으로 칩니다."
+  },
+  {
+   "name": "광장",
+   "group": "support",
+   "rarity": "rare",
+   "weight": 1,
+   "since": "6.1",
+   "effect": {
+    "type": "multPerEmpty",
+    "per": 0.2
+   },
+   "text": "모든 매장은 매출 ×1. 보드의 빈 칸 1칸당 ×0.2씩 커집니다."
+  },
+  {
+   "name": "나 홀로 명소",
+   "group": "support",
+   "rarity": "uncommon",
+   "weight": 2,
+   "since": "6.1",
+   "effect": {
+    "type": "multUncombined",
+    "mult": 2
+   },
+   "text": "조합에 들지 않은 매장은 매출 ×2."
+  },
+  {
+   "name": "재개발 조합",
+   "group": "support",
+   "rarity": "rare",
+   "weight": 1,
+   "since": "6.1",
+   "effect": {
+    "type": "runMult",
+    "on": "demolish",
+    "per": 0.25
+   },
+   "text": "모든 매장은 매출 ×1. 건물을 철거할 때마다 ×0.25씩 커집니다."
+  },
+  {
+   "name": "전단지 인쇄소",
+   "group": "support",
+   "rarity": "uncommon",
+   "weight": 2,
+   "since": "6.1",
+   "effect": {
+    "type": "runMult",
+    "on": "refresh",
+    "per": 0.1
+   },
+   "text": "모든 매장은 매출 ×1. 새로고침할 때마다 ×0.1씩 커집니다."
+  },
+  {
+   "name": "해장 연구소",
+   "group": "support",
+   "rarity": "uncommon",
+   "weight": 2,
+   "since": "6.1",
+   "effect": {
+    "type": "runMult",
+    "on": "sober",
+    "per": 0.05
+   },
+   "text": "모든 매장은 매출 ×1. 드워프가 매장을 이용해 만취 상태에서 벗어날 때마다 ×0.05씩 커집니다."
+  },
+  {
+   "name": "문전박대 기념비",
+   "group": "support",
+   "rarity": "uncommon",
+   "weight": 2,
+   "since": "6.1",
+   "effect": {
+    "type": "multAfterRefuse",
+    "mult": 2
+   },
+   "text": "드워프가 만취 상태나 포만 상태라서 매장을 지나칠 때마다 ×2가 쌓입니다. 바로 다음에 이용하는 매장의 매출에 모두 걸립니다."
+  },
+  {
+   "name": "피날레 무대",
+   "group": "support",
+   "rarity": "rare",
+   "weight": 1,
+   "since": "6.1",
+   "effect": {
+    "type": "multLastSend",
+    "mult": 2
+   },
+   "text": "웨이브의 마지막(세 번째) 드워프가 이용하는 모든 매장은 매출 ×2."
+  }
  ]
 }

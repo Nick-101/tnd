@@ -367,6 +367,12 @@ fail += caseFail;
   s.money = 1e9;
   while (s.phase !== 'judge' || s.wave < 12) { if (s.phase === 'prep') g.startWave(); else if (s.phase === 'pick') g.send(0); else g.proceed(); }
   check(s.judge.cleared && g.continueRun() && s.wave === 13 && g.target() === L.difficulties.normal.targets[12] * 2, '웨이브 12를 넘으면 클리어, 이어 하면 목표 두 배');
+  // 후보의 몫: 갈래를 먼저 뽑는다
+  const dataD = dataWithAdditions(dataL, add62.draw), cnt = { shop: 0, common: 0, uncommon: 0, rare: 0 };
+  for (let i = 0; i < 600; i++) { const gg = createGame(dataD, { seed: 'draw' + i }); gg.begin(); for (const c of gg.state.candidates) { const b = dataD.buildings.find(x => x.name === c.name); cnt[b.group === 'shop' ? 'shop' : b.rarity]++; } }
+  const sh = k => cnt[k] / 3000;
+  check(Math.abs(sh('shop') - 0.64) < 0.04 && Math.abs(sh('common') - 0.18) < 0.03 && Math.abs(sh('uncommon') - 0.13) < 0.03 && Math.abs(sh('rare') - 0.05) < 0.02, `후보의 몫 ${JSON.stringify(cnt)}`);
+  check(!data.config.drawShares, '얹지 않으면 6.0의 뽑기 그대로');
   console.log(`[6.2 실험판] 확인 ${checks - before}개`);
 }
 

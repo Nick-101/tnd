@@ -50,7 +50,13 @@ export function createGame(data, { seed, dislike = true, difficulty, traits = tr
     s.candidates.forEach((c, i) => { if (c && !slots.includes(i) && isSupport(c.name)) taken.add(c.name); });
     for (const i of slots) {
       const pool = data.buildings.filter(b => !(b.group === 'support' && taken.has(b.name)));
-      const pick = candRng.weighted(pool, b => b.weight);
+      let pick;
+      if (cfg.drawShares) {   // 6.2: 갈래(매장, 일반·고급·희귀 지원)를 정해진 몫으로 먼저 고르고, 그 안에서는 고르게 뽑는다
+        const kindOf = b => (b.group === 'shop' ? 'shop' : b.rarity);
+        const kinds = Object.keys(cfg.drawShares).filter(k => pool.some(b => kindOf(b) === k));
+        const k = candRng.weighted(kinds, x => cfg.drawShares[x]);
+        pick = candRng.weighted(pool.filter(b => kindOf(b) === k), () => 1);
+      } else pick = candRng.weighted(pool, b => b.weight);
       s.candidates[i] = { name: pick.name, frozen: false };
       if (pick.group === 'support') taken.add(pick.name);
     }
