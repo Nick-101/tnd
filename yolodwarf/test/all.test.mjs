@@ -435,5 +435,79 @@ fail += caseFail;
   console.log(`[6.3 실험판] 확인 ${checks - before}개`);
 }
 
+// ── 10. 6.4 실험판: 걷는 도중의 일에 반응하는 지원 건물 ───────────────
+{
+  const before = checks;
+  const add = JSON.parse(readFileSync(join(dir, 'yolodwarf61_additions.json'), 'utf8')), add62 = JSON.parse(readFileSync(join(dir, 'yolodwarf62_additions.json'), 'utf8')), add63 = JSON.parse(readFileSync(join(dir, 'yolodwarf63_additions.json'), 'utf8')), add64 = JSON.parse(readFileSync(join(dir, 'yolodwarf64_additions.json'), 'utf8'));
+  const d63 = [add, add62.places, add62.long, add63.regulars, add62.draw].reduce(dataWithAdditions, data), d64 = [add, add62.places, add62.long, add63.regulars, add64.events, add62.draw].reduce(dataWithAdditions, data);
+  const E = makeEngine(d64), E3 = makeEngine(d63);
+  const names = add64.events.buildings.map(b => b.name);
+  check(names.length === 8 && names.every(n => !data.buildings.some(b => b.name === n) && !d63.buildings.some(b => b.name === n)), '6.4의 지원 건물 여덟 채는 이름이 겹치지 않는다');
+  check(add64.events.buildings.every(b => b.group === 'support' && b.text && !/인접|이웃/.test(b.text) && !b.effect.type.startsWith('add')), '여덟 채 모두 인접을 읽지 않고, 이용료를 더하지 않는다');
+  const shops = d64.buildings.filter(b => b.group !== 'support'), dw = d64.dwarves;
+  const board = (support, list) => { const b = Array(12).fill(null); list.forEach((n, i) => { b[i] = n; }); if (support) b[11] = support; if (list.length <= 9 && support) b[list.length] = '회전문'; return b; };
+  const plain = shops.filter(b => !b.effect).map(b => b.name), sets = [shops.slice(0, 9), shops.slice(9, 18), shops.slice(18, 27), shops.slice(4, 13)].map(x => x.map(b => b.name)).concat([plain.slice(0, 9), plain.slice(0, 4)]);
+  const uses = r => r.events.filter(e => e.type === 'use');
+  const okPay = r => uses(r).every(e => e.pay === Math.floor((e.fee + e.add) * e.mult));
+  const has = (e, label) => (e.extra || []).find(x => x.label.includes(label));
+  // 건물이 없으면 6.3과 똑같다
+  const some = shops.slice(0, 6).map(b => b.name);
+  let same = true;
+  for (const d of dw) { const a = E.simulateDwarf(E.prepareBoard(board(null, some)), d.name, 0), b = E3.simulateDwarf(E3.prepareBoard(board(null, some)), d.name, 0); if (a.income !== b.income || a.laps !== b.laps) same = false; }
+  check(same, '6.4의 지원 건물이 없는 보드는 6.3과 매출이 같다');
+  // 모든 건물 × 모든 드워프: 지급액은 식 그대로
+  let okAll = true, hit = {};
+  for (const n of names) for (const d of dw) for (const set of sets) {
+    const r = E.simulateDwarf(E.prepareBoard(board(n, set), { counters: { [n]: 2 } }), d.name, 0);
+    if (!okPay(r)) okAll = false;
+    if (uses(r).some(e => (e.extra || []).length) || n === '명예의 전당') hit[n] = true;
+  }
+  check(okAll, '여덟 채 어느 것을 지어도 지급액 = 내림((이용료 + 더하기) × 곱)');
+  check(names.every(n => hit[n]), `여덟 채 모두 실제로 걸리는 경우가 있다 (${names.filter(n => !hit[n]).join(',') || '모두'})`);
+  // 하나씩
+  const find = (n, pred) => { for (const d of dw) for (const set of sets) { const r = E.simulateDwarf(E.prepareBoard(board(n, set)), d.name, 0); const x = pred(r, d); if (x) return x; } return null; };
+  check(find('불만 접수처', r => uses(r).filter(e => e.taste === 'dislike').length > 0 && uses(r).every(e => (e.taste === 'dislike') === !!has(e, '싫어하는') && (!has(e, '싫어하는') || has(e, '싫어하는').x === 3))), '불만 접수처: 싫어하는 매장에서만 ×3');
+  { const d = dw[0], set = shops.filter(b => b.kinds.includes(d.dislikes) && !b.kinds.some(k => d.likes.includes(k))).slice(0, 3).map(b => b.name);
+    const r = E.simulateDwarf(E.prepareBoard(board('불만 접수처', set)), d.name, 0, { dislike: false });
+    check(set.length > 0 && uses(r).every(e => !has(e, '싫어하는')), '불만 접수처: 싫어하는 업종을 끄면 걸리지 않는다'); }
+  check(find('앙코르 박수', r => uses(r).some(e => e.via === 'again') && uses(r).every(e => (e.via === 'again') === !!has(e, '한 번 더'))), '앙코르 박수: 한 번 더 이용하는 쪽에만 ×2');
+  check(find('청소 당번', r => { const ends = r.events.filter(e => e.type === 'lapEnd'); return uses(r).some(e => has(e, '스택 없이')) && uses(r).every(e => { const prev = ends.find(x => x.lap === e.lap - 1); const clean = prev && prev.stacksBefore && prev.stacksBefore.gauge === 0 && prev.stacksBefore.drunk === 0 && prev.stacksBefore.hype === 0; return !!has(e, '스택 없이') === !!clean; }); }), '청소 당번: 스택 없이 마친 바퀴의 다음 바퀴에만 ×1.5');
+  check(find('팬클럽 사무실', r => { let n = 0, ok = true, seen = false; for (const e of uses(r)) { const x = has(e, '좋아하는 매장'); if (n === 0 ? x : Math.abs(x.x - (1 + 0.1 * n)) > 1e-9) ok = false; if (x) seen = true; if (e.taste === 'like') n += 1; } return ok && seen && n >= 3; }), '팬클럽 사무실: 좋아하는 매장을 이용한 다음부터 ×0.1씩 커진다');
+  check(find('포장마차 거리', r => { let on = false, lap = 0, ok = true, seen = false; for (const e of uses(r)) { if (e.lap !== lap) { lap = e.lap; on = false; } if (!!has(e, '만취') !== on) ok = false; if (on) seen = true; if (e.drunkNow) on = true; } return ok && seen; }), '포장마차 거리: 만취 상태가 된 다음 매장부터 그 바퀴 끝까지 ×2');
+  check(find('개선문', r => { let lap = 0, ok = true, seen = false; for (const e of uses(r)) { const first = e.lap !== lap; lap = e.lap; const x = has(e, '첫 매장'); if (first && e.lap > 1) { if (!x || x.x !== e.lap) ok = false; seen = true; } else if (x) ok = false; } return ok && seen; }), '개선문: 바퀴의 첫 이용만 ×(바퀴 번호), 첫 바퀴는 그대로');
+  check(find('불꽃놀이', r => { const base = r.events.filter(e => e.type === 'lapStart' && !e.extra).length; return r.laps >= base + 2 && uses(r).every(e => { const k = e.lap - base, x = has(e, '추가 바퀴'); return k <= 0 ? !x : x && x.x === 2 ** k; }); }), '불꽃놀이: 추가 바퀴마다 ×2가 쌓인다 (둘째에 ×4)');
+  // 명예의 전당: 판 안에서 센다
+  { const g = createGame(d64, { seed: 'hall', traits: false }), s = g.state; g.begin();
+    ['요가원', '광산', '신문사', '명예의 전당', '보석상', '기념품 가게', '야시장', '야시장', '보석상', '휴게소', '여관', '휴게소'].forEach((n, i) => { s.board[i] = n; }); s.money += 1e6;
+    let grew = true, long = 0, short = 0;
+    for (let w = 0; w < 6 && s.phase !== 'over'; w++) {
+      g.startWave();
+      while (s.phase === 'pick') { s.money += 1e6; const c0 = s.counters['명예의 전당'] || 0, pv = s.choices.map((_, i) => g.preview(i).laps), r = g.send(pv.indexOf(Math.max(...pv))); if (r.laps >= 5) long++; else short++; if (((s.counters['명예의 전당'] || 0) - c0) !== (r.laps >= 5 ? 1 : 0)) grew = false; }
+      if (s.judge.cleared) g.continueRun(); else g.proceed();
+    }
+    check(grew && long > 0 && short > 0, `명예의 전당: 5바퀴 이상 돌고 떠난 때만 한 번 센다 (${long + short}번 가운데 ${long}번)`);
+    const p = g.engine.prepareBoard(s.board, { counters: { '명예의 전당': 3 } }), p0 = g.engine.prepareBoard(s.board, { counters: {} });
+    const r3 = g.engine.simulateDwarf(p, dw[0].name, 0), r0 = g.engine.simulateDwarf(p0, dw[0].name, 0);
+    check(Math.abs(uses(r3)[0].mult / uses(r0)[0].mult - 1.6) < 1e-9, '명예의 전당: 3번 세면 모든 매장 ×1.6'); }
+  // 발전소가 옆에 있으면 두 배로 건다
+  { const rep = d64.buildings.find(b => b.effect && b.effect.type === 'repeatAdjacentSupports');
+    if (rep) { const b = board('불꽃놀이', some); b[10] = rep.name; const p = E.prepareBoard(b); check(p.dyn.onFever === 4, `${rep.name} 옆의 불꽃놀이는 추가 바퀴마다 ×4`); } }
+  // 6.4의 판 200판: 끝까지 돈다
+  let bad = 0;
+  for (let i = 0; i < 200; i++) {
+    const gg = createGame(d64, { seed: 'r64-' + i, traits: true }), ss = gg.state, rng = makeRng('q' + i); gg.begin();
+    for (let step = 0; step < 4000 && ss.phase !== 'over'; step++) {
+      if (ss.phase === 'prep') { const empty = ss.board.map((x, t) => (x == null ? t : -1)).filter(t => t >= 0), c = ss.candidates.map((x, j) => (x ? j : -1)).filter(j => j >= 0);
+        if (empty.length && c.length) gg.build(c[rng.int(c.length)], empty[rng.int(empty.length)]); else if (rng.int(2)) gg.demolish(rng.int(12));
+        gg.startWave(); if (ss.choices.length < 3) bad++; }
+      else if (ss.phase === 'pick') { ss.money += 1e5; const r = gg.send(rng.int(ss.choices.length)); if (!r.events.filter(e => e.type === 'use').every(e => e.pay === Math.floor((e.fee + e.add) * e.mult))) bad++; }
+      else if (ss.judge.cleared) gg.continueRun(); else gg.proceed();
+      if (ss.wave > 20) break;
+    }
+  }
+  check(bad === 0, `6.4의 판 200판 가운데 어긋난 것 ${bad}`);
+  console.log(`[6.4 실험판] 확인 ${checks - before}개`);
+}
+
 console.log(fail ? `\n실패 ${fail}건` : '\n모두 통과');
 process.exit(fail ? 1 : 0);

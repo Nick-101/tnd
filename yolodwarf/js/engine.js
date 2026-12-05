@@ -105,7 +105,7 @@ export function makeEngine(data) {
       }
       for (const s of supports) if (s.e.type === 'comboMultAdd') combos.forEach(gr => { if (gr.type === s.e.combo) for (const j of gr.tiles) note(s, j, 'comboAdd', s.e.add * s.m); });
     }
-    const dyn = { sober: null, afterRefuse: 1, lastSend: 1 };   // 6.1: 드워프가 도는 동안 걸리는 것
+    const dyn = { sober: null, afterRefuse: 1, lastSend: 1, onLike: 0, onFever: 1, onDrunk: 1, onDislike: 1, lapFirst: 0, onAgain: 1, cleanLap: 1 };   // 6.1, 6.4: 드워프가 도는 동안 걸리는 것
     const again = new Array(N).fill(0);
     const growFee = new Array(N).fill(0);
     const growMult = new Array(N).fill(0);
@@ -129,6 +129,7 @@ export function makeEngine(data) {
         const count = counters[s.name] || 0, f = 1 + e.per * s.m * count;
         for (const j of shops) { mult[j] *= f; note(s, j, 'mult', f); }
         if (e.on === 'sober') dyn.sober = { name: s.name, per: e.per * s.m, count };
+        if (e.on === 'longRun') dyn.longRun = e.laps;
       }
       else if (e.type === 'multAfterRefuse') { dyn.afterRefuse *= e.mult ** s.m; for (const j of shops) note(s, j, 'cond', e.mult ** s.m); }
       else if (e.type === 'multLastSend') { dyn.lastSend *= e.mult ** s.m; for (const j of shops) note(s, j, 'cond', e.mult ** s.m); }
@@ -141,6 +142,13 @@ export function makeEngine(data) {
           : e.type === 'multAfter' ? shops.filter(j => j > s.i)
           : [...new Set((cfg.sides || []).filter(side => side.includes(s.i)).flat())];
         for (const j of hit) if (j !== s.i && isShop(board[j])) { mult[j] *= e.mult ** s.m; note(s, j, 'mult', e.mult ** s.m); }
+      }
+      // 6.4: 걷는 도중의 일에 반응하는 지원 건물. 여기서는 세기만 모아 두고, 드워프가 돌 때 건다.
+      else if (e.type === 'onLikeRunMult') { dyn.onLike += e.add * s.m; for (const j of shops) note(s, j, 'cond', null); }
+      else if (e.type === 'lapFirstMult') { dyn.lapFirst += s.m; for (const j of shops) note(s, j, 'cond', null); }
+      else if (['onFeverMult', 'onDrunkLapMult', 'onDislikeMult', 'onAgainMult', 'cleanLapMult'].includes(e.type)) {
+        const key = { onFeverMult: 'onFever', onDrunkLapMult: 'onDrunk', onDislikeMult: 'onDislike', onAgainMult: 'onAgain', cleanLapMult: 'cleanLap' }[e.type];
+        dyn[key] *= e.mult ** s.m; for (const j of shops) note(s, j, 'cond', e.mult ** s.m);
       }
       else if (e.type === 'comboBridge') { for (const j of [prev(s.i), next(s.i)]) if (isShop(board[j])) targets[s.i].push(j); }
       else if (e.type === 'repeatAdjacentSupports') {
@@ -168,8 +176,10 @@ export function makeEngine(data) {
     const startStacks = () => { gauge = (tStart.hunger || 0) - (tStart.fullness || 0); drunk = tStart.drunk || 0; hype = tStart.hype || 0; };
     let laps = 0, income = 0;
     const incomePerLap = [], events = [];
-    const dyn = prep.dyn || { sober: null, afterRefuse: 1, lastSend: 1 };   // 6.1
-    let pending = 1, sobered = 0;                    // 지나친 뒤의 ×(그 바퀴 동안), 이 드워프가 매장에서 만취를 푼 횟수
+    const dyn = { sober: null, afterRefuse: 1, lastSend: 1, onLike: 0, onFever: 1, onDrunk: 1, onDislike: 1, lapFirst: 0, onAgain: 1, cleanLap: 1, ...(prep.dyn || {}) };   // 6.1, 6.4
+    let pending = 1, sobered = 0;
+    // 6.4: 걷는 도중에 걸리는 ×. likeX와 feverX는 이 드워프가 떠날 때까지, lapX는 이 바퀴 동안. firstOfLap은 이 바퀴에 아직 매장을 이용하지 않았다는 표시.
+    let likeX = 1, feverX = 1, lapX = 1, lapLabel = '', firstOfLap = true, cleanNext = false, liked4 = 0;                    // 지나친 뒤의 ×(그 바퀴 동안), 이 드워프가 매장에서 만취를 푼 횟수
 
     function useOnce(tile, shopTile, lap, feeNow, multNow, countsSatisfaction, via) {
       const b = byName.get(board[shopTile]);
@@ -194,6 +204,14 @@ export function makeEngine(data) {
       const extra = [];   // 6.1: 드워프가 도는 동안 걸리는 ×
       if (pending !== 1) { extra.push({ label: '지나친 뒤', x: pending }); mult *= pending; pending = 1; }
       if (dyn.lastSend !== 1 && options.lastSend) { extra.push({ label: '마지막 드워프', x: dyn.lastSend }); mult *= dyn.lastSend; }
+      const tasteNow = (() => { const l = b.kinds.some(k => dwarf.likes.includes(k)), d = b.kinds.includes(dwarf.dislikes); return l && !d ? 'like' : d && !l ? 'dislike' : l && d ? 'both' : 'none'; })();
+      if (likeX !== 1) { extra.push({ label: `좋아하는 매장 ${liked4}번`, x: likeX }); mult *= likeX; }
+      if (feverX !== 1) { extra.push({ label: '추가 바퀴', x: feverX }); mult *= feverX; }
+      if (lapX !== 1) { extra.push({ label: lapLabel, x: lapX }); mult *= lapX; }
+      if (firstOfLap && dyn.lapFirst && lap > 1) { const x = lap ** dyn.lapFirst; extra.push({ label: `${lap}번째 바퀴의 첫 매장`, x }); mult *= x; }
+      if (via === 'again' && dyn.onAgain !== 1) { extra.push({ label: '한 번 더', x: dyn.onAgain }); mult *= dyn.onAgain; }
+      if (tasteNow === 'dislike' && useDislike && dyn.onDislike !== 1) { extra.push({ label: '싫어하는 매장', x: dyn.onDislike }); mult *= dyn.onDislike; }
+      firstOfLap = false;
       if (dyn.sober && sobered) { const x = (1 + dyn.sober.per * (dyn.sober.count + sobered)) / (1 + dyn.sober.per * dyn.sober.count); extra.push({ label: `${dyn.sober.name} +${sobered}`, x }); mult *= x; }
       const raw = (feeNow + add) * mult;
       const pay = Math.floor(raw);
@@ -218,10 +236,14 @@ export function makeEngine(data) {
       gauge += (e.giveHunger ?? 0) - (e.giveFullness ?? 0);
       drunk += e.giveDrunk ?? 0;
       hype += e.giveHype ?? 0;
+      // 6.4: 이 이용으로 일어난 일. 다음 이용부터 걸린다.
+      if (tasteNow === 'like' && dyn.onLike) { liked4 += 1; likeX = 1 + dyn.onLike * liked4; }
+      const drunkNow = before.drunk < cfg.drunkThreshold && drunk >= cfg.drunkThreshold;
+      if (drunkNow && dyn.onDrunk !== 1) { lapX *= dyn.onDrunk; lapLabel = lapLabel ? `${lapLabel}, 만취` : '만취한 뒤'; }
       const soberNow = before.drunk >= cfg.drunkThreshold && drunk < cfg.drunkThreshold;   // 6.1: 매장에서 만취 상태가 풀렸다
       if (soberNow) sobered += 1;
       events.push({
-        extra, soberNow,
+        extra, soberNow, drunkNow,
         type: 'use', lap, tile, shopTile, building: b.name, via,
         fee: feeNow, terms, add, baseMult: multNow, mult, arcadeDoubled: arcade, raw, pay,
         taste, countsSatisfaction, satChange, before, after: { gauge, drunk, hype, satisfaction }, incomeSoFar: income,
@@ -234,6 +256,10 @@ export function makeEngine(data) {
       const lap = laps + 1;
       const before = income;
       startStacks();
+      // 6.4: 바퀴를 시작할 때. 앞 바퀴를 스택 없이 마쳤으면 이 바퀴 동안 ×, 추가 바퀴면 떠날 때까지 ×
+      lapX = 1; lapLabel = ''; firstOfLap = true;
+      if (cleanNext && dyn.cleanLap !== 1) { lapX = dyn.cleanLap; lapLabel = '스택 없이 마친 뒤'; }
+      if (laps >= baseLaps && dyn.onFever !== 1) feverX *= dyn.onFever;
       events.push({ type: 'lapStart', lap, g, extra: laps >= baseLaps, satisfaction, lapCost, stacks: { gauge, drunk, hype } });
       for (let i = 0; i < N; i++) {
         const name = board[i];
@@ -247,6 +273,7 @@ export function makeEngine(data) {
       laps += 1;
       incomePerLap.push(income - before);
       const stacksBefore = { gauge, drunk, hype };
+      cleanNext = gauge === 0 && drunk === 0 && hype === 0;
       gauge = 0; drunk = 0; hype = 0;      // 한 바퀴가 하루다
       pending = 1;
       const end = { type: 'lapEnd', lap, g: lapsDoneBefore + laps, lapIncome: income - before, incomeSoFar: income, stacksBefore, satisfactionBefore: satisfaction };
@@ -261,7 +288,7 @@ export function makeEngine(data) {
       events.push({ ...end, result: 'leave', needed: lapCost, satisfaction, lapCost });
       break;
     }
-    return { dwarf: dwarfName, trait: options.trait || null, sobered, income, laps, incomePerLap, events, lapsDoneBefore };
+    return { dwarf: dwarfName, trait: options.trait || null, sobered, longRun: dyn.longRun && laps >= dyn.longRun ? 1 : 0, income, laps, incomePerLap, events, lapsDoneBefore };
   }
 
   // 5.6 웨이브: 보낸 순서대로, 마친 바퀴 수가 이어진다.

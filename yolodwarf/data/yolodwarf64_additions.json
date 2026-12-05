@@ -1,0 +1,106 @@
+{
+ "note": "욜로드워프 6.4 실험판이 얹는 것. 드워프가 걷는 도중의 일에 반응하는 지원 건물 여덟 채. 설정의 스위치로 끈다. 이름과 수치는 모두 임시다.",
+ "events": {
+  "version": "demo 6.4 실험판",
+  "config": {},
+  "buildings": [
+   {
+    "name": "불만 접수처",
+    "group": "support",
+    "rarity": "common",
+    "weight": 3,
+    "since": "6.4",
+    "effect": {
+     "type": "onDislikeMult",
+     "mult": 3
+    },
+    "text": "드워프가 싫어하는 업종의 매장을 이용하면 그 매장은 매출 ×3."
+   },
+   {
+    "name": "앙코르 박수",
+    "group": "support",
+    "rarity": "common",
+    "weight": 3,
+    "since": "6.4",
+    "effect": {
+     "type": "onAgainMult",
+     "mult": 2
+    },
+    "text": "드워프가 매장을 한 번 더 이용할 때, 그 이용은 매출 ×2."
+   },
+   {
+    "name": "청소 당번",
+    "group": "support",
+    "rarity": "common",
+    "weight": 3,
+    "since": "6.4",
+    "effect": {
+     "type": "cleanLapMult",
+     "mult": 1.5
+    },
+    "text": "드워프가 스택 없이 바퀴를 마치면, 다음 바퀴의 모든 매장은 매출 ×1.5."
+   },
+   {
+    "name": "팬클럽 사무실",
+    "group": "support",
+    "rarity": "uncommon",
+    "weight": 2,
+    "since": "6.4",
+    "effect": {
+     "type": "onLikeRunMult",
+     "add": 0.1
+    },
+    "text": "모든 매장은 매출 ×1. 드워프가 좋아하는 매장을 이용할 때마다 ×0.1씩 커집니다. 그 드워프가 떠나면 처음으로 돌아갑니다."
+   },
+   {
+    "name": "포장마차 거리",
+    "group": "support",
+    "rarity": "uncommon",
+    "weight": 2,
+    "since": "6.4",
+    "effect": {
+     "type": "onDrunkLapMult",
+     "mult": 2
+    },
+    "text": "드워프가 만취 상태가 되면, 그 바퀴의 남은 매장은 매출 ×2."
+   },
+   {
+    "name": "개선문",
+    "group": "support",
+    "rarity": "uncommon",
+    "weight": 2,
+    "since": "6.4",
+    "effect": {
+     "type": "lapFirstMult"
+    },
+    "text": "드워프가 바퀴마다 처음 이용하는 매장은 매출 ×(바퀴 번호). 3번째 바퀴면 ×3입니다."
+   },
+   {
+    "name": "불꽃놀이",
+    "group": "support",
+    "rarity": "rare",
+    "weight": 1,
+    "since": "6.4",
+    "effect": {
+     "type": "onFeverMult",
+     "mult": 2
+    },
+    "text": "드워프가 추가 바퀴에 들어갈 때마다 모든 매장은 매출 ×2. 그 드워프가 떠날 때까지 쌓입니다."
+   },
+   {
+    "name": "명예의 전당",
+    "group": "support",
+    "rarity": "rare",
+    "weight": 1,
+    "since": "6.4",
+    "effect": {
+     "type": "runMult",
+     "on": "longRun",
+     "per": 0.2,
+     "laps": 5
+    },
+    "text": "모든 매장은 매출 ×1. 드워프가 5바퀴 이상 돌고 떠날 때마다 ×0.2씩 커집니다."
+   }
+  ]
+ }
+}

@@ -173,6 +173,7 @@ export function createGame(data, { seed, dislike = true, difficulty, traits = tr
       s.money += result.income;
       s.g += result.laps;
       if (result.sobered) count('sober', result.sobered);
+      if (result.longRun) count('longRun');   // 6.4: 명예의 전당
       if (cfg.regulars) {   // 6.3: 보낸 드워프는 단골이 된다
         const name = result.dwarf, extra = deckBuilding('deckExtraCopy');
         const copies = cfg.regulars.copiesPerSend + (extra ? effectOf('deckExtraCopy').copies * extra : 0);
