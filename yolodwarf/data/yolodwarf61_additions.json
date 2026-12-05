@@ -17,7 +17,7 @@
   { "name": "재개발 조합", "group": "support", "rarity": "rare", "weight": 1, "since": "6.1", "effect": { "type": "runMult", "on": "demolish", "per": 0.25 }, "text": "건물을 철거할 때마다 모든 매장의 매출 ×가 0.25씩 커집니다." },
   { "name": "전단지 인쇄소", "group": "support", "rarity": "uncommon", "weight": 2, "since": "6.1", "effect": { "type": "runMult", "on": "refresh", "per": 0.1 }, "text": "새로고침할 때마다 모든 매장의 매출 ×가 0.1씩 커집니다." },
   { "name": "해장 연구소", "group": "support", "rarity": "uncommon", "weight": 2, "since": "6.1", "effect": { "type": "runMult", "on": "sober", "per": 0.05 }, "text": "만취 상태가 매장에서 풀릴 때마다 모든 매장의 매출 ×가 0.05씩 커집니다." },
-  { "name": "문전박대 기념비", "group": "support", "rarity": "uncommon", "weight": 2, "since": "6.1", "effect": { "type": "multAfterRefuse", "mult": 2 }, "text": "드워프가 매장을 지나칠 때마다 그 바퀴에 다음으로 이용하는 매장은 매출 ×2." },
+  { "name": "문전박대 기념비", "group": "support", "rarity": "uncommon", "weight": 2, "since": "6.1", "effect": { "type": "multAfterRefuse", "mult": 2 }, "text": "드워프가 만취 상태나 포만 상태라서 매장을 지나치면, 바로 다음에 이용하는 매장은 매출 ×2." },
   { "name": "피날레 무대", "group": "support", "rarity": "uncommon", "weight": 2, "since": "6.1", "effect": { "type": "multLastSend", "mult": 2 }, "text": "웨이브의 마지막 드워프는 모든 매장에서 매출 ×2." }
  ]
 }
